@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { DIAGRAM_TYPES, normalizeDiagramType, supportsImageUpload } from "./diagramTypes";
+import {
+  DIAGRAM_TYPES,
+  SWITCHABLE_TYPES,
+  isCircuit,
+  isDataStructure,
+  normalizeDiagramType,
+  supportsImageUpload,
+  supportsTextEditing,
+} from "./diagramTypes";
+import { viewsForType } from "./views";
 import { normalizeSharing, SHARING_OPTIONS } from "../lib/sharing";
 
 describe("image types", () => {
@@ -9,11 +18,44 @@ describe("image types", () => {
     expect(normalizeDiagramType("BT")).toBe("bt");
   });
 
-  it("allows image upload only for node-and-arrow types", () => {
+  it("allows image upload only for node-and-arrow types and circuits", () => {
     const allowed = DIAGRAM_TYPES.filter((t) => supportsImageUpload(t.value)).map((t) => t.value);
-    expect(allowed.sort()).toEqual(["bt", "flowchart", "ll", "tree"]);
+    expect(allowed.sort()).toEqual(["bt", "circuit", "flowchart", "ll", "tree"]);
     expect(supportsImageUpload("arr")).toBe(false);
     expect(supportsImageUpload("2arr")).toBe(false);
+  });
+
+  it("knows circuits, and never treats one as a data structure", () => {
+    expect(normalizeDiagramType("circuit")).toBe("circuit");
+    expect(isCircuit("circuit")).toBe(true);
+    expect(isDataStructure("circuit")).toBe(false);
+    expect(isDataStructure("flowchart")).toBe(false);
+    expect(DIAGRAM_TYPES.filter((t) => isDataStructure(t.value)).map((t) => t.value)).toEqual([
+      "tree",
+      "bt",
+      "ll",
+      "arr",
+      "2arr",
+    ]);
+    expect(supportsTextEditing("circuit")).toBe(false);
+    expect(supportsTextEditing("tree")).toBe(true);
+  });
+
+  it("does not let an image be switched into or out of a circuit", () => {
+    expect(SWITCHABLE_TYPES.map((t) => t.value)).not.toContain("circuit");
+    expect(SWITCHABLE_TYPES).toHaveLength(DIAGRAM_TYPES.length - 1);
+  });
+
+  it("keeps the existing views for the existing types", () => {
+    expect(viewsForType("flowchart", false).map((v) => v.value)).toEqual([
+      "summary",
+      "alt",
+      "table",
+      "navigable",
+      "tactile",
+      "braille",
+    ]);
+    expect(viewsForType("tree", true)[0].value).toBe("navigable");
   });
 });
 

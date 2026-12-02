@@ -328,7 +328,7 @@ export default function CreatePage() {
               }}
               aria-describedby={`${id}-type-hint`}
             >
-              {DIAGRAM_TYPES.map((t) => (
+              {DIAGRAM_TYPES.filter((t) => t.value !== "circuit").map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>

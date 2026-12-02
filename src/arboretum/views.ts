@@ -12,6 +12,7 @@ const NAV_LABEL: Record<DiagramType, string> = {
   ll: "Navigable Linked List",
   arr: "Navigable Array",
   "2arr": "Navigable Grid",
+  circuit: "Explore the circuit",
 };
 
 /**
