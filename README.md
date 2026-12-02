@@ -72,7 +72,8 @@ Configuration (Site URL and redirect URLs).
 ## Image types and Arboretum
 
 Each STEM image has a type, set from the **Image type** menu in the editor toolbar:
-flowchart (the default), tree, binary tree, linked list, array, or 2D array. The
+flowchart (the default), tree, binary tree, linked list, array, or 2D array. Logic circuits are a
+type too, chosen on /create (see [Logic circuits](#logic-circuits)). The
 type is stored with the STEM image (`flowchart_type`) and decides:
 
 - **Which representations are offered, and in what order** (`src/arboretum/views.ts`).
@@ -110,6 +111,43 @@ After cloning, fetch it with `git submodule update --init`.
 Navigable charts on the Charts page use [Olli](https://github.com/umwelt-data/olli) from the
 MIT Visualization Group (BSD 3-Clause), installed from npm as `olli`.
 `src/olli/OlliView.tsx` is the only file that imports it. See [LICENSE](LICENSE) for the notice.
+
+## Logic circuits
+
+**Logic circuit** is an image type that starts from a picture: printed, hand-drawn, or a photo of a
+slide. The backend reads it with an AI model through OpenRouter and stores the circuit as a netlist
+in the STEM image's `json_data.circuit`; every other view is rebuilt from the netlist on the server
+on each save (see the backend's `docs/circuits.md`). The type is offered on /create to someone
+signed in, and only when `GET /circuits/options` says this deployment can read circuits.
+
+- **Views** (`src/components/access-reps/circuit/`): Explore the circuit (one part at a time with
+  the arrow keys, Left and Right following the wires, read out in a live region), Connections (one
+  table row per part), Truth table or State table (with Boolean expressions, next-state equations
+  and "when is each output 1?"), Timing diagram for clocked circuits, Tactile (the backend's
+  swell-paper schematic and key page), LaTeX (CircuiTikZ code, and its picture where the server has
+  TeX), plus the usual Summary, Alt text and Braille. SVGs are shown through `<img src="data:…">`,
+  never inserted as markup.
+- **Editor** (`src/components/circuits/CircuitEditor.tsx`): check what was read against the
+  picture, change the circuit in words ("G2 is an OR gate") or as a netlist, and edit the alt text
+  and long description. A circuit can't be switched to another type, or another type to a circuit.
+- **Braille**: a circuit's .brf carries the key lines of the backend's tactile graphic.
+
+## Lecture decks
+
+A TA turns the circuits in a lecture's slides into accessible STEM images and shares one page with
+students (`/lecture-decks`, `src/pages/LectureDeckPage.tsx`):
+
+1. **Add the slides**: a PDF, or a Google Slides, Google Drive, Dropbox or PDF link.
+2. **Find the circuits**: the AI model boxes each circuit, three slides at a time.
+3. **Check the boxes**: draw, move and resize boxes with a pointer, the arrow keys (Shift to
+   resize) or number fields (`src/components/lecture-decks/DeckBoxEditor.tsx`).
+4. **Review and confirm**: read each box, correct the text or the netlist, and confirm; each
+   confirmed circuit becomes its own circuit STEM image.
+5. **Share**: the student page is `/d/<slug>` and needs no account. When the slides change, a linked
+   deck can be checked and re-pulled, and boxes follow their slides.
+
+These are separate from the `/decks` slide-deck pages already in `main` (flowcharts, backend PR #5),
+and use their own names so both can exist.
 
 ## Braille
 
