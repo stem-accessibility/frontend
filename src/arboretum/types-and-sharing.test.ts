@@ -57,6 +57,22 @@ describe("image types", () => {
     ]);
     expect(viewsForType("tree", true)[0].value).toBe("navigable");
   });
+
+  it("gives circuits their own views, with a state table and timing run when they have a clock", () => {
+    expect(viewsForType("circuit", false).map((v) => v.value)).toEqual([
+      "summary",
+      "alt",
+      "navigable",
+      "connections",
+      "table",
+      "tactile",
+      "latex",
+      "braille",
+    ]);
+    const clocked = viewsForType("circuit", false, { sequential: true, timing: true });
+    expect(clocked.find((v) => v.value === "table")?.label).toBe("State table");
+    expect(clocked.map((v) => v.value)).toContain("timing");
+  });
 });
 
 describe("sharing", () => {

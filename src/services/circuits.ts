@@ -96,8 +96,4 @@ export function circuitProblems(e: unknown): string[] {
   return [e instanceof Error ? e.message : String(e)];
 }
 
-/** The circuit inside a STEM image's json_data, if it is one. */
-export function circuitOf(data: FlowchartData | null | undefined): CircuitData | null {
-  const c = data?.circuit;
-  return c && typeof c === "object" && c.netlist && c.ir && c.logic ? c : null;
-}
+export { circuitOf } from "../lib/circuitData";

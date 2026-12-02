@@ -1,0 +1,438 @@
+{
+ "nodes": [
+  {
+   "id": "A",
+   "label": "A",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     60.0,
+     40.0
+    ],
+    [
+     140.0,
+     80.0
+    ]
+   ]
+  },
+  {
+   "id": "B",
+   "label": "B",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     60.0,
+     160.0
+    ],
+    [
+     140.0,
+     200.0
+    ]
+   ]
+  },
+  {
+   "id": "G1",
+   "label": "G1 (XOR gate)",
+   "shape": "rectangle",
+   "coordinates": [
+    [
+     318.0,
+     90.0
+    ],
+    [
+     458.0,
+     150.0
+    ]
+   ]
+  },
+  {
+   "id": "G2",
+   "label": "G2 (AND gate)",
+   "shape": "rectangle",
+   "coordinates": [
+    [
+     318.0,
+     298.0
+    ],
+    [
+     458.0,
+     358.0
+    ]
+   ]
+  },
+  {
+   "id": "out:S",
+   "label": "S",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     508.0,
+     100.0
+    ],
+    [
+     588.0,
+     140.0
+    ]
+   ]
+  },
+  {
+   "id": "out:C",
+   "label": "C",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     508.0,
+     308.0
+    ],
+    [
+     588.0,
+     348.0
+    ]
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "A->G1.0",
+   "source": "A",
+   "destination": "G1"
+  },
+  {
+   "id": "B->G1.1",
+   "source": "B",
+   "destination": "G1"
+  },
+  {
+   "id": "A->G2.0",
+   "source": "A",
+   "destination": "G2"
+  },
+  {
+   "id": "B->G2.1",
+   "source": "B",
+   "destination": "G2"
+  },
+  {
+   "id": "G1->out:S",
+   "source": "G1",
+   "destination": "out:S"
+  },
+  {
+   "id": "G2->out:C",
+   "source": "G2",
+   "destination": "out:C"
+  }
+ ],
+ "circuit": {
+  "version": 1,
+  "netlist": {
+   "is_logic_circuit": true,
+   "title": "Half adder",
+   "inputs": [
+    "A",
+    "B"
+   ],
+   "gates": [
+    {
+     "id": "G1",
+     "type": "XOR",
+     "inputs": [
+      "A",
+      "B"
+     ],
+     "pins": null,
+     "width": null,
+     "label": null
+    },
+    {
+     "id": "G2",
+     "type": "AND",
+     "inputs": [
+      "A",
+      "B"
+     ],
+     "pins": null,
+     "width": null,
+     "label": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "S",
+     "source": "G1"
+    },
+    {
+     "name": "C",
+     "source": "G2"
+    }
+   ],
+   "source_style": "printed",
+   "confidence": 0.95,
+   "notes": []
+  },
+  "ir": {
+   "version": 1,
+   "kind": "logic_circuit",
+   "title": "Half adder",
+   "nodes": [
+    {
+     "id": "A",
+     "role": "input",
+     "label": "A",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 0,
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "id": "B",
+     "role": "input",
+     "label": "B",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 0,
+     "x": 0.0,
+     "y": -1.5
+    },
+    {
+     "id": "G1",
+     "role": "gate",
+     "label": "G1",
+     "gate_type": "XOR",
+     "gate_label": null,
+     "type_name": "XOR gate",
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 1,
+     "x": 3.5999999999999996,
+     "y": -0.75
+    },
+    {
+     "id": "G2",
+     "role": "gate",
+     "label": "G2",
+     "gate_type": "AND",
+     "gate_label": null,
+     "type_name": "AND gate",
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 1,
+     "x": 3.5999999999999996,
+     "y": -3.35
+    },
+    {
+     "id": "out:S",
+     "role": "output",
+     "label": "S",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 2,
+     "x": 5.6,
+     "y": -0.75
+    },
+    {
+     "id": "out:C",
+     "role": "output",
+     "label": "C",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 2,
+     "x": 5.6,
+     "y": -3.35
+    }
+   ],
+   "edges": [
+    {
+     "id": "A->G1.0",
+     "source": "A",
+     "target": "G1",
+     "pin": 0,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "B->G1.1",
+     "source": "B",
+     "target": "G1",
+     "pin": 1,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "A->G2.0",
+     "source": "A",
+     "target": "G2",
+     "pin": 0,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "B->G2.1",
+     "source": "B",
+     "target": "G2",
+     "pin": 1,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "G1->out:S",
+     "source": "G1",
+     "target": "out:S",
+     "pin": null,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "G2->out:C",
+     "source": "G2",
+     "target": "out:C",
+     "pin": null,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    }
+   ]
+  },
+  "validation": {
+   "errors": [],
+   "warnings": []
+  },
+  "logic": {
+   "expressions": [
+    {
+     "name": "S",
+     "text": "A XOR B",
+     "latex": "S = A \\oplus B"
+    },
+    {
+     "name": "C",
+     "text": "A AND B",
+     "latex": "C = A \\cdot B"
+    }
+   ],
+   "truth_table": {
+    "columns": [
+     "A",
+     "B",
+     "S",
+     "C"
+    ],
+    "input_count": 2,
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      1
+     ]
+    ]
+   },
+   "truth_table_omitted_reason": null,
+   "sequential": false,
+   "next_state": [],
+   "state_names": [],
+   "timing": null
+  },
+  "latex": {
+   "document": "\\documentclass[border=8pt]{standalone}\n\\usepackage{circuitikz}\n\\usetikzlibrary{calc}\n\n\\begin{document}\n% Logic circuit: Half adder\n% Inputs: A, B\n% G1: XOR gate, inputs A, B\n% G2: AND gate, inputs A, B\n% Output S <- G1\n% Output C <- G2\n\\begin{circuitikz}\n  % Circuit inputs\n  \\draw (0,0) coordinate (in0) node[ocirc] {} node[left=2pt] {$A$};\n  \\draw (0,-1.5) coordinate (in1) node[ocirc] {} node[left=2pt] {$B$};\n  % Gates and blocks\n  \\node[xor port] (g0) at (3.6,-0.75) {};\n  \\node[above, font=\\scriptsize] at (g0.north) {G1};\n  \\node[and port] (g1) at (3.6,-3.35) {};\n  \\node[above, font=\\scriptsize] at (g1.north) {G2};\n  % Wires\n  \\coordinate (g0-b1) at ($(g0.in 1)+(-0.35,0)$);\n  \\draw (in0) -| (g0-b1) -- (g0.in 1);\n  \\coordinate (g0-b2) at ($(g0.in 2)+(-0.65,0)$);\n  \\draw (in1) -| (g0-b2) -- (g0.in 2);\n  \\coordinate (g1-b1) at ($(g1.in 1)+(-0.95,0)$);\n  \\draw (in0) -| (g1-b1) -- (g1.in 1);\n  \\coordinate (g1-b2) at ($(g1.in 2)+(-1.25,0)$);\n  \\draw (in1) -| (g1-b2) -- (g1.in 2);\n  % Outputs\n  \\coordinate (xout) at (5.6,0);\n  \\draw (g0.out) -- (g0.out -| xout) node[ocirc] {} node[right=2pt] {$S$};\n  \\draw (g1.out) -- (g1.out -| xout) node[ocirc] {} node[right=2pt] {$C$};\n  % Junctions\n  \\node[circ] at (in0 -| g1-b1) {};\n  \\node[circ] at (in1 -| g1-b2) {};\n\\end{circuitikz}\n\\end{document}\n",
+   "environment": "% Logic circuit: Half adder\n% Inputs: A, B\n% G1: XOR gate, inputs A, B\n% G2: AND gate, inputs A, B\n% Output S <- G1\n% Output C <- G2\n\\begin{circuitikz}\n  % Circuit inputs\n  \\draw (0,0) coordinate (in0) node[ocirc] {} node[left=2pt] {$A$};\n  \\draw (0,-1.5) coordinate (in1) node[ocirc] {} node[left=2pt] {$B$};\n  % Gates and blocks\n  \\node[xor port] (g0) at (3.6,-0.75) {};\n  \\node[above, font=\\scriptsize] at (g0.north) {G1};\n  \\node[and port] (g1) at (3.6,-3.35) {};\n  \\node[above, font=\\scriptsize] at (g1.north) {G2};\n  % Wires\n  \\coordinate (g0-b1) at ($(g0.in 1)+(-0.35,0)$);\n  \\draw (in0) -| (g0-b1) -- (g0.in 1);\n  \\coordinate (g0-b2) at ($(g0.in 2)+(-0.65,0)$);\n  \\draw (in1) -| (g0-b2) -- (g0.in 2);\n  \\coordinate (g1-b1) at ($(g1.in 1)+(-0.95,0)$);\n  \\draw (in0) -| (g1-b1) -- (g1.in 1);\n  \\coordinate (g1-b2) at ($(g1.in 2)+(-1.25,0)$);\n  \\draw (in1) -| (g1-b2) -- (g1.in 2);\n  % Outputs\n  \\coordinate (xout) at (5.6,0);\n  \\draw (g0.out) -- (g0.out -| xout) node[ocirc] {} node[right=2pt] {$S$};\n  \\draw (g1.out) -- (g1.out -| xout) node[ocirc] {} node[right=2pt] {$C$};\n  % Junctions\n  \\node[circ] at (in0 -| g1-b1) {};\n  \\node[circ] at (in1 -| g1-b2) {};\n\\end{circuitikz}"
+  },
+  "tactile": {
+   "schematic_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>",
+   "key_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"/></svg>",
+   "violations": [],
+   "extensions": [
+    "Logic gates are not in the guide: each is a hollow rectangle with an 8 pt outline (the IC outline weight; thickness marks a component versus 2 pt wires) with its type in braille inside.",
+    "Gate box is at least 1.0 x 0.75 in and widens so the braille keeps 0.25 in clear of the inner edge of the outline; each braille cell takes 6.2 mm and is 6.5 mm tall.",
+    "Inverting gates (NOT, NAND, NOR, XNOR) have a hollow 0.25 in output bubble (2 pt line) touching the box edge; the 6 mm subelement gap is not applied between bubble and box because they must touch to read as one symbol.",
+    "Gate input pins are 2 pt wire ends, 0.25 in apart edge to edge; wires are orthogonal with one vertical lane per wire, lanes 0.25 in apart, and long wires route around gates in the columns they pass.",
+    "Gate ids (braille, with print beside it) sit 0.25 in above each gate; they move below it or onto a dotted leader line if the spot is taken, and are dropped to the key if labels exceed 20% of the page.",
+    "Input and output terminals are 0.5 in lines with the braille name 0.25 in from the line end and the print name under it.",
+    "A key page is always produced (the guide asks for one with more than 3 labels), listing inputs, gates and output expressions.",
+    "Braille is Grade 1 with a number sign before digits and no capital signs: signal names are treated as lowercase. Braille is drawn as dots (1.5 mm dots, 2.5 mm apart, 6.2 mm cell to cell, as in NLS Specification 800) instead of in the Apple Braille font, so the output does not depend on fonts installed on the server or the printer.",
+    "Wires of different signals may cross without a dot; a 0.14 in filled dot marks only where a signal fans out."
+   ],
+   "key": [
+    "Input A",
+    "Input B",
+    "G1: XOR of A, B",
+    "G2: AND of A, B",
+    "S = A XOR B",
+    "C = A AND B"
+   ]
+  },
+  "render": {
+   "available": false,
+   "engine": null,
+   "svg_base64": null,
+   "pdf_base64": null,
+   "png_base64": null,
+   "error": "The preview image is made when the circuit is saved."
+  },
+  "description": {
+   "summary": "A half adder.",
+   "purpose": "Adds two bits.",
+   "structure": "Two gates.",
+   "key_components": "XOR and AND.",
+   "traversal": "Left to right.",
+   "main_takeaway": "S is the sum, C the carry.",
+   "short_alt": "Half adder: XOR and AND gates."
+  },
+  "meta": {
+   "provider": "none",
+   "model": "none",
+   "extraction_attempts": 0,
+   "description_fallback": true,
+   "timings_ms": {},
+   "edited": null
+  }
+ }
+}
