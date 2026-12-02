@@ -29,6 +29,7 @@ import { normalizeSharing, type Sharing } from "../lib/sharing";
 import { normalizeDiagramType } from "../arboretum/diagramTypes";
 import type { DiagramType } from "../arboretum/diagramTypes";
 import { autoDescribe, checkDiagramType } from "../arboretum/autoDescription";
+import CircuitEditor, { type CircuitRecord } from "../components/circuits/CircuitEditor";
 
 const createEmptyFlowchart = (): FlowchartData => ({ nodes: [], edges: [] });
 
@@ -47,6 +48,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   const { id: routeId } = useParams<{ id: string }>();
 
   const [activeFlowchartId, setActiveFlowchartId] = useState<string | null>(null);
+  // A saved circuit opens in the circuit editor instead; none of this page's editing applies.
+  const [circuitRecord, setCircuitRecord] = useState<CircuitRecord | null>(null);
 
   const [flowchartData, setFlowchartData] = useState<FlowchartData | null>(null);
   const [originalFlowchart, setOriginalFlowchart] = useState<FlowchartData | null>(null);
@@ -163,6 +166,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   // Load by routeId (DB)
   useEffect(() => {
     if (!routeId) return;
+    setCircuitRecord(null);
 
     (async () => {
       try {
@@ -184,6 +188,11 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           sharing?: string | null;
           image_public?: boolean;
         }>(`/get/${encodeURIComponent(routeId)}`);
+        // Hand a circuit over before any flowchart state is set, so nothing here can autosave it.
+        if (normalizeDiagramType(fc.flowchart_type) === "circuit") {
+          setCircuitRecord(fc);
+          return;
+        }
         const incomingSummary = fc.summary ?? "";
         setFlowchartData(fc.json_data);
         setOriginalFlowchart(fc.json_data);
@@ -863,6 +872,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   }, [autoSavePending]);
 
   const handleReUpload = () => navigate("/create");
+
+  if (circuitRecord) return <CircuitEditor key={circuitRecord.flowchart_id} record={circuitRecord} />;
 
   return (
     <div className="diagram-page">
