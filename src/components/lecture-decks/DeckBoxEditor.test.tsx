@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+// Boxes on a slide can be added, moved, resized and removed from the keyboard, and each change
+// is announced.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import DeckBoxEditor, { type EditBox } from "./DeckBoxEditor";
+import { fixBox, moveBox } from "./boxGeometry";
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+function Harness({ start }: { start: EditBox[] }) {
+  const [boxes, setBoxes] = useState(start);
+  return (
+    <>
+      <DeckBoxEditor page={3} imageUrl="data:image/png;base64,AA==" boxes={boxes} onChange={setBoxes} />
+      <pre data-testid="boxes">{JSON.stringify(boxes.map((b) => b.box))}</pre>
+    </>
+  );
+}
+
+const current = () => JSON.parse(screen.getByTestId("boxes").textContent || "[]");
+const announced = () => {
+  act(() => vi.advanceTimersByTime(50));
+  return screen.getByRole("status").textContent;
+};
+
+describe("DeckBoxEditor", () => {
+  it("moves a box with the arrow keys and resizes it with Shift, announcing each change", () => {
+    vi.useFakeTimers();
+    render(<Harness start={[{ key: "a", diagram_id: "a", box: [100, 100, 300, 300], origin: "found" }]} />);
+    const box = screen.getByRole("group", { name: /^Box 1: left 100/ });
+
+    fireEvent.keyDown(box, { key: "ArrowRight" });
+    expect(current()).toEqual([[110, 100, 310, 300]]);
+    expect(announced()).toBe("Box 1: left 110, top 100, right 310, bottom 300.");
+
+    fireEvent.keyDown(box, { key: "ArrowDown", shiftKey: true });
+    expect(current()).toEqual([[110, 100, 310, 310]]);
+
+    fireEvent.keyDown(box, { key: "ArrowLeft", shiftKey: true });
+    expect(current()).toEqual([[110, 100, 300, 310]]);
+  });
+
+  it("doesn't let a box leave the slide", () => {
+    render(<Harness start={[{ key: "a", box: [0, 0, 100, 100] }]} />);
+    const box = screen.getByRole("group", { name: /^Box 1: left/ });
+    fireEvent.keyDown(box, { key: "ArrowLeft" });
+    fireEvent.keyDown(box, { key: "ArrowUp" });
+    expect(current()).toEqual([[0, 0, 100, 100]]);
+  });
+
+  it("adds a box and puts focus on it, and Delete removes it", () => {
+    vi.useFakeTimers();
+    render(<Harness start={[]} />);
+    expect(screen.getByText("No boxes on this slide yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add a box" }));
+    const box = screen.getByRole("group", { name: /^Box 1: left/ });
+    expect(document.activeElement).toBe(box);
+    expect(announced()).toMatch(/^Box 1: left 300, top 300, right 700, bottom 700 added/);
+
+    fireEvent.keyDown(box, { key: "Delete" });
+    expect(current()).toEqual([]);
+    expect(announced()).toBe("Box 1 removed. 0 boxes on slide 3.");
+  });
+
+  it("takes exact positions typed into the number fields", () => {
+    render(<Harness start={[{ key: "a", box: [100, 100, 300, 300], origin: "drawn" }]} />);
+    expect(screen.getByRole("group", { name: "Box 1 (drawn by you)" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Right edge"), { target: { value: "450" } });
+    expect(current()).toEqual([[100, 100, 450, 300]]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove box 1" }));
+    expect(current()).toEqual([]);
+  });
+});
+
+describe("box geometry", () => {
+  it("puts corners in order and keeps a minimum size inside the slide", () => {
+    expect(fixBox([300, 400, 100, 200])).toEqual([100, 200, 300, 400]);
+    expect(fixBox([995, 10, 1000, 12])).toEqual([980, 10, 1000, 30]);
+    expect(fixBox([-5, -5, 2000, 50])).toEqual([0, 0, 1000, 50]);
+  });
+
+  it("moves a box only as far as the edge", () => {
+    expect(moveBox([900, 0, 990, 50], 50, -10)).toEqual([910, 0, 1000, 50]);
+  });
+});

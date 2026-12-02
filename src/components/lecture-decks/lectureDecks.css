@@ -1,0 +1,276 @@
+/* Lecture deck workspace, box editor, review cards and the student page. */
+
+.deck-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--s-5, 24px) var(--s-4, 16px);
+  display: grid;
+  gap: var(--s-5, 24px);
+}
+
+.deck-page h1,
+.deck-page h2,
+.deck-page h3 {
+  margin: 0;
+}
+
+.deck-hint {
+  margin: 0;
+  max-width: 75ch;
+  line-height: 1.5;
+}
+
+.deck-warning {
+  margin: 0;
+  padding: var(--s-3, 12px);
+  border: 2px solid currentColor;
+  border-left-width: 6px;
+  border-radius: var(--r-sm, 6px);
+}
+
+.deck-warning ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.deck-live {
+  margin: 0;
+  min-height: 1.5em;
+}
+
+.deck-panel {
+  display: grid;
+  gap: var(--s-3, 12px);
+  padding: var(--s-4, 16px);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-md, 10px);
+}
+
+.deck-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3, 12px);
+  align-items: end;
+}
+
+.deck-field {
+  display: grid;
+  gap: var(--s-1, 4px);
+  font-weight: 600;
+}
+
+.deck-field input:not([type="file"]),
+.deck-field textarea,
+.deck-field select {
+  font: inherit;
+  font-weight: 400;
+  padding: var(--s-2, 8px);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.deck-field--inline {
+  display: inline-grid;
+}
+
+.deck-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+/* Steps */
+.deck-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2, 8px);
+}
+
+.deck-steps button {
+  min-height: 44px;
+}
+
+.deck-steps button[aria-current="step"] {
+  outline: 3px solid var(--brand, #184c45);
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
+/* Box editor */
+.deck-boxes {
+  display: grid;
+  gap: var(--s-3, 12px);
+}
+
+.deck-boxes__actions {
+  display: flex;
+  gap: var(--s-2, 8px);
+}
+
+.deck-boxes__surface {
+  position: relative;
+  border: 1px solid #000;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  background: #fff;
+}
+
+.deck-boxes__surface--disabled {
+  cursor: default;
+}
+
+.deck-boxes__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.deck-boxes__placeholder {
+  padding: var(--s-6, 32px);
+  text-align: center;
+}
+
+.deck-boxes__box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid #a3001b;
+  background: rgba(163, 0, 27, 0.08);
+  cursor: move;
+}
+
+.deck-boxes__box:focus-visible {
+  outline: 3px solid var(--brand, #184c45);
+  outline-offset: 2px;
+  border-color: var(--brand, #184c45);
+}
+
+.deck-boxes__number {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 6px;
+  background: #a3001b;
+  color: #fff;
+  font-weight: 700;
+}
+
+.deck-boxes__handle {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 16px;
+  height: 16px;
+  background: #a3001b;
+  border: 2px solid #fff;
+  cursor: nwse-resize;
+}
+
+.deck-boxes__list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: var(--s-2, 8px);
+}
+
+.deck-boxes__list fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2, 8px);
+  align-items: end;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-sm, 6px);
+}
+
+.deck-boxes__edge {
+  display: grid;
+  gap: 2px;
+}
+
+.deck-boxes__edge input {
+  width: 6em;
+  font: inherit;
+  padding: 4px;
+}
+
+/* Review cards */
+.deck-card {
+  display: grid;
+  gap: var(--s-3, 12px);
+  padding: var(--s-4, 16px);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-md, 10px);
+}
+
+.deck-card__status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.deck-card__body {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 2fr;
+  gap: var(--s-4, 16px);
+}
+
+@media (max-width: 760px) {
+  .deck-card__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.deck-card__crop {
+  margin: 0;
+}
+
+.deck-card__crop img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.deck-card__fields {
+  display: grid;
+  gap: var(--s-3, 12px);
+  align-content: start;
+}
+
+.deck-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2, 8px);
+  align-items: center;
+}
+
+.deck-card__said {
+  margin: 0;
+}
+
+/* Student page */
+.deck-public__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-4, 16px);
+}
+
+.deck-public__list li {
+  display: grid;
+  gap: var(--s-2, 8px);
+  padding: var(--s-4, 16px);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-md, 10px);
+}
+
+.deck-public__list img {
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}

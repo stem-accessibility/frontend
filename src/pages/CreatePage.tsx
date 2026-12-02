@@ -296,8 +296,8 @@ export default function CreatePage() {
       <div className="create-shell">
         <h1 className="create-title">Create a STEM image</h1>
         <p>
-          <Link to="/decks/new">Upload a slide deck (PDF)</Link> to extract multiple
-          diagrams at once.
+          <Link to="/lecture-decks">Add a lecture&apos;s slides</Link> to find the circuits on
+          them, check each one, and share one page with your students.
         </p>
         <p className="create-subtitle">
           {isChart
