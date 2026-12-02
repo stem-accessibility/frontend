@@ -9,6 +9,7 @@ vi.mock("../lib/api", async () => {
 import { ApiError, apiFetch, apiUpload, publicFetch } from "../lib/api";
 import {
   circuitOf,
+  modelDisplayName,
   circuitProblems,
   editCircuitInWords,
   getCircuitOptions,
@@ -105,5 +106,14 @@ describe("helpers", () => {
   it("finds the circuit only in a circuit's json_data", () => {
     expect(circuitOf({ nodes: [], edges: [] })).toBeNull();
     expect(circuitOf(null)).toBeNull();
+  });
+});
+
+describe("modelDisplayName", () => {
+  it("names the model the way people say it", () => {
+    expect(modelDisplayName("anthropic/claude-haiku-5.5")).toBe("Anthropic’s Claude Haiku 5.5");
+    expect(modelDisplayName("google/gemini-2.5-flash")).toBe("Google’s Gemini 2.5 Flash");
+    expect(modelDisplayName("someone/new-model")).toBe("someone’s New Model");
+    expect(modelDisplayName(null)).toBe("an AI model");
   });
 });

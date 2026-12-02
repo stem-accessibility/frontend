@@ -97,3 +97,29 @@ export function circuitProblems(e: unknown): string[] {
 }
 
 export { circuitOf } from "../lib/circuitData";
+
+const PROVIDERS: Record<string, string> = {
+  anthropic: "Anthropic",
+  google: "Google",
+  openai: "OpenAI",
+  "meta-llama": "Meta",
+  mistralai: "Mistral",
+};
+
+/**
+ * An OpenRouter model id as people say it: "anthropic/claude-haiku-5.5" becomes
+ * "Anthropic’s Claude Haiku 5.5". Used in the notice that says where a picture is sent.
+ */
+export function modelDisplayName(model: string | null | undefined): string {
+  if (!model?.trim()) return "an AI model";
+  const [provider, ...rest] = model.trim().split("/");
+  const id = rest.join("/") || provider;
+  const name = id
+    .replace(/:.*$/, "")
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((w) => (/^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(" ");
+  const who = rest.length ? PROVIDERS[provider.toLowerCase()] ?? provider : "";
+  return who ? `${who}’s ${name}` : name;
+}
