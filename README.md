@@ -120,8 +120,9 @@ in the STEM image's `json_data.circuit`; every other view is rebuilt from the ne
 on each save (see the backend's `docs/circuits.md`). The type is offered on /create to someone
 signed in, and only when `GET /circuits/options` says this deployment can read circuits.
 
-- **Views** (`src/components/access-reps/circuit/`): Explore the circuit (one part at a time with
-  the arrow keys, Left and Right following the wires, read out in a live region), Connections (one
+- **Views** (`src/components/access-reps/circuit/`): Explore the circuit (a listbox of parts: Up and
+  Down move through them, Left and Right follow the wires, and each part's name says what it connects
+  to), Connections (one
   table row per part), Truth table or State table (with Boolean expressions, next-state equations
   and "when is each output 1?"), Timing diagram for clocked circuits, Tactile (the backend's
   swell-paper schematic and key page), LaTeX (CircuiTikZ code, and its picture where the server has
@@ -139,8 +140,9 @@ students (`/lecture-decks`, `src/pages/LectureDeckPage.tsx`):
 
 1. **Add the slides**: a PDF, or a Google Slides, Google Drive, Dropbox or PDF link.
 2. **Find the circuits**: the AI model boxes each circuit, three slides at a time.
-3. **Check the boxes**: draw, move and resize boxes with a pointer, the arrow keys (Shift to
-   resize) or number fields (`src/components/lecture-decks/DeckBoxEditor.tsx`).
+3. **Check the boxes**: draw, move and resize boxes with a mouse (or a finger, after turning on
+   Draw with touch, so the page still scrolls otherwise), the arrow keys (Shift to resize) or number
+   fields (`src/components/lecture-decks/DeckBoxEditor.tsx`).
 4. **Review and confirm**: read each box, correct the text or the netlist, and confirm; each
    confirmed circuit becomes its own circuit STEM image.
 5. **Share**: the student page is `/d/<slug>` and needs no account. When the slides change, a linked

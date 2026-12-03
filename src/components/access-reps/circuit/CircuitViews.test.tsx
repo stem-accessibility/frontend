@@ -2,7 +2,7 @@
 // A saved circuit in the representation menu: every circuit view, keyboard moves in Explore,
 // real table headers, and SVGs shown only as images.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import RepresentationBrowser from "../RepresentationBrowser";
 import type { FlowchartData } from "../../../types/types";
 import halfAdder from "./fixtures/half-adder.json";
@@ -10,10 +10,7 @@ import toggle from "./fixtures/toggle.json";
 
 vi.mock("../../../lib/supabaseClient", () => ({ supabase: {}, DEV_AUTH: true }));
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 const half = halfAdder as unknown as FlowchartData;
 const tff = toggle as unknown as FlowchartData;
@@ -59,34 +56,44 @@ describe("RepresentationBrowser with a circuit", () => {
     expect(options()).not.toContain("Connections");
   });
 
-  it("moves through the circuit with the arrow keys and reads each part out", () => {
-    vi.useFakeTimers();
+  it("is a listbox whose options say what each part connects to, moved through with the arrow keys", () => {
     show(half, "navigable");
-    const items = screen.getAllByRole("listitem").filter((li) => li.tabIndex !== undefined && li.closest(".circuit-explore"));
-    expect(items.map((li) => li.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
-
-    items[0].focus();
-    fireEvent.keyDown(items[0], { key: "ArrowRight" }); // A's first output is G1
-    act(() => vi.advanceTimersByTime(50));
-    expect(document.activeElement).toBe(items[2]);
-    expect(items[2].tabIndex).toBe(0);
-    expect(screen.getByRole("status").textContent).toBe(
-      "G1, XOR gate, 3 of 6. From A (into pin 1), B (into pin 2). To Output S."
+    const listbox = screen.getByRole("listbox", { name: "Parts of the circuit" });
+    const options = within(listbox).getAllByRole("option");
+    expect(options.map((o) => o.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    expect(options[0].getAttribute("aria-selected")).toBe("true");
+    expect(options[2].getAttribute("aria-label")).toBe(
+      "G1, XOR gate. From A (into pin 1), B (into pin 2). To Output S."
     );
 
-    fireEvent.keyDown(items[2], { key: "End" });
-    act(() => vi.advanceTimersByTime(50));
-    expect(document.activeElement).toBe(items[5]);
-    fireEvent.keyDown(items[5], { key: "ArrowLeft" }); // output C comes from G2
-    act(() => vi.advanceTimersByTime(50));
-    expect(document.activeElement).toBe(items[3]);
+    options[0].focus();
+    fireEvent.keyDown(options[0], { key: "ArrowRight" }); // A's first output is G1
+    expect(document.activeElement).toBe(options[2]);
+    expect(options[2].tabIndex).toBe(0);
+    expect(options[2].getAttribute("aria-selected")).toBe("true");
+    expect(options[0].getAttribute("aria-selected")).toBe("false");
+    // The chosen part's connections are links after the list.
+    expect(screen.getByRole("heading", { level: 3, name: "G1, XOR gate" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go to output S" })).toBeTruthy();
+
+    fireEvent.keyDown(options[2], { key: "End" });
+    expect(document.activeElement).toBe(options[5]);
+    fireEvent.keyDown(options[5], { key: "ArrowLeft" }); // output C comes from G2
+    expect(document.activeElement).toBe(options[3]);
   });
 
-  it("jumps to a part from the jump buttons", () => {
+  it("has no interactive elements inside the options", () => {
+    show(half, "navigable");
+    for (const o of screen.getAllByRole("option")) expect(o.querySelector("button, a, input")).toBeNull();
+  });
+
+  it("jumps to a part from the jump buttons and the connection links", () => {
     show(half, "navigable");
     fireEvent.click(screen.getByRole("button", { name: "Jump to output S" }));
-    const s = screen.getAllByRole("listitem").find((li) => li.textContent?.startsWith("Output S"));
+    const s = screen.getAllByRole("option").find((o) => o.textContent?.startsWith("Output S"));
     expect(document.activeElement).toBe(s);
+    fireEvent.click(screen.getByRole("button", { name: "Go to G1" }));
+    expect(document.activeElement?.textContent).toMatch(/^G1/);
   });
 
   it("gives the truth table grouped column headers and a written reading", () => {
