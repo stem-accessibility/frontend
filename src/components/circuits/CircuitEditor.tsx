@@ -115,13 +115,13 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
 
   if (!circuit) {
     return (
-      <main className="diagram-main" aria-labelledby={`${id}-h`}>
+      <section className="diagram-main" aria-labelledby={`${id}-h`}>
         <h1 id={`${id}-h`}>Circuit editor</h1>
         <p role="alert">
           This STEM image is saved as a circuit but its circuit is missing, so it can&apos;t be edited
           here. <Link to="/create">Create it again from the picture</Link>.
         </p>
-      </main>
+      </section>
     );
   }
 
@@ -264,7 +264,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
   return (
     <div className="diagram-page">
       <div className="diagram-shell">
-        <main className="diagram-main circuit-editor" aria-labelledby={`${id}-h`}>
+        <section className="diagram-main circuit-editor" aria-labelledby={`${id}-h`}>
           <h1 id={`${id}-h`}>Circuit editor</h1>
 
           <div className="circuit-editor__bar" role="region" aria-label="Circuit actions">
@@ -520,7 +520,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
               editPath={`/editor/${encodeURIComponent(flowchartId)}`}
             />
           </section>
-        </main>
+        </section>
       </div>
     </div>
   );

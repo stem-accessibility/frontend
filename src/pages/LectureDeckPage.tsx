@@ -260,20 +260,20 @@ export default function LectureDeckPage() {
 
   if (loadError) {
     return (
-      <main className="deck-page">
+      <div className="deck-page">
         <h1>Lecture deck</h1>
         <p role="alert">{loadError}</p>
         <p>
           <Link to="/lecture-decks">Back to your lecture decks</Link>
         </p>
-      </main>
+      </div>
     );
   }
   if (!deck) {
     return (
-      <main className="deck-page">
+      <div className="deck-page">
         <p role="status">Loading the deck…</p>
-      </main>
+      </div>
     );
   }
 
@@ -284,7 +284,7 @@ export default function LectureDeckPage() {
   const publicPath = deck.public_slug ? `/d/${deck.public_slug}` : null;
 
   return (
-    <main className="deck-page" aria-labelledby={`${id}-h`}>
+    <section className="deck-page" aria-labelledby={`${id}-h`}>
       <div>
         <p>
           <Link to="/lecture-decks">Lecture decks</Link>
@@ -585,6 +585,6 @@ export default function LectureDeckPage() {
           </section>
         </>
       )}
-    </main>
+    </section>
   );
 }

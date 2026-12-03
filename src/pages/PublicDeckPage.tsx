@@ -42,22 +42,22 @@ export default function PublicDeckPage() {
 
   if (error) {
     return (
-      <main className="deck-page">
+      <div className="deck-page">
         <h1>Circuits from a lecture</h1>
         <p role="alert">{error}</p>
-      </main>
+      </div>
     );
   }
   if (!deck) {
     return (
-      <main className="deck-page">
+      <div className="deck-page">
         <p role="status">Loading…</p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="deck-page" aria-labelledby={`${id}-h`}>
+    <section className="deck-page" aria-labelledby={`${id}-h`}>
       <h1 id={`${id}-h`}>{deck.title}</h1>
       <p className="deck-hint">
         {deck.diagrams.length === 0
@@ -79,6 +79,6 @@ export default function PublicDeckPage() {
           );
         })}
       </ol>
-    </main>
+    </section>
   );
 }

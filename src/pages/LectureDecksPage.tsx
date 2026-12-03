@@ -82,7 +82,7 @@ export default function LectureDecksPage() {
   const sharingLabel = (s: string) => SHARING_OPTIONS.find((o) => o.value === s)?.label ?? s;
 
   return (
-    <main className="deck-page" aria-labelledby={`${id}-h`}>
+    <section className="deck-page" aria-labelledby={`${id}-h`}>
       <h1 id={`${id}-h`}>Lecture decks</h1>
       {message && <p role="status">{message}</p>}
       <p className="deck-hint">
@@ -202,6 +202,6 @@ export default function LectureDecksPage() {
           </table>
         )}
       </section>
-    </main>
+    </section>
   );
 }
