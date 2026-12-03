@@ -88,3 +88,22 @@ describe("box geometry", () => {
     expect(moveBox([900, 0, 990, 50], 50, -10)).toEqual([910, 0, 1000, 50]);
   });
 });
+
+describe("DeckBoxEditor on a touch screen", () => {
+  it("lets a finger scroll the page unless touch drawing is on", () => {
+    render(<Harness start={[]} />);
+    const surface = document.querySelector(".deck-boxes__surface") as HTMLElement;
+    const toggle = screen.getByRole("button", { name: "Draw with touch" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(surface.className).not.toMatch(/--touch/);
+
+    fireEvent.pointerDown(surface, { pointerType: "touch", button: 0, clientX: 10, clientY: 10 });
+    expect(current()).toEqual([]);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(surface.className).toMatch(/--touch/);
+    fireEvent.pointerDown(surface, { pointerType: "touch", button: 0, clientX: 10, clientY: 10 });
+    expect(current()).toHaveLength(1);
+  });
+});

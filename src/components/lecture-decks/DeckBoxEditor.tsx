@@ -30,6 +30,10 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   const drag = useRef<Drag | null>(null);
   const [said, setSaid] = useState("");
   const [focusKey, setFocusKey] = useState<string | null>(null);
+  // A mouse can always draw and drag. A finger or pen only does so in touch drawing mode, so that
+  // otherwise a phone or zoomed-in page scrolls past the slide as usual.
+  const [touchDrawing, setTouchDrawing] = useState(false);
+  const canPoint = (e: React.PointerEvent) => e.pointerType === "mouse" || touchDrawing;
 
   // Focus a box that was just added (by the Add button or by drawing).
   useEffect(() => {
@@ -66,7 +70,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   };
 
   const startDrag = (e: React.PointerEvent, mode: Drag["mode"], key: string, orig: Box) => {
-    if (disabled || e.button !== 0) return;
+    if (disabled || e.button !== 0 || !canPoint(e)) return;
     e.preventDefault();
     e.stopPropagation();
     const [x, y] = units(e.clientX, e.clientY);
@@ -75,7 +79,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   };
 
   const onSurfaceDown = (e: React.PointerEvent) => {
-    if (disabled || e.button !== 0) return;
+    if (disabled || e.button !== 0 || !canPoint(e)) return;
     const [x, y] = units(e.clientX, e.clientY);
     const key = newBoxKey();
     const box: Box = [x, y, x, y];
@@ -149,21 +153,31 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   return (
     <div className="deck-boxes">
       <p id={hintId} className="deck-hint">
-        Put one box around each logic circuit on the slide. Draw a box by dragging on the slide, or use
-        Add a box. Drag a box to move it and its corner to resize it. With the keyboard, Tab to a box,
-        then use the arrow keys to move it, Shift and the arrow keys to resize it, and Delete to remove
-        it. Positions run from 0 to 1000 across and down the slide.
+        Put one box around each logic circuit on the slide. With a mouse, draw a box by dragging on the
+        slide, drag a box to move it, and drag its corner to resize it; on a touch screen, turn on Draw
+        with touch first, so the page still scrolls when it is off. Or use Add a box. With the keyboard,
+        Tab to a box, then use the arrow keys to move it, Shift and the arrow keys to resize it, and
+        Delete to remove it. Positions run from 0 to 1000 across and down the slide.
       </p>
 
       <div className="deck-boxes__actions">
         <button type="button" className="btn btn--outline" onClick={add} disabled={disabled}>
           Add a box
         </button>
+        <button
+          type="button"
+          className="btn btn--outline"
+          aria-pressed={touchDrawing}
+          onClick={() => setTouchDrawing((v) => !v)}
+          disabled={disabled}
+        >
+          Draw with touch
+        </button>
       </div>
 
       <div
         ref={surface}
-        className={`deck-boxes__surface${disabled ? " deck-boxes__surface--disabled" : ""}`}
+        className={`deck-boxes__surface${touchDrawing ? " deck-boxes__surface--touch" : ""}${disabled ? " deck-boxes__surface--disabled" : ""}`}
         onPointerDown={onSurfaceDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

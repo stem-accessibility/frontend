@@ -106,16 +106,29 @@
 
 .deck-boxes__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s-2, 8px);
+}
+
+.deck-boxes__actions [aria-pressed="true"] {
+  font-weight: 700;
+  outline: 3px solid var(--brand, #184c45);
+  outline-offset: 2px;
 }
 
 .deck-boxes__surface {
   position: relative;
   border: 1px solid #000;
-  touch-action: none;
   user-select: none;
   cursor: crosshair;
   background: #fff;
+}
+
+/* Only in touch drawing mode does a drag on the slide draw instead of scrolling the page. */
+.deck-boxes__surface--touch {
+  touch-action: none;
+  outline: 3px dashed var(--brand, #184c45);
+  outline-offset: 2px;
 }
 
 .deck-boxes__surface--disabled {
