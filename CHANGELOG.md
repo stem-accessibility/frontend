@@ -70,6 +70,9 @@ API contract name the matching backend release.
   earlier file or preset are cleared. Sonification with no time column now uses row order.
 - Page not found: the Home link is underlined, so it is not told apart from the sentence by color alone
   (WCAG 1.4.1, axe `link-in-text-block`), and it goes home without reloading the app.
+- Page titles (WCAG 2.4.2): every page now has its own title, for example "About | STEM-Accessibility" or
+  "Page not found | STEM-Accessibility", and a shared STEM image's page is titled with the image's name.
+  Previously every page kept the home page's title, so screen reader users heard the same title everywhere.
 
 ## [0.3.0] — 2026-10-11
 
