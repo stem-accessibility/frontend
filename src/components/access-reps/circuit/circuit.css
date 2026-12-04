@@ -1,0 +1,161 @@
+/* Logic circuit views. Ported from the capstone's styles, using the app's tokens. */
+
+.circuit-view {
+  display: grid;
+  gap: var(--s-3, 12px);
+  max-width: 960px;
+}
+
+.circuit-view h2,
+.circuit-view h3 {
+  margin: var(--s-2, 8px) 0 0;
+}
+
+.circuit-hint {
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.5;
+}
+
+/* Wide tables scroll inside a named, focusable region so keyboard users can reach every column. */
+.circuit-scroll {
+  overflow: auto;
+}
+
+.circuit-scroll:focus-visible,
+.circuit-explore li:focus-visible,
+.circuit-latex pre:focus-visible,
+.circuit-explore__link:focus-visible {
+  outline: 3px solid var(--focus, #184c45);
+  outline-offset: 2px;
+}
+
+.circuit-table td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A heavier line between the inputs and the outputs, so the two halves are easy to tell apart. */
+.circuit-table .circuit-first-output {
+  border-left: 3px solid currentColor;
+}
+
+.circuit-table td.circuit-out {
+  font-weight: 700;
+}
+
+.circuit-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1, 4px);
+}
+
+.circuit-jump__button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.circuit-explore {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2, 8px);
+}
+
+.circuit-explore li {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-sm, 6px);
+  padding: var(--s-2, 8px) var(--s-3, 12px);
+}
+
+.circuit-explore li {
+  cursor: pointer;
+}
+
+.circuit-explore li[aria-selected="true"] {
+  border: 2px solid var(--brand, #184c45);
+  font-weight: 600;
+}
+
+.circuit-explore__current {
+  display: grid;
+  gap: var(--s-1, 4px);
+  padding: var(--s-3, 12px);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-sm, 6px);
+}
+
+.circuit-explore__current h3 {
+  margin: 0;
+}
+
+.circuit-explore__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1, 4px);
+  margin: 0;
+}
+
+.circuit-explore__link {
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  min-height: 32px;
+  color: var(--brand, #184c45);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+.circuit-tactile-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s-4, 16px);
+}
+
+.circuit-tactile-pair figure,
+.circuit-figure {
+  margin: 0;
+}
+
+.circuit-render {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+}
+
+.circuit-figure .circuit-render {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  padding: var(--s-2, 8px);
+}
+
+.circuit-key {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.5;
+}
+
+.circuit-latex pre {
+  max-height: 420px;
+  overflow: auto;
+  padding: var(--s-3, 12px);
+  background: var(--surface-muted, rgba(0, 0, 0, 0.03));
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-sm, 6px);
+}
+
+.circuit-no-picture {
+  padding: var(--s-3, 12px);
+  border: 2px solid currentColor;
+  border-left-width: 6px;
+  border-radius: var(--r-sm, 6px);
+}
+
+.circuit-no-picture p,
+.circuit-no-picture ul {
+  margin: 0;
+}

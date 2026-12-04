@@ -1,0 +1,402 @@
+{
+ "nodes": [
+  {
+   "id": "T",
+   "label": "T",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     60.0,
+     40.0
+    ],
+    [
+     140.0,
+     80.0
+    ]
+   ]
+  },
+  {
+   "id": "CLK",
+   "label": "CLK",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     60.0,
+     160.0
+    ],
+    [
+     140.0,
+     200.0
+    ]
+   ]
+  },
+  {
+   "id": "FF1",
+   "label": "FF1 (T flip-flop)",
+   "shape": "rectangle",
+   "coordinates": [
+    [
+     270.0,
+     90.0
+    ],
+    [
+     410.0,
+     150.0
+    ]
+   ]
+  },
+  {
+   "id": "out:Q",
+   "label": "Q",
+   "shape": "ellipse",
+   "coordinates": [
+    [
+     460.0,
+     100.0
+    ],
+    [
+     540.0,
+     140.0
+    ]
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "T->FF1.0",
+   "source": "T",
+   "destination": "FF1",
+   "label": "T"
+  },
+  {
+   "id": "CLK->FF1.1",
+   "source": "CLK",
+   "destination": "FF1",
+   "label": "CLK"
+  },
+  {
+   "id": "FF1->out:Q",
+   "source": "FF1",
+   "destination": "out:Q"
+  }
+ ],
+ "circuit": {
+  "version": 1,
+  "netlist": {
+   "is_logic_circuit": true,
+   "title": "Toggle",
+   "inputs": [
+    "T",
+    "CLK"
+   ],
+   "gates": [
+    {
+     "id": "FF1",
+     "type": "TFF",
+     "inputs": [
+      "T",
+      "CLK"
+     ],
+     "pins": [
+      "T",
+      "CLK"
+     ],
+     "width": null,
+     "label": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Q",
+     "source": "FF1"
+    }
+   ],
+   "source_style": "printed",
+   "confidence": 0.9,
+   "notes": []
+  },
+  "ir": {
+   "version": 1,
+   "kind": "logic_circuit",
+   "title": "Toggle",
+   "nodes": [
+    {
+     "id": "T",
+     "role": "input",
+     "label": "T",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 0,
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "id": "CLK",
+     "role": "input",
+     "label": "CLK",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 0,
+     "x": 0.0,
+     "y": -1.5
+    },
+    {
+     "id": "FF1",
+     "role": "gate",
+     "label": "FF1",
+     "gate_type": "TFF",
+     "gate_label": null,
+     "type_name": "T flip-flop",
+     "in_pins": [
+      "T",
+      "CLK"
+     ],
+     "out_pins": [
+      "Q",
+      "QN"
+     ],
+     "sequential": true,
+     "width": 1,
+     "level": 1,
+     "x": 3.0,
+     "y": -0.75
+    },
+    {
+     "id": "out:Q",
+     "role": "output",
+     "label": "Q",
+     "gate_type": null,
+     "gate_label": null,
+     "type_name": null,
+     "in_pins": [],
+     "out_pins": [],
+     "sequential": false,
+     "width": 1,
+     "level": 2,
+     "x": 5.0,
+     "y": -0.75
+    }
+   ],
+   "edges": [
+    {
+     "id": "T->FF1.0",
+     "source": "T",
+     "target": "FF1",
+     "pin": 0,
+     "pin_name": "T",
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "CLK->FF1.1",
+     "source": "CLK",
+     "target": "FF1",
+     "pin": 1,
+     "pin_name": "CLK",
+     "source_pin": null,
+     "feedback": false
+    },
+    {
+     "id": "FF1->out:Q",
+     "source": "FF1",
+     "target": "out:Q",
+     "pin": null,
+     "pin_name": null,
+     "source_pin": null,
+     "feedback": false
+    }
+   ]
+  },
+  "validation": {
+   "errors": [],
+   "warnings": []
+  },
+  "logic": {
+   "expressions": [
+    {
+     "name": "Q",
+     "text": "FF1",
+     "latex": "Q = \\mathrm{FF}_{1}"
+    }
+   ],
+   "truth_table": {
+    "columns": [
+     "T",
+     "FF1",
+     "FF1+",
+     "Q"
+    ],
+    "input_count": 2,
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      1
+     ]
+    ]
+   },
+   "truth_table_omitted_reason": null,
+   "sequential": true,
+   "next_state": [
+    {
+     "name": "FF1+",
+     "text": "FF1 XOR T",
+     "latex": "\\mathrm{FF}_{1}^{+} = \\text{FF1 XOR T}"
+    }
+   ],
+   "state_names": [
+    "FF1"
+   ],
+   "timing": {
+    "columns": [
+     "Cycle",
+     "T",
+     "FF1",
+     "Q"
+    ],
+    "groups": [
+     "cycle",
+     "input",
+     "state",
+     "output"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      1,
+      1
+     ],
+     [
+      3,
+      1,
+      1,
+      1
+     ],
+     [
+      4,
+      0,
+      0,
+      0
+     ],
+     [
+      5,
+      1,
+      0,
+      0
+     ],
+     [
+      6,
+      0,
+      1,
+      1
+     ],
+     [
+      7,
+      1,
+      1,
+      1
+     ]
+    ],
+    "note": "Starts with every state element at 0. Each row is one clock cycle: the inputs during the cycle, the state before the clock edge, and the outputs during the cycle. Clock inputs (CLK) tick once per row."
+   }
+  },
+  "latex": {
+   "document": "\\documentclass[border=8pt]{standalone}\n\\usepackage{circuitikz}\n\\usetikzlibrary{calc}\n\n\\begin{document}\n% Logic circuit: Toggle\n% Inputs: T, CLK\n% FF1: T flip-flop, T=T, CLK=CLK; outputs Q, QN\n% Output Q <- FF1\n\\begin{circuitikz}\n  % Circuit inputs\n  \\draw (0,0) coordinate (in0) node[ocirc] {} node[left=2pt] {$T$};\n  \\draw (0,-1.5) coordinate (in1) node[ocirc] {} node[left=2pt] {$\\mathrm{CLK}$};\n  % Gates and blocks\n  \\node[draw, thick, minimum width=1.8cm, minimum height=1.4cm, align=center, font=\\scriptsize] (g0) at (3,-0.75) {TFF};\n  \\node[above, font=\\scriptsize] at (g0.north) {FF1};\n  \\coordinate (g0-i0) at ($(g0.west)+(0,0.25)$);\n  \\node[right, font=\\tiny] at (g0-i0) {T};\n  \\coordinate (g0-i1) at ($(g0.west)+(0,-0.25)$);\n  \\draw ($(g0-i1)+(0,0.13)$) -- ($(g0-i1)+(0.18,0)$) -- ($(g0-i1)+(0,-0.13)$);\n  \\coordinate (g0-o0) at ($(g0.east)+(0,0.25)$);\n  \\node[left, font=\\tiny] at (g0-o0) {Q};\n  \\coordinate (g0-o1) at ($(g0.east)+(0,-0.25)$);\n  \\node[left, font=\\tiny] at (g0-o1) {$\\overline{Q}$};\n  % Wires\n  \\coordinate (g0-b1) at ($(g0-i0)+(-0.35,0)$);\n  \\draw (in0) -| (g0-b1) -- (g0-i0);\n  \\coordinate (g0-b2) at ($(g0-i1)+(-0.65,0)$);\n  \\draw (in1) -| (g0-b2) -- (g0-i1);\n  % Outputs\n  \\coordinate (xout) at (5.1,0);\n  \\draw (g0-o0) -- (g0-o0 -| xout) node[ocirc] {} node[right=2pt] {$Q$};\n\\end{circuitikz}\n\\end{document}\n",
+   "environment": "% Logic circuit: Toggle\n% Inputs: T, CLK\n% FF1: T flip-flop, T=T, CLK=CLK; outputs Q, QN\n% Output Q <- FF1\n\\begin{circuitikz}\n  % Circuit inputs\n  \\draw (0,0) coordinate (in0) node[ocirc] {} node[left=2pt] {$T$};\n  \\draw (0,-1.5) coordinate (in1) node[ocirc] {} node[left=2pt] {$\\mathrm{CLK}$};\n  % Gates and blocks\n  \\node[draw, thick, minimum width=1.8cm, minimum height=1.4cm, align=center, font=\\scriptsize] (g0) at (3,-0.75) {TFF};\n  \\node[above, font=\\scriptsize] at (g0.north) {FF1};\n  \\coordinate (g0-i0) at ($(g0.west)+(0,0.25)$);\n  \\node[right, font=\\tiny] at (g0-i0) {T};\n  \\coordinate (g0-i1) at ($(g0.west)+(0,-0.25)$);\n  \\draw ($(g0-i1)+(0,0.13)$) -- ($(g0-i1)+(0.18,0)$) -- ($(g0-i1)+(0,-0.13)$);\n  \\coordinate (g0-o0) at ($(g0.east)+(0,0.25)$);\n  \\node[left, font=\\tiny] at (g0-o0) {Q};\n  \\coordinate (g0-o1) at ($(g0.east)+(0,-0.25)$);\n  \\node[left, font=\\tiny] at (g0-o1) {$\\overline{Q}$};\n  % Wires\n  \\coordinate (g0-b1) at ($(g0-i0)+(-0.35,0)$);\n  \\draw (in0) -| (g0-b1) -- (g0-i0);\n  \\coordinate (g0-b2) at ($(g0-i1)+(-0.65,0)$);\n  \\draw (in1) -| (g0-b2) -- (g0-i1);\n  % Outputs\n  \\coordinate (xout) at (5.1,0);\n  \\draw (g0-o0) -- (g0-o0 -| xout) node[ocirc] {} node[right=2pt] {$Q$};\n\\end{circuitikz}"
+  },
+  "tactile": {
+   "schematic_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>",
+   "key_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"/></svg>",
+   "violations": [],
+   "extensions": [
+    "Logic gates are not in the guide: each is a hollow rectangle with an 8 pt outline (the IC outline weight; thickness marks a component versus 2 pt wires) with its type in braille inside.",
+    "Gate box is at least 1.0 x 0.75 in and widens so the braille keeps 0.25 in clear of the inner edge of the outline; each braille cell takes 6.2 mm and is 6.5 mm tall.",
+    "Inverting gates (NOT, NAND, NOR, XNOR) have a hollow 0.25 in output bubble (2 pt line) touching the box edge; the 6 mm subelement gap is not applied between bubble and box because they must touch to read as one symbol.",
+    "Gate input pins are 2 pt wire ends, 0.25 in apart edge to edge; wires are orthogonal with one vertical lane per wire, lanes 0.25 in apart, and long wires route around gates in the columns they pass.",
+    "Gate ids (braille, with print beside it) sit 0.25 in above each gate; they move below it or onto a dotted leader line if the spot is taken, and are dropped to the key if labels exceed 20% of the page.",
+    "Input and output terminals are 0.5 in lines with the braille name 0.25 in from the line end and the print name under it.",
+    "A key page is always produced (the guide asks for one with more than 3 labels), listing inputs, gates and output expressions.",
+    "Braille is Grade 1 with a number sign before digits and no capital signs: signal names are treated as lowercase. Braille is drawn as dots (1.5 mm dots, 2.5 mm apart, 6.2 mm cell to cell, as in NLS Specification 800) instead of in the Apple Braille font, so the output does not depend on fonts installed on the server or the printer.",
+    "Wires of different signals may cross without a dot; a 0.14 in filled dot marks only where a signal fans out.",
+    "Blocks (multiplexers, decoders, adders, flip-flops, latches, registers, counters, shift registers) are not in the guide. Following its IC rule, each is a hollow rectangle with an 8 pt outline and a short braille name inside (mux, dec, fa, dff, jkff, reg, cnt, shr...).",
+    "Block pins are spaced like gate pins, 0.25 in apart edge to edge, inputs on the left and outputs on the right, top to bottom in the order the key lists them; pin names go on the key page instead of the drawing so the symbol stays uncluttered. Only the outputs the circuit uses are drawn (an unused Q-bar is left off); the key names the rest.",
+    "The braille name inside a block with a clock sits above or below the clock notch, 0.25 in clear of it, so the notch costs height rather than width.",
+    "A clock input is marked with a raised hollow triangle (0.25 x 0.35 in, 2 pt line) just inside the box at its pin, the usual clock symbol made tactile; an inverted output (Q-bar) has the same hollow bubble as an inverting gate."
+   ],
+   "key": [
+    "Input T",
+    "Input CLK",
+    "FF1: T flip-flop. Pins top to bottom: T from T, CLK from CLK. Outputs top to bottom: Q. Not drawn (unused): QN.",
+    "Q = FF1",
+    "Next FF1 (after the clock) = FF1 XOR T"
+   ]
+  },
+  "render": {
+   "available": false,
+   "engine": null,
+   "svg_base64": null,
+   "pdf_base64": null,
+   "png_base64": null,
+   "error": "The preview image is made when the circuit is saved."
+  },
+  "description": {
+   "summary": "A half adder.",
+   "purpose": "Adds two bits.",
+   "structure": "Two gates.",
+   "key_components": "XOR and AND.",
+   "traversal": "Left to right.",
+   "main_takeaway": "S is the sum, C the carry.",
+   "short_alt": "Half adder: XOR and AND gates."
+  },
+  "meta": {
+   "provider": "none",
+   "model": "none",
+   "extraction_attempts": 0,
+   "description_fallback": true,
+   "timings_ms": {},
+   "edited": null
+  }
+ }
+}

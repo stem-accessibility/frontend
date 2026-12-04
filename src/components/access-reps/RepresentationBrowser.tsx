@@ -10,6 +10,12 @@ import Tactile from "./TactileRenderer";
 import AltTextView from "./AltTextView";
 import BrailleView from "./BrailleView";
 import { TypedNavigable, TypedTable, TypedTactile, tactileViewHasKey } from "./typed/TypedViews";
+import { circuitOf } from "../../lib/circuitData";
+import CircuitExplore from "./circuit/CircuitExplore";
+import CircuitConnections from "./circuit/CircuitConnections";
+import { CircuitTiming, CircuitTruthTable } from "./circuit/CircuitTables";
+import CircuitTactile from "./circuit/CircuitTactile";
+import CircuitLatex, { CircuitPicture } from "./circuit/CircuitLatex";
 
 type Props = {
   data: FlowchartData;
@@ -41,11 +47,20 @@ const RepresentationBrowser: React.FC<Props> = ({
   initialView,
   onViewChange,
 }) => {
-  const type = normalizeDiagramType(diagramType);
+  const savedType = normalizeDiagramType(diagramType);
+  // A circuit row whose circuit data is missing (it should never be) still shows as a flowchart
+  // of its projection rather than failing.
+  const circuit = savedType === "circuit" ? circuitOf(data) : null;
+  const type = savedType === "circuit" && !circuit ? "flowchart" : savedType;
   // Data structures with short values print them on the tactile graphic in braille; everything
   // else gets the numbered graphic and a key, which the braille file then includes.
   const hasKey = useMemo(() => tactileViewHasKey(type, data), [type, data]);
-  const views = useMemo(() => viewsForType(type, !hasKey), [type, hasKey]);
+  const sequential = !!circuit?.logic.sequential;
+  const timing = !!circuit?.logic.timing;
+  const views = useMemo(
+    () => viewsForType(type, !hasKey, { sequential, timing }),
+    [type, hasKey, sequential, timing]
+  );
 
   const [picked, setPicked] = useState<ViewId | null>(null);
   const requested = (picked ?? initialView) as ViewId | null;
@@ -76,34 +91,59 @@ const RepresentationBrowser: React.FC<Props> = ({
       </select>
 
       <div style={{ marginTop: 24, textAlign: "left" }}>
-        {view === "summary" && (
-          <AccessibleMarkdown
-            content={summary}
-            imageDataUrl={imageDataUrl}
-            imageAlt={shortAlt ?? ""}
-            flowchartData={data}
-          />
-        )}
+        {view === "summary" &&
+          (circuit ? (
+            // The picture is the one the person uploaded, or else the one we drew of the circuit.
+            <>
+              {!imageDataUrl && (
+                <figure className="circuit-figure">
+                  <CircuitPicture circuit={circuit} shortAlt={shortAlt} />
+                </figure>
+              )}
+              <AccessibleMarkdown content={summary} imageDataUrl={imageDataUrl} imageAlt={shortAlt ?? ""} />
+            </>
+          ) : (
+            <AccessibleMarkdown
+              content={summary}
+              imageDataUrl={imageDataUrl}
+              imageAlt={shortAlt ?? ""}
+              flowchartData={data}
+            />
+          ))}
         {view === "alt" && <AltTextView shortAlt={shortAlt} title={title} editPath={editPath} />}
-        {view === "table" &&
-          (isDataStructure(type) ? (
-            <TypedTable type={type} data={data} title={title} />
-          ) : (
-            <AccessibleTable json={data} />
-          ))}
-        {view === "navigable" &&
-          (isDataStructure(type) ? (
-            <TypedNavigable type={type} data={data} title={title} />
-          ) : (
-            <NavigableList jsonData={data} />
-          ))}
-        {view === "tactile" &&
-          (hasKey ? (
-            <Tactile json={data} title={title} />
-          ) : (
-            <TypedTactile type={type} data={data} title={title} />
-          ))}
+        {circuit ? (
+          <>
+            {view === "navigable" && <CircuitExplore ir={circuit.ir} />}
+            {view === "connections" && <CircuitConnections ir={circuit.ir} />}
+            {view === "table" && <CircuitTruthTable logic={circuit.logic} />}
+            {view === "timing" && <CircuitTiming logic={circuit.logic} />}
+            {view === "tactile" && <CircuitTactile circuit={circuit} title={title} shortAlt={shortAlt} />}
+            {view === "latex" && <CircuitLatex circuit={circuit} title={title} shortAlt={shortAlt} />}
+          </>
+        ) : (
+          <>
+            {view === "table" &&
+              (isDataStructure(type) ? (
+                <TypedTable type={type} data={data} title={title} />
+              ) : (
+                <AccessibleTable json={data} />
+              ))}
+            {view === "navigable" &&
+              (isDataStructure(type) ? (
+                <TypedNavigable type={type} data={data} title={title} />
+              ) : (
+                <NavigableList jsonData={data} />
+              ))}
+            {view === "tactile" &&
+              (hasKey ? (
+                <Tactile json={data} title={title} />
+              ) : (
+                <TypedTactile type={type} data={data} title={title} />
+              ))}
+          </>
+        )}
         {view === "braille" && (
+          // For a circuit the braille file carries the key of the backend's tactile graphic.
           <BrailleView
             data={data}
             title={title}
