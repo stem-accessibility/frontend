@@ -104,4 +104,16 @@ export const RESOURCE_GROUPS: ResourceGroup[] = [
       },
     ],
   },
+  {
+    id: "disability-and-design",
+    title: "Disability and design",
+    items: [
+      {
+        name: "The DisOrdinary Architecture Project",
+        url: "https://disordinaryarchitecture.co.uk/",
+        description:
+          "A not-for-profit platform that starts from the experiences, expertise and creativity of disabled artists to rethink access and inclusion in architecture and culture. Its site includes publications and podcasts.",
+      },
+    ],
+  },
 ];
