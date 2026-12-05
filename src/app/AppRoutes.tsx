@@ -15,6 +15,7 @@ import LD from "../pages/LD";
 import PublicFlowchart from "../pages/PublicFlowchart";
 import PublicFlowchartJsonPage from "../pages/PublicFlowchartJsonPage";
 import PublicRepoPage from "../pages/PublicRepoPage";
+import PublicDeckPage from "../pages/PublicDeckPage";
 
 // Private pages
 import Dashboard from "../pages/Dashboard";
@@ -22,6 +23,8 @@ import AccountPage from "../pages/AccountPage";
 import CreatePage from "../pages/CreatePage";
 import SlideDeckUploadPage from "../pages/SlideDeckUploadPage";
 import SlideDeckResultsPage from "../pages/SlideDeckResultsPage";
+import LectureDecksPage from "../pages/LectureDecksPage";
+import LectureDeckPage from "../pages/LectureDeckPage";
 import DiagramEditorPage from "../pages/DiagramEditorPage";
 import TryPage from "../pages/TryPage";
 import PermalinkContent from "../components/access-reps/PermalinkContent";
@@ -66,6 +69,9 @@ export default function AppRoutes() {
       <Route path="/p/:public_slug" element={<PublicFlowchart />} />
       <Route path="/p/:public_slug/json" element={<PublicFlowchartJsonPage />} />
 
+      {/* A lecture deck's student page (public) */}
+      <Route path="/d/:slug" element={<PublicDeckPage />} />
+
       {/* Private (auth required) */}
       <Route
         path="/decks/new"
@@ -74,6 +80,15 @@ export default function AppRoutes() {
       <Route
         path="/decks/:deckId"
         element={<RequireAuth><SlideDeckResultsPage /></RequireAuth>}
+      />
+      <Route
+        path="/lecture-decks"
+        element={<RequireAuth><LectureDecksPage /></RequireAuth>}
+      />
+      <Route path="/lecture-decks/new" element={<Navigate to="/lecture-decks" replace />} />
+      <Route
+        path="/lecture-decks/:deckId"
+        element={<RequireAuth><LectureDeckPage /></RequireAuth>}
       />
       <Route
         path="/dashboard"
