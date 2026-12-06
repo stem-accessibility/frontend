@@ -1,8 +1,9 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { EXAMPLE_REPRESENTATIONS_PATH } from "../lib/exampleLinks";
 import "../pages/styles/HomeLanding.css";
 
-const FLOWCHART_REPS_URL =
-  "https://www.access-flows.com/p/66c886fb4eb5";
+const FLOWCHART_REPS_URL = EXAMPLE_REPRESENTATIONS_PATH;
 
 const HowItWorks: React.FC = () => (
   <section className="home-section" aria-labelledby="how-title">
@@ -85,15 +86,12 @@ const HowItWorks: React.FC = () => (
              Share a permalink with a long description, structured data representing the STEM image, a keyboard-navigable view, and a tactile graphic ready for printing.
 </p>
 
-            <a
+            <Link
               className="how-step__link"
-              href={FLOWCHART_REPS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              to={FLOWCHART_REPS_URL}
             >
               View example representations
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            </Link>
           </div>
 
           
