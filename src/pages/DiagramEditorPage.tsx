@@ -38,7 +38,7 @@ const NONVISUAL_EDITING_SUPPORTED = false;
 
 
 type EditorProps = {
-  /** Try-it mode: no account; one public image saved against this browser's guest token. */
+  /** Try-it mode: no account; one image, reachable by its link but not listed in Browse, saved against this browser's guest token. */
   guest?: boolean;
 };
 
@@ -289,6 +289,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           short_alt?: string | null;
           flowchart_type?: string | null;
           title?: string | null;
+          sharing?: string | null;
           public_slug?: string | null;
           published_at?: string | null;
         } | null>("/guest/image");
@@ -311,7 +312,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           }
           setActiveFlowchartId(fc.flowchart_id);
           setIsPublished(true);
-          setSharing("public");
+          // What the server says: "link" now, "public" for an image saved before guests were kept out of Browse.
+          setSharing(normalizeSharing(fc.sharing ?? "link"));
           setPublicSlug(fc.public_slug ?? null);
           setPublishedAt(fc.published_at ?? null);
         } else {
@@ -323,7 +325,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           skipNextMermaidSyncRef.current = true;
           setMermaidText(example);
           setEditorMode("mermaid");
-          setSharing("public");
+          setSharing("link"); // a try-it image is reachable by its link and is not listed in Browse
         }
         setImgContent(null);
         setSummaryStale(false);
@@ -744,10 +746,11 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
       };
 
       if (guest) {
-        // Try-it: one public image kept against this browser's token.
+        // Try-it: one image kept against this browser's token (link only, not listed in Browse).
         const saved = await guestFetch<{
           flowchart_id: string;
           is_published?: boolean;
+          sharing?: string | null;
           public_slug?: string | null;
           published_at?: string | null;
         }>("/guest/image", {
@@ -763,7 +766,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         id = saved.flowchart_id;
         updated = saved;
         setActiveFlowchartId(saved.flowchart_id);
-        setSharing("public");
+        setSharing(normalizeSharing(saved.sharing ?? "link"));
       } else {
         id = await ensureDraftExists();
         updated = await apiFetch<{
