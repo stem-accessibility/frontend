@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+// A saved circuit in the representation menu: every circuit view, keyboard moves in Explore,
+// real table headers, and SVGs shown only as images.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import RepresentationBrowser from "../RepresentationBrowser";
+import type { FlowchartData } from "../../../types/types";
+import halfAdder from "./fixtures/half-adder.json";
+import toggle from "./fixtures/toggle.json";
+
+vi.mock("../../../lib/supabaseClient", () => ({ supabase: {}, DEV_AUTH: true }));
+
+afterEach(cleanup);
+
+const half = halfAdder as unknown as FlowchartData;
+const tff = toggle as unknown as FlowchartData;
+
+function show(data: FlowchartData, view: string) {
+  render(
+    <RepresentationBrowser
+      data={data}
+      diagramType="circuit"
+      summary={"## Purpose\nAdds two bits."}
+      shortAlt="Half adder: XOR and AND gates."
+      title="Half adder"
+      initialView={view}
+    />
+  );
+}
+
+const options = () =>
+  within(screen.getByLabelText("Choose a representation:")).getAllByRole("option").map((o) => o.textContent);
+
+describe("RepresentationBrowser with a circuit", () => {
+  it("offers the circuit views, with a timing diagram only when the circuit has a clock", () => {
+    show(half, "summary");
+    expect(options()).toEqual([
+      "Summary",
+      "Alt text",
+      "Explore the circuit",
+      "Connections",
+      "Truth table",
+      "Tactile",
+      "LaTeX (CircuiTikZ)",
+      "Braille (.brf)",
+    ]);
+    cleanup();
+    show(tff, "summary");
+    expect(options()).toContain("State table");
+    expect(options()).toContain("Timing diagram");
+  });
+
+  it("falls back to the flowchart views when the circuit data is missing", () => {
+    show({ nodes: half.nodes, edges: half.edges } as FlowchartData, "alt");
+    expect(options()).toContain("Navigable List");
+    expect(options()).not.toContain("Connections");
+  });
+
+  it("is a listbox whose options say what each part connects to, moved through with the arrow keys", () => {
+    show(half, "navigable");
+    const listbox = screen.getByRole("listbox", { name: "Parts of the circuit" });
+    const options = within(listbox).getAllByRole("option");
+    expect(options.map((o) => o.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    expect(options[0].getAttribute("aria-selected")).toBe("true");
+    expect(options[2].getAttribute("aria-label")).toBe(
+      "G1, XOR gate. From A (into pin 1), B (into pin 2). To Output S."
+    );
+
+    options[0].focus();
+    fireEvent.keyDown(options[0], { key: "ArrowRight" }); // A's first output is G1
+    expect(document.activeElement).toBe(options[2]);
+    expect(options[2].tabIndex).toBe(0);
+    expect(options[2].getAttribute("aria-selected")).toBe("true");
+    expect(options[0].getAttribute("aria-selected")).toBe("false");
+    // The chosen part's connections are links after the list.
+    expect(screen.getByRole("heading", { level: 3, name: "G1, XOR gate" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go to output S" })).toBeTruthy();
+
+    fireEvent.keyDown(options[2], { key: "End" });
+    expect(document.activeElement).toBe(options[5]);
+    fireEvent.keyDown(options[5], { key: "ArrowLeft" }); // output C comes from G2
+    expect(document.activeElement).toBe(options[3]);
+  });
+
+  it("has no interactive elements inside the options", () => {
+    show(half, "navigable");
+    for (const o of screen.getAllByRole("option")) expect(o.querySelector("button, a, input")).toBeNull();
+  });
+
+  it("jumps to a part from the jump buttons and the connection links", () => {
+    show(half, "navigable");
+    fireEvent.click(screen.getByRole("button", { name: "Jump to output S" }));
+    const s = screen.getAllByRole("option").find((o) => o.textContent?.startsWith("Output S"));
+    expect(document.activeElement).toBe(s);
+    fireEvent.click(screen.getByRole("button", { name: "Go to G1" }));
+    expect(document.activeElement?.textContent).toMatch(/^G1/);
+  });
+
+  it("gives the truth table grouped column headers and a written reading", () => {
+    show(half, "table");
+    const table = screen.getByRole("table");
+    const headers = within(table).getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headers).toEqual(["Inputs", "Outputs", "A", "B", "S", "C"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(2 + 4);
+    expect(screen.getByText("S is 1 when: A=0, B=1; A=1, B=0.")).toBeTruthy();
+    expect(screen.getByText("S = A XOR B")).toBeTruthy();
+  });
+
+  it("shows the timing run with the cycle as a row header", () => {
+    show(tff, "timing");
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("rowheader").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Each signal over time" })).toBeTruthy();
+  });
+
+  it("shows the tactile graphic and key as images, with the key as text too", () => {
+    show(half, "tactile");
+    const imgs = screen.getAllByRole("img") as HTMLImageElement[];
+    expect(imgs.length).toBe(2);
+    for (const img of imgs) expect(img.src.startsWith("data:image/svg+xml")).toBe(true);
+    expect(document.querySelector(".circuit-view svg")).toBeNull();
+    expect(screen.getByText("G1: XOR of A, B")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download braille key (.brf)" })).toBeTruthy();
+  });
+
+  it("explains why there is no LaTeX picture and still offers the code", () => {
+    show(half, "latex");
+    // Saved without TeX, so the picture falls back to the tactile schematic.
+    const img = screen.getByRole("img") as HTMLImageElement;
+    expect(img.src.startsWith("data:image/svg+xml")).toBe(true);
+    expect(screen.getByRole("button", { name: "Download .tex file" })).toBeTruthy();
+    expect(screen.getByText("Show the LaTeX code")).toBeTruthy();
+    expect(document.querySelector("pre code")?.textContent).toContain("circuitikz");
+  });
+});

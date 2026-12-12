@@ -9,6 +9,7 @@ import {
   DIAGRAM_TYPES,
   normalizeDiagramType,
   supportsImageUpload,
+  supportsTextEditing,
 } from "../arboretum/diagramTypes";
 import type { DiagramType } from "../arboretum/diagramTypes";
 import {
@@ -21,6 +22,9 @@ import { clearLatestDiagramCache } from "../lib/editorCache";
 import { MARKDOWN_EXAMPLES } from "../lib/mermaidText";
 import { CHART_FILE_ACCEPT, chartFileKind } from "../components/charts/chartFileKind";
 import { extractionPolicy, type ExtractionOptions } from "../components/charts/chartExtractionPolicy";
+import CircuitUploadPanel from "../components/circuits/CircuitUploadPanel";
+import { getCircuitOptions } from "../services/circuits";
+import type { CircuitOptions } from "../types/circuit";
 import "./styles/CreatePage.css";
 
 type JobResult = {
@@ -82,6 +86,21 @@ export default function CreatePage() {
   }, [showChartUpload, readers]);
   const [sharing, setSharing] = useState<Sharing>(DEFAULT_SHARING);
 
+  // Logic circuits are read from a picture by an AI model, so they are offered only to someone
+  // signed in, and only when this deployment says it can read them.
+  const [circuitOptions, setCircuitOptions] = useState<CircuitOptions | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    getCircuitOptions()
+      .then((o) => !cancelled && setCircuitOptions(o.available ? o : null))
+      .catch(() => !cancelled && setCircuitOptions(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+  const offerCircuits = !!user && !!circuitOptions;
+
   const [showUpload, setShowUpload] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [imagePublic, setImagePublic] = useState(false);
@@ -95,7 +114,9 @@ export default function CreatePage() {
   const [jobId, setJobId] = useState<number | null>(null);
 
   const hasName = name.trim().length > 0;
+  const isCircuit = type === "circuit";
   const canUpload = supportsImageUpload(type);
+  const canWrite = supportsTextEditing(type);
   const whyId = `${id}-why`;
 
   function openMarkdown() {
@@ -275,8 +296,8 @@ export default function CreatePage() {
       <div className="create-shell">
         <h1 className="create-title">Create a STEM image</h1>
         <p>
-          <Link to="/decks/new">Upload a slide deck (PDF)</Link> to extract multiple
-          diagrams at once.
+          <Link to="/lecture-decks">Add a lecture&apos;s slides</Link> to find the circuits on
+          them, check each one, and share one page with your students.
         </p>
         <p className="create-subtitle">
           {isChart
@@ -328,7 +349,7 @@ export default function CreatePage() {
               }}
               aria-describedby={`${id}-type-hint`}
             >
-              {DIAGRAM_TYPES.map((t) => (
+              {DIAGRAM_TYPES.filter((t) => t.value !== "circuit" || offerCircuits || isCircuit).map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
@@ -391,15 +412,17 @@ export default function CreatePage() {
             >
               Upload image
             </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={!hasName || busy}
-              aria-describedby={hasName ? undefined : whyId}
-              onClick={openMarkdown}
-            >
-              Markdown editor
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                className="btn"
+                disabled={!hasName || busy}
+                aria-describedby={hasName ? undefined : whyId}
+                onClick={openMarkdown}
+              >
+                Markdown editor
+              </button>
+            )}
             {type === "flowchart" && (
               <button
                 type="button"
@@ -530,7 +553,11 @@ export default function CreatePage() {
             </section>
           )}
 
-          {!isChart && showUpload && canUpload && (
+          {!isChart && showUpload && isCircuit && hasName && circuitOptions && (
+            <CircuitUploadPanel name={name} sharing={sharing} options={circuitOptions} />
+          )}
+
+          {!isChart && showUpload && canUpload && !isCircuit && (
             <section className="create-panel" aria-label="Upload an image">
               <div className="create-field">
                 <label className="create-label" htmlFor={`${id}-file`}>

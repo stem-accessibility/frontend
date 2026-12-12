@@ -1,4 +1,5 @@
 import type { Node, Edge } from '@xyflow/react';
+import type { CircuitData } from './circuit';
 
 export type NodeData = {
   id: string;
@@ -23,6 +24,8 @@ export type EdgeData = {
 export type FlowchartData = {
   nodes: NodeData[];
   edges: EdgeData[];
+  /** Logic circuits only: the netlist and every view built from it (see types/circuit.ts). */
+  circuit?: CircuitData;
 };
 
 // Final transformed result for ReactFlow

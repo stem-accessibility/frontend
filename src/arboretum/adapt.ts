@@ -121,14 +121,14 @@ function rowsByPosition(nodes: NodeData[]): NodeData[][] {
 
 /**
  * Turn our flowchart JSON into Arboretum's intermediate representation for a data-structure
- * type. Returns null for plain flowcharts (they have no typed representation).
+ * type. Returns null for plain flowcharts and circuits (they have no typed representation).
  */
 export function toArboretumDiagram(
   type: DiagramType,
   data: FlowchartData,
   title = ""
 ): IRDiagram {
-  if (type === "flowchart") return null;
+  if (type === "flowchart" || type === "circuit") return null;
   const meta: IRMetadata = { title, type, description: "" };
 
   switch (type) {
