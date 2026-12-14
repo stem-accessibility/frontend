@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { publicFetch } from "../lib/api";
+import { ApiError, publicFetch } from "../lib/api";
 import { getPublicDeck, type PublicDeck } from "../services/lectureDecks";
 import "../components/lecture-decks/lectureDecks.css";
 
@@ -28,15 +28,25 @@ export default function PublicDeckPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const before = document.title;
     getPublicDeck(slug)
       .then((d) => {
         if (cancelled) return;
         setDeck(d);
         document.title = `${d.title} – circuits`;
       })
-      .catch(() => !cancelled && setError("This page isn't shared, or the link is wrong. Ask your TA for the link."));
+      .catch((e) => {
+        if (cancelled) return;
+        // Only a 404 means the link is wrong or no longer shared; anything else is on our side.
+        setError(
+          e instanceof ApiError && e.status === 404
+            ? "This page isn't shared, or the link is wrong. Ask your TA for the link."
+            : "This page couldn't be loaded just now. Please try again in a minute."
+        );
+      });
     return () => {
       cancelled = true;
+      document.title = before;
     };
   }, [slug]);
 
@@ -74,7 +84,8 @@ export default function PublicDeckPage() {
               </h2>
               <p>Slide {d.page}.</p>
               {d.short_alt && <p>{d.short_alt}</p>}
-              {d.image_endpoint && <SlidePicture endpoint={d.image_endpoint} label={`From slide ${d.page}: ${d.short_alt ?? name}`} />}
+              {/* The alt text is right above, so the picture's own alt says only what it is. */}
+              {d.image_endpoint && <SlidePicture endpoint={d.image_endpoint} label={`The circuit as drawn on slide ${d.page}.`} />}
             </li>
           );
         })}

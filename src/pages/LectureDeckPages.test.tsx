@@ -351,9 +351,25 @@ describe("/d/:slug", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("explains a link that isn't shared", async () => {
-    vi.mocked(getPublicDeck).mockRejectedValue(new Error("404"));
+  it("explains a link that isn't shared, and a server that can't answer differently", async () => {
+    vi.mocked(getPublicDeck).mockRejectedValue(new ApiError(404, "404 Not Found", { error: "Not found" }));
     at("/d/nope");
     expect((await screen.findByRole("alert")).textContent).toMatch(/isn't shared/);
+    cleanup();
+
+    vi.mocked(getPublicDeck).mockRejectedValue(new ApiError(503, "503 Service Unavailable", null));
+    at("/d/nope");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/couldn't be loaded just now/);
+    expect(alert.textContent).not.toMatch(/isn't shared/);
+  });
+
+  it("puts the page title back when the student leaves", async () => {
+    document.title = "StemAccess";
+    vi.mocked(getPublicDeck).mockResolvedValue({ title: "Week 3", slides: 12, updated_at: null, diagrams: [] });
+    const { unmount } = at("/d/week3");
+    await waitFor(() => expect(document.title).toBe("Week 3 – circuits"));
+    unmount();
+    expect(document.title).toBe("StemAccess");
   });
 });
