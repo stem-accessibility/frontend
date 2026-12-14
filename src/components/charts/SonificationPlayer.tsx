@@ -57,9 +57,14 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
     setPlaying(true);
     setStatus("Playing…");
 
+    // A stop can come while the sonification is still being prepared, before anything plays.
+    let stopRequested = false;
     let resolveStop = () => {};
     const stopped = new Promise<"stopped">((resolve) => {
-      resolveStop = () => resolve("stopped");
+      resolveStop = () => {
+        stopRequested = true;
+        resolve("stopped");
+      };
     });
     stopRef.current = resolveStop;
 
@@ -77,6 +82,10 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const prepared = await prepareSonification(dataset, config);
+      if (stopRequested) {
+        setStatus("Stopped.");
+        return;
+      }
       const limit = limitOverride ?? playbackLimitMs(estimateSeconds(prepared.steps));
       const timedOut = new Promise<"timeout">((resolve) => {
         timer = setTimeout(() => resolve("timeout"), limit);
@@ -126,7 +135,7 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
           Play sonification
         </button>
         <button type="button" onClick={() => playing && handleStop()} aria-disabled={!playing || undefined}>
-          Stop
+          Stop sonification
         </button>
       </div>
       {/* Read with the Play button (aria-describedby), so Tab users hear how to stop it. */}
@@ -137,8 +146,9 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
       <div className="hint" role="status">
         {status}
       </div>
+      {/* "Error:" is part of the text, not CSS generated content, so screen readers say it too. */}
       <div className="sonification__error" role="alert">
-        {error}
+        {error && `Error: ${error}`}
       </div>
     </section>
   );

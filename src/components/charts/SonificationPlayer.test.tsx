@@ -2,7 +2,7 @@
 // The player announces its state once: the button label stays "Play sonification", "Playing…"
 // is a polite status for as long as the sound plays, and failures are alerts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("../../sonification/erieClient", async (importOriginal) => ({
@@ -61,8 +61,8 @@ describe("SonificationPlayer", () => {
     render(<SonificationPlayer dataset={dataset} config={config} />);
 
     await user.click(screen.getByRole("button", { name: "Play sonification" }));
-    expect(await screen.findByText("Something went wrong while playing audio.")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toBe("Something went wrong while playing audio.");
+    expect(await screen.findByText("Error: Something went wrong while playing audio.")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Error: Something went wrong while playing audio.");
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
@@ -114,7 +114,7 @@ describe("SonificationPlayer", () => {
     play.mockReturnValue(new Promise<void>(() => {}));
     const user = userEvent.setup();
     render(<SonificationPlayer dataset={dataset} config={config} />);
-    const stop = screen.getByRole("button", { name: "Stop" });
+    const stop = screen.getByRole("button", { name: "Stop sonification" });
     expect(stop.getAttribute("aria-disabled")).toBe("true");
 
     await user.click(screen.getByRole("button", { name: "Play sonification" }));
@@ -148,6 +148,23 @@ describe("SonificationPlayer", () => {
     expect(erieHeardX).not.toHaveBeenCalled();
     expect(stopSonification).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Playing…");
+  });
+
+  it("does not start the sound when Stop is pressed while it is still being prepared", async () => {
+    let ready: (p: { steps: never[]; play: typeof play }) => void = () => {};
+    vi.mocked(prepareSonification).mockImplementation(
+      () => new Promise((resolve) => (ready = resolve))
+    );
+    play.mockReturnValue(new Promise<void>(() => {}));
+    const user = userEvent.setup();
+    render(<SonificationPlayer dataset={dataset} config={config} />);
+    await user.click(screen.getByRole("button", { name: "Play sonification" }));
+    await user.click(screen.getByRole("button", { name: "Stop sonification" }));
+    await act(async () => ready({ steps: [], play }));
+
+    expect(play).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Stopped.");
+    expect(screen.getByRole("button", { name: "Play sonification" }).getAttribute("aria-disabled")).toBeNull();
   });
 
   it("waits longer when Erie has more to say", async () => {
