@@ -29,6 +29,35 @@ describe("what Erie says and plays", () => {
     expect(speech[speech.length - 1]).toBe("Finished.");
   });
 
+  it("names the time mapping in words, and the pitch range by the data's own ends", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const { steps } = await prepareSonification(dataset, config);
+    const said = steps.map((s) => ("speech" in s ? s.speech : "")).join(" ").replace(/\s+/g, " ");
+    expect(said).toContain("The row order is mapped to time.");
+    expect(said).not.toMatch(/__|undefined|null/);
+    // The data runs from 1 to 3, and those are the values Erie announces with the lowest and
+    // highest tones (the scale used to be padded, so it said 0.9 and 3.1).
+    expect(said).toMatch(/minimum value 1 is mapped to/);
+    expect(said).toMatch(/maximum value 3 is mapped to/);
+  });
+
+  it("names a real time column, and picks another name if the data has a 'row order' column", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const timed = await prepareSonification(
+      { name: "Sales", columns: ["year", "v"], rows: [{ year: 2020, v: 1 }, { year: 2021, v: 2 }] },
+      { preset: "line", valueColumn: "v", timeColumn: "year" }
+    );
+    const saidTimed = timed.steps.map((s) => ("speech" in s ? s.speech : "")).join(" ").replace(/\s+/g, " ");
+    expect(saidTimed).toContain("The year is mapped to time.");
+
+    const clash = await prepareSonification(
+      { name: "Sales", columns: ["row order", "v"], rows: [{ "row order": "b", v: 1 }, { "row order": "a", v: 2 }] },
+      config
+    );
+    const saidClash = clash.steps.map((s) => ("speech" in s ? s.speech : "")).join(" ").replace(/\s+/g, " ");
+    expect(saidClash).toContain("The row order 2 is mapped to time.");
+  });
+
   it("estimates a length that includes the speech, not only the 5 seconds of notes", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const short = await prepareSonification(dataset, config);

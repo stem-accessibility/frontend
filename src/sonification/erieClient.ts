@@ -57,6 +57,18 @@ function buildCleanRows(
       return Number.isFinite(v) && Number.isFinite(t);
     });
 }
+/** The field Erie reads aloud as the time mapping when there is no time column. */
+export const ROW_ORDER = "row order";
+
+/** `base`, or `base 2`, `base 3`… if the data already has a column of that name. */
+function unusedName(base: string, columns: string[]): string {
+  const taken = new Set(columns);
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+
 // Build a single-stream JSON spec in the shape Erie expects
 // https://see-mike-out.github.io/erie-documentation/docs/stream/stream.html
 export function buildErieSpecFromConfig(
@@ -73,23 +85,29 @@ const timeField = config.timeColumn || null;
     throw new Error("Missing valueColumn for sonification.");
   }
 
-  const cleanRows = buildCleanRows(dataset, valueField, timeField);
+  const rows = buildCleanRows(dataset, valueField, timeField);
 
-  if (!cleanRows.length) {
+  if (!rows.length) {
     throw new NoPlayableRowsError("No valid numeric rows found for sonification.");
   }
+
+  // Erie names the time field aloud ("The … is mapped to time"), so with no time column the row
+  // position goes in a field with a readable name, not the internal __time.
+  const rowOrderField = timeField ? null : unusedName(ROW_ORDER, dataset.columns ?? []);
+  const cleanRows = rowOrderField ? rows.map((r) => ({ ...r, [rowOrderField]: r.__time })) : rows;
 
   // 2) Compute value domain [min, max] for pitch scaling
   const values = cleanRows.map((r) => (r as any)[valueField] as number);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
 
-  // Avoid zero-width domain
-  const pad = maxVal - minVal || 1;
-  // Erie reads these ends aloud ("The minimum value … is mapped to"), so floating-point noise
-  // such as -0.30000000000000004 is rounded away.
+  // Erie reads the ends of this domain aloud ("The minimum value … is mapped to", with the lowest
+  // tone), so they are the data's own lowest and highest values, not padded ones. When every
+  // value is the same, the domain must still have a width: the value sits in the middle.
+  // Floating-point noise such as -0.30000000000000004 is rounded away.
   const tidy = (x: number) => Number(x.toPrecision(6));
-  const domain: [number, number] = [tidy(minVal - 0.05 * pad), tidy(maxVal + 0.05 * pad)];
+  const domain: [number, number] =
+    maxVal > minVal ? [minVal, maxVal] : [tidy(minVal - 1), tidy(maxVal + 1)];
 
 
   const spec = {
@@ -116,7 +134,7 @@ const timeField = config.timeColumn || null;
     // https://see-mike-out.github.io/erie-documentation/docs/encoding/encoding.html
     encoding: {
       time: {
-        field: timeField ?? "__time",
+        field: timeField ?? rowOrderField,
         type: "quantitative",
         scale: {
           length: 5,      // total sonification length in seconds

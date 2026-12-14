@@ -20,8 +20,9 @@ describe("buildErieSpecFromConfig", () => {
       valueColumn: "value",
       timeColumn: null,
     });
-    expect(spec.encoding.time.field).toBe("__time");
-    expect(spec.data.values.map((r: any) => r.__time)).toEqual([0, 1]);
+    // A readable name, because Erie says it aloud ("The row order is mapped to time").
+    expect(spec.encoding.time.field).toBe("row order");
+    expect(spec.data.values.map((r: any) => r["row order"])).toEqual([0, 1]);
     expect(spec.description).toContain("row order is mapped to time");
   });
 
