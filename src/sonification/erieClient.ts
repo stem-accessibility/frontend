@@ -86,7 +86,10 @@ const timeField = config.timeColumn || null;
 
   // Avoid zero-width domain
   const pad = maxVal - minVal || 1;
-  const domain: [number, number] = [minVal - 0.05 * pad, maxVal + 0.05 * pad];
+  // Erie reads these ends aloud ("The minimum value … is mapped to"), so floating-point noise
+  // such as -0.30000000000000004 is rounded away.
+  const tidy = (x: number) => Number(x.toPrecision(6));
+  const domain: [number, number] = [tidy(minVal - 0.05 * pad), tidy(maxVal + 0.05 * pad)];
 
 
   const spec = {
@@ -139,19 +142,20 @@ const timeField = config.timeColumn || null;
   return spec;
 }
 
-// Compile & play using Erie’s compiler + player APIs. Resolves when playback has finished, so the
-// player can say "Playing…" for as long as it plays.
+// Compile & play using Erie’s compiler + player APIs.
 // https://see-mike-out.github.io/erie-documentation/docs/how-to-use/compiler-api.html
 // https://see-mike-out.github.io/erie-documentation/docs/how-to-use/player.html
 let currentSequence: any = null;
 
 /**
- * Stop whatever is playing: Erie's sequence, and the browser's speech. For when playback has not
- * finished on its own (stopSonification is safe to call when nothing plays).
+ * Stop whatever is playing: Erie's sequence, and the browser's speech. Safe to call when nothing
+ * plays. Erie's SequenceStream stops with stopQueue(); its queue closes the current tone or
+ * cancels the current speech and plays nothing after it.
  */
 export function stopSonification(): void {
   try {
-    currentSequence?.stop?.();
+    if (typeof currentSequence?.stopQueue === "function") currentSequence.stopQueue();
+    else currentSequence?.stop?.();
   } catch (e) {
     console.error("[ErieClient] stop failed:", e);
   }
@@ -159,27 +163,67 @@ export function stopSonification(): void {
   currentSequence = null;
 }
 
-export async function playSonificationWithErie(
+/** One thing Erie will do, in order: say something, or play tones for some seconds. */
+export type SonificationStep = { speech: string; speechRate: number } | { toneSeconds: number };
+
+export interface PreparedSonification {
+  /** Everything Erie will say and play, in order, read from its compiled queue. */
+  steps: SonificationStep[];
+  /** Plays it. Resolves when playback has finished, so the player can say "Playing…" until then. */
+  play: () => Promise<void>;
+}
+
+/**
+ * Erie speaks with the browser's speech at rate 1 unless a step says otherwise. Typical English
+ * voices read about 14 to 16 characters a second at rate 1; this errs on the slow side.
+ */
+const CHARS_PER_SECOND = 12;
+
+/** About how long the steps take to play, in seconds. */
+export function estimateSeconds(steps: SonificationStep[]): number {
+  return steps.reduce(
+    (sum, step) =>
+      sum + ("speech" in step ? step.speech.length / (CHARS_PER_SECOND * step.speechRate) : step.toneSeconds),
+    0
+  );
+}
+
+const toneSeconds = (item: any): number => {
+  if (Array.isArray(item.sounds)) {
+    const ends = item.sounds.map((s: any) => (s.time ?? 0) + (s.duration ?? 0));
+    return ends.length ? Math.max(...ends) : 0;
+  }
+  if (Array.isArray(item.overlays)) return Math.max(0, ...item.overlays.map(toneSeconds));
+  return typeof item.duration === "number" ? item.duration : 0;
+};
+
+/**
+ * Compile the sonification and read what Erie will say and play, without playing it. Speech
+ * items are Erie's own text ("To stop playing the sonification, press the X key.", the title, the
+ * mappings, "Start playing.", "Finished."), so their length tells the player how long to wait.
+ */
+export async function prepareSonification(
   dataset: ParsedDataset,
   config: SonificationConfig
-): Promise<void> {
-     console.log("[ErieClient] Building spec with", { dataset, config });
+): Promise<PreparedSonification> {
   const spec = buildErieSpecFromConfig(dataset, config);
-
-  console.log("[ErieClient] Building audio graph via compileAudioGraph...");
   const sequence: any = await (Erie as any).compileAudioGraph(spec);
-  console.log("[ErieClient] SequenceStream:", sequence);
-  currentSequence = sequence;
+  // playQueue() prerenders first if this has not run, so doing it here changes nothing it plays.
+  const queue: any = await sequence.prerender?.();
+  const steps: SonificationStep[] = (queue?.queue ?? []).map((item: any): SonificationStep =>
+    item.type === "text"
+      ? {
+          speech: String(item.text?.speech ?? item.text ?? ""),
+          speechRate: item.text?.speechRate ?? item.speechRate ?? 1,
+        }
+      : { toneSeconds: toneSeconds(item) }
+  );
 
-  // ✅ SequenceStream has its own play method (often named playQueue)
-  if (typeof sequence.playQueue === "function") {
-    console.log("[ErieClient] Calling sequence.playQueue()…");
-    await sequence.playQueue();
-  } else if (typeof sequence.play === "function") {
-    console.log("[ErieClient] sequence.playQueue() missing, falling back to sequence.play()…");
-    await sequence.play();
-  } else {
-    console.error("[ErieClient] No play/playQueue method found on SequenceStream", sequence);
-    throw new Error("Erie SequenceStream has no play method.");
-  }
+  const play = async () => {
+    currentSequence = sequence;
+    if (typeof sequence.playQueue === "function") await sequence.playQueue();
+    else if (typeof sequence.play === "function") await sequence.play();
+    else throw new Error("Erie SequenceStream has no play method.");
+  };
+  return { steps, play };
 }

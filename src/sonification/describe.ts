@@ -11,7 +11,15 @@ type Spec = {
   encoding: { time: { scale: { length: number } } };
 };
 
-const fmt = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 });
+const seconds = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+// Whole digits are kept (123,456 stays 123,456); up to 2 decimals, or 3 significant digits
+// below 1. A value that had to be rounded is said with "about".
+const large = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const small = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
+export function formatValue(x: number): string {
+  const text = (Math.abs(x) >= 1 ? large : small).format(x);
+  return Number(text.replace(/,/g, "")) === x ? text : `about ${text}`;
+}
 
 /** Shown when the spec cannot be built for a reason other than missing numbers. */
 export const DESCRIPTION_UNAVAILABLE = "A description of the sound isn’t available for this chart.";
@@ -31,11 +39,11 @@ export function describeSonification(
   const columns = timeName ? `${measure} or ${timeName}` : measure;
 
   let rows: Row[];
-  let seconds: number;
+  let length: number;
   try {
     const spec = buildErieSpecFromConfig(dataset, config) as Spec;
     rows = [...spec.data.values].sort((a, b) => a.__time - b.__time);
-    seconds = spec.encoding.time.scale.length;
+    length = spec.encoding.time.scale.length;
   } catch (e) {
     return e instanceof NoPlayableRowsError
       ? `There is nothing to play: no row has a number for ${columns}.`
@@ -57,25 +65,27 @@ export function describeSonification(
   const n = rows.length;
   const first = rows[0];
   const last = rows[n - 1];
-  // Erie reads a short introduction before the notes (how to stop, the title, what pitch means).
+  // Erie reads a short introduction before the notes: how to stop, the title, the spec's
+  // description and the sound mappings. erieSpeech.test.ts runs the real Erie compiler and fails
+  // if that changes, so this sentence can be checked again.
   const parts = ["A voice first reads the title and explains how the sound works."];
 
   if (n === 1) {
-    parts.push(`Then you will hear one note: ${fmt.format(value(first))} (${name(first)}).`);
+    parts.push(`Then you will hear one note: ${formatValue(value(first))} (${name(first)}).`);
   } else {
     const max = rows.reduce((a, b) => (value(b) > value(a) ? b : a));
     const min = rows.reduce((a, b) => (value(b) < value(a) ? b : a));
     const range = value(max) - value(min);
     parts.push(
-      `Then you will hear ${n} short notes over about ${fmt.format(seconds)} seconds, one for each row, ${
+      `Then you will hear ${n} short notes over about ${seconds.format(length)} seconds, one for each row, ${
         timeName ? `in order of ${timeName}` : "in row order"
       }.`
     );
     if (range > 0) {
       parts.push(
         `Higher notes mean a higher ${measure}.`,
-        `The highest note is ${fmt.format(value(max))} (${name(max)}) and the lowest is ${fmt.format(value(min))} (${name(min)}).`,
-        `It starts at ${fmt.format(value(first))} (${name(first)}) and ends at ${fmt.format(value(last))} (${name(last)}).`
+        `The highest note is ${formatValue(value(max))} (${name(max)}) and the lowest is ${formatValue(value(min))} (${name(min)}).`,
+        `It starts at ${formatValue(value(first))} (${name(first)}) and ends at ${formatValue(value(last))} (${name(last)}).`
       );
       const change = value(last) - value(first);
       parts.push(
@@ -86,7 +96,7 @@ export function describeSonification(
             : "Overall the notes fall."
       );
     } else {
-      parts.push(`Every note is the same pitch: ${fmt.format(value(first))}.`);
+      parts.push(`Every note is the same pitch: ${formatValue(value(first))}.`);
     }
   }
 

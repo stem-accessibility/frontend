@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("erie-web", () => ({}));
 
-import { DESCRIPTION_UNAVAILABLE, describeSonification } from "./describe";
+import { DESCRIPTION_UNAVAILABLE, describeSonification, formatValue } from "./describe";
 import { buildErieSpecFromConfig } from "./erieClient";
 
 describe("describeSonification", () => {
@@ -95,5 +95,25 @@ describe("buildErieSpecFromConfig", () => {
       { preset: "line", valueColumn: "v" }
     );
     expect(spec.data.values.map((r) => r.v)).toEqual([4, 6]);
+  });
+});
+
+describe("formatValue", () => {
+  it("keeps whole digits and says 'about' only when it rounds", () => {
+    expect(formatValue(123456)).toBe("123,456");
+    expect(formatValue(7)).toBe("7");
+    expect(formatValue(2.5)).toBe("2.5");
+    expect(formatValue(3.14159)).toBe("about 3.14");
+    expect(formatValue(0.000123)).toBe("0.000123");
+    expect(formatValue(0.123456)).toBe("about 0.123");
+    expect(formatValue(-1500.5)).toBe("-1,500.5");
+  });
+
+  it("does not round a large value in the description", () => {
+    const d = describeSonification(
+      { columns: ["v"], rows: [{ v: 123456 }, { v: 2 }] },
+      { preset: "line", valueColumn: "v" }
+    )!;
+    expect(d).toContain("The highest note is 123,456 (row 1)");
   });
 });
