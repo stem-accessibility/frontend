@@ -143,13 +143,14 @@ const RepresentationBrowser: React.FC<Props> = ({
           </>
         )}
         {view === "braille" && (
-          // For a circuit the braille file carries the key of the backend's tactile graphic.
+          // For a circuit the braille file carries the key of the backend's tactile graphic, which
+          // older saves don't have: then the file has no key, and the view doesn't promise one.
           <BrailleView
             data={data}
             title={title}
             shortAlt={shortAlt}
             summary={summary}
-            includeKey={hasKey}
+            includeKey={circuit ? (circuit.tactile.key ?? []).length > 0 : hasKey}
             shareUrl={shareUrl}
           />
         )}
