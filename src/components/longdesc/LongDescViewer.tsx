@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import MDEditor from '@uiw/react-md-editor';
+import SafeLongDescMarkdown from './SafeLongDescMarkdown';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL;
@@ -102,7 +102,7 @@ const LongDescViewer: React.FC = () => {
       {/* LONG TEXTUAL DESCRIPTION ONLY */}
       <section>
         <div data-color-mode="light">
-          <MDEditor.Markdown source={data.long_markdown} />
+          <SafeLongDescMarkdown source={data.long_markdown} />
         </div>
       </section>
     </div>

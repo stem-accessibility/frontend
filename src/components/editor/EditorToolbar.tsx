@@ -6,7 +6,7 @@ import type { Sharing } from "../../lib/sharing";
 export type EditorMode = "visual" | "mermaid";
 type Props = {
   hasImage: boolean;
-  /** Try-it: sharing is fixed at public and there is no source image. */
+  /** Try-it: sharing is fixed at "anyone with the link" (not listed in Browse) and there is no source image. */
   guest?: boolean;
   onViewImage: () => void;
   onReupload: () => void;

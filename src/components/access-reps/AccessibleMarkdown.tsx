@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { safeMarkdownComponents } from '../../lib/safeMarkdown';
 import { FlowchartViewer } from '../ReactFlowViewer';
 import type { FlowchartData } from '../../types/types';
 
@@ -52,6 +53,7 @@ const AccessibleMarkdown: React.FC<Props> = ({
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          ...safeMarkdownComponents,
           h1: ({ node, ...props }) => <h1 tabIndex={-1} id="summary-heading" {...props} />,
           h2: ({ node, ...props }) => <h2 tabIndex={-1} {...props} />,
           h3: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,
