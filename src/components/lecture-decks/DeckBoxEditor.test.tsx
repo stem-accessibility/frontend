@@ -65,6 +65,20 @@ describe("DeckBoxEditor", () => {
     fireEvent.keyDown(box, { key: "Delete" });
     expect(current()).toEqual([]);
     expect(announced()).toBe("Box 1 removed. 0 boxes on slide 3.");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a box" }));
+  });
+
+  it("moves focus to the next box when one is removed, so focus never drops to the page", () => {
+    render(
+      <Harness
+        start={[
+          { key: "a", box: [100, 100, 300, 300] },
+          { key: "b", box: [500, 500, 700, 700] },
+        ]}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove box 1" }));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: /^Box 1: left 500/ }));
   });
 
   it("takes exact positions typed into the number fields", () => {

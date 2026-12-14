@@ -49,9 +49,17 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
     window.setTimeout(() => setSaid(text), 20);
   };
 
+  const addButton = useRef<HTMLButtonElement | null>(null);
+
   const remove = (key: string) => {
     const n = numberOf(key);
-    onChange(boxes.filter((b) => b.key !== key));
+    const rest = boxes.filter((b) => b.key !== key);
+    onChange(rest);
+    // Focus the box that took its place (or the one before it), else Add a box: the removed box's
+    // own controls are gone, and focus must not drop to the page (WCAG 2.4.3).
+    const neighbour = rest[n - 1] ?? rest[n - 2];
+    if (neighbour) setFocusKey(neighbour.key);
+    else addButton.current?.focus();
     say(`Box ${n} removed. ${boxes.length - 1} ${boxes.length - 1 === 1 ? "box" : "boxes"} on slide ${page}.`);
   };
 
@@ -161,7 +169,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
       </p>
 
       <div className="deck-boxes__actions">
-        <button type="button" className="btn btn--outline" onClick={add} disabled={disabled}>
+        <button ref={addButton} type="button" className="btn btn--outline" onClick={add} disabled={disabled}>
           Add a box
         </button>
         <button
