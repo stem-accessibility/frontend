@@ -12,21 +12,55 @@ export type JobStatus = "queued" | "running" | "done" | "failed";
 type Job<T> = { status: JobStatus; result: T | null; error: string | null };
 
 const POLL_MS = 1500;
+/** The backend treats a job as stuck after JOB_TIMEOUT_SECONDS (15 minutes); stop waiting then. */
+const POLL_LIMIT_MS = 15 * 60 * 1000;
+
+export const JOB_TOO_LONG = "This is taking much longer than it should. Please try again.";
+
+const stopped = () => new DOMException("Stopped", "AbortError");
+
+/** Wait `ms`, or until `signal` aborts (then reject). */
+function wait(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(stopped());
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(stopped());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/** True for the rejection pollJob and the services give when their `signal` stops them. */
+export const isStopped = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
 /**
  * Poll a job until it finishes. Resolves with its result; rejects with the job's own error
- * message, which the server writes for people to read. `signal` stops polling.
+ * message, which the server writes for people to read. `signal` stops polling at once (the page
+ * that started the job was left), and polling gives up after `limitMs`.
  */
 export async function pollJob<T>(
   jobId: number,
-  { signal, intervalMs = POLL_MS }: { signal?: AbortSignal; intervalMs?: number } = {}
+  {
+    signal,
+    intervalMs = POLL_MS,
+    limitMs = POLL_LIMIT_MS,
+  }: { signal?: AbortSignal; intervalMs?: number; limitMs?: number } = {}
 ): Promise<T> {
+  const giveUpAt = Date.now() + limitMs;
   for (;;) {
-    if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
-    const job = await apiFetch<Job<T>>(`/jobs/${jobId}`);
+    if (signal?.aborted) throw stopped();
+    const path = `/jobs/${jobId}`;
+    const job = await (signal ? apiFetch<Job<T>>(path, { signal }) : apiFetch<Job<T>>(path));
+    if (signal?.aborted) throw stopped();
     if (job.status === "done") return job.result as T;
     if (job.status === "failed") throw new Error(job.error || "The job failed.");
-    await new Promise((r) => setTimeout(r, intervalMs));
+    if (Date.now() >= giveUpAt) throw new Error(JOB_TOO_LONG);
+    await wait(intervalMs, signal);
   }
 }
 

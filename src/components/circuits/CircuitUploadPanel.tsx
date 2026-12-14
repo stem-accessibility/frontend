@@ -1,10 +1,10 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, apiFetch } from "../../lib/api";
 import { logResearchEvent } from "../../lib/logResearchEvent";
 import { clearLatestDiagramCache } from "../../lib/editorCache";
 import { IMAGE_SHARING_HELP, type Sharing } from "../../lib/sharing";
-import { modelDisplayName, pollJob, startCircuitRead } from "../../services/circuits";
+import { isStopped, modelDisplayName, pollJob, startCircuitRead } from "../../services/circuits";
 import type { CircuitOptions, CircuitResult } from "../../types/circuit";
 import UploadJobStatus from "../upload/UploadJobStatus";
 
@@ -47,6 +47,15 @@ export default function CircuitUploadPanel({ name, sharing, options }: Props) {
   const [jobId, setJobId] = useState<number | null>(null);
   const model = modelDisplayName(options.model);
 
+  // Leaving the page stops waiting for a read, and a read that finishes after that is dropped: it
+  // must not save a circuit or move someone who has gone elsewhere to the editor.
+  const leftRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const left = new AbortController();
+    leftRef.current = left;
+    return () => left.abort();
+  }, []);
+
   function choose(next: File | null) {
     setFile(null);
     setFileError("");
@@ -65,7 +74,8 @@ export default function CircuitUploadPanel({ name, sharing, options }: Props) {
   }
 
   async function read() {
-    if (!file || !name.trim()) return;
+    if (!file || !name.trim() || busy) return;
+    const signal = leftRef.current?.signal;
     setBusy(true);
     setStatusIsError(false);
     setStatus("Uploading the picture…");
@@ -74,7 +84,8 @@ export default function CircuitUploadPanel({ name, sharing, options }: Props) {
       const job = await startCircuitRead(file);
       setJobId(job);
       setStatus("Reading the circuit. This usually takes under a minute…");
-      const result = await pollJob<CircuitResult>(job);
+      const result = await pollJob<CircuitResult>(job, { signal });
+      if (signal?.aborted) return;
 
       setStatus("Saving…");
       const imageDataUrl = keepImage ? await readAsDataUrl(file) : null;
@@ -90,6 +101,7 @@ export default function CircuitUploadPanel({ name, sharing, options }: Props) {
           ...(imageDataUrl ? { image_data_url: imageDataUrl, image_mime: file.type } : {}),
           image_public: keepImage && imagePublic,
         },
+        signal,
       });
       logResearchEvent({
         event_type: "Create_Circuit",
@@ -106,10 +118,12 @@ export default function CircuitUploadPanel({ name, sharing, options }: Props) {
         },
       });
       clearLatestDiagramCache();
+      if (signal?.aborted) return;
       navigate(`/editor/${encodeURIComponent(created.flowchart_id)}`, {
         state: { circuitWarnings: result.warnings },
       });
     } catch (e) {
+      if (isStopped(e) || signal?.aborted) return;
       const message = e instanceof ApiError ? e.detail : e instanceof Error ? e.message : String(e);
       logResearchEvent({
         event_type: "Circuit_Processing_Failed",

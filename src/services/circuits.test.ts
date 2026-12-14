@@ -13,6 +13,8 @@ import {
   circuitProblems,
   editCircuitInWords,
   getCircuitOptions,
+  JOB_TOO_LONG,
+  isStopped,
   pollJob,
   previewCircuit,
   readCircuit,
@@ -67,6 +69,21 @@ describe("jobs", () => {
   it("rejects with the job's own message", async () => {
     vi.mocked(apiFetch).mockResolvedValue({ status: "failed", result: null, error: "Not a circuit." });
     await expect(pollJob(7, { intervalMs: 1 })).rejects.toThrow("Not a circuit.");
+  });
+
+  it("gives up after its time limit with a plain message", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ status: "running", result: null, error: null });
+    await expect(pollJob(7, { intervalMs: 1, limitMs: 5 })).rejects.toThrow(JOB_TOO_LONG);
+  });
+
+  it("stops at once when its signal aborts, even mid-wait", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ status: "running", result: null, error: null });
+    const stop = new AbortController();
+    const polling = pollJob(7, { intervalMs: 60_000, signal: stop.signal });
+    await new Promise((r) => setTimeout(r, 0));
+    stop.abort();
+    await expect(polling).rejects.toSatisfy(isStopped);
+    expect(vi.mocked(apiFetch).mock.calls[0][1]).toEqual({ signal: stop.signal });
   });
 
   it("reads a picture through process-circuit", async () => {

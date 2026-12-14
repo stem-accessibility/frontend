@@ -133,6 +133,30 @@ describe("/create: Logic circuit", () => {
     expect(body.image_public).toBe(false);
   });
 
+  it("drops a read that finishes after the page was left: nothing is saved and nobody is moved", async () => {
+    vi.mocked(startCircuitRead).mockResolvedValue(7);
+    let finish: (v: unknown) => void = () => undefined;
+    vi.mocked(pollJob).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "fc-1" });
+    const user = userEvent.setup();
+    const { unmount } = renderCreate();
+    await screen.findByRole("option", { name: "Logic circuit" });
+    await user.selectOptions(screen.getByLabelText("Image type"), "circuit");
+    await user.type(screen.getByLabelText("Name"), "Half adder");
+    await user.click(screen.getByRole("button", { name: "Upload image" }));
+    await user.upload(screen.getByLabelText("Picture of a logic circuit"), png());
+    await user.click(screen.getByRole("button", { name: "Read the circuit" }));
+    await waitFor(() => expect(pollJob).toHaveBeenCalled());
+
+    const { signal } = vi.mocked(pollJob).mock.calls[0][1] as { signal: AbortSignal };
+    expect(signal.aborted).toBe(false);
+    unmount();
+    expect(signal.aborted).toBe(true);
+    finish({ json_data: { circuit: { netlist: { gates: [] } } }, summary: "", short_alt: "", warnings: [] });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(vi.mocked(apiFetch).mock.calls.some(([p]) => p === "/flowcharts")).toBe(false);
+  });
+
   it("refuses a picture over the size limit before sending it", async () => {
     const user = userEvent.setup();
     renderCreate();
