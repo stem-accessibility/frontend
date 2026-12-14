@@ -152,4 +152,25 @@ describe("RepresentationBrowser with a circuit", () => {
       cleanup();
     }
   });
+
+  it("promises the braille key only when the circuit has one", () => {
+    show(half, "braille");
+    expect(screen.getByText(/the key to the tactile graphic/)).toBeTruthy();
+    cleanup();
+    const older = JSON.parse(JSON.stringify(half));
+    delete older.circuit.tactile.key;
+    show(older, "braille");
+    expect(screen.queryByText(/the key to the tactile graphic/)).toBeNull();
+  });
+
+  it("gives every truth table column group a span of at least one", () => {
+    const noInputs = JSON.parse(JSON.stringify(half));
+    noInputs.circuit.logic.truth_table = { columns: ["Y"], input_count: 0, rows: [[1]] };
+    show(noInputs, "table");
+    for (const el of document.querySelectorAll("th[colspan], colgroup[span]")) {
+      expect(Number(el.getAttribute("colspan") ?? el.getAttribute("span"))).toBeGreaterThan(0);
+    }
+    expect(screen.queryByRole("columnheader", { name: "Inputs" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Outputs" })).toBeTruthy();
+  });
 });
