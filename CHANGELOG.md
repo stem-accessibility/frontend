@@ -34,6 +34,10 @@ API contract name the matching backend release.
   in ways that list cannot see, such as a macro that pastes `\hr` and `ef` together, are removed too.
   Inline math is clipped to its own box, so `\kern-100em` or `\rule{300em}{1em}` cannot cover other text
   or widen the page.
+  The braille download button keeps its name and is never disabled: if the math is not converted yet,
+  a click says "Preparing the math. The download will start when it is ready." and downloads when it is,
+  noting any math left as LaTeX. Text containing the private-use characters U+E002 and U+E003 (used
+  internally for code spans) no longer crashes the braille view.
   Not yet handled: a formula longer than a braille line is divided at the end of the line, not at the
   points Nemeth prefers.
   The editor's long description explains how to write math. Credits for MathJax and the Speech Rule

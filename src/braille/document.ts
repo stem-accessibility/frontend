@@ -66,6 +66,8 @@ const CODE = /\uE002(\d+)\uE003/g;
 function stripMarks(s: string): string {
   const code: string[] = [];
   return s
+    // The placeholders' own characters, if typed in the text, would look up code that is not there.
+    .replace(/[\uE002\uE003]/g, "")
     .replace(/`([^`]+)`/g, (_, c: string) => `\uE002${code.push(c) - 1}\uE003`)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")

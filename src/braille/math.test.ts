@@ -19,6 +19,16 @@ describe("math in the braille file", () => {
     expect(t).not.toContain(toUeb("LaTeX"));
   });
 
+  it("does not break on the private-use characters it uses as code placeholders", () => {
+    // stripMarks marks code spans with U+E002 n U+E003. The same characters typed in a
+    // description used to look up a code span that did not exist, and the page went blank.
+    const typed = "a \uE0020\uE003 b \uE0029\uE003";
+    expect(() => stripInlineMarkdown(typed)).not.toThrow();
+    expect(stripInlineMarkdown(typed)).toBe("a 0 b 9");
+    expect(stripInlineMarkdown("`x` and \uE0020\uE003")).toBe("x and 0");
+    expect(() => buildBrailleDocument({ title: "T", longDescription: typed })).not.toThrow();
+  });
+
   it("removes emphasis and links around math whole", () => {
     expect(stripInlineMarkdown("**bold $y^2$** and [see $x$](https://example.com)")).toBe(
       "bold $y^2$ and see $x$"
