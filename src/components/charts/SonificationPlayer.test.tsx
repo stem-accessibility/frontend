@@ -76,7 +76,7 @@ describe("SonificationPlayer", () => {
     render(<SonificationPlayer dataset={dataset} config={config} />);
     const button = screen.getByRole("button", { name: "Play sonification" });
     const hint = document.getElementById(button.getAttribute("aria-describedby") ?? "");
-    expect(hint?.textContent).toMatch(/Stop button, or press X/);
+    expect(hint?.textContent).toMatch(/Stop button, press\s+Escape, or move to another control/);
   });
 
   it("is usable again after X, even when playback never settles (speech that failed)", async () => {
@@ -143,11 +143,56 @@ describe("SonificationPlayer", () => {
       </>
     );
     await user.click(screen.getByRole("button", { name: "Play sonification" }));
-    await user.type(screen.getByRole("textbox", { name: "Notes" }), "xx");
+    // The key event comes from the text field without focus moving there (moving focus out of
+    // the player stops playback, tested below).
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    fireEvent.keyPress(notes, { key: "x", code: "KeyX", charCode: 120 });
+    fireEvent.keyPress(notes, { key: "x", code: "KeyX", charCode: 120 });
 
     expect(erieHeardX).not.toHaveBeenCalled();
     expect(stopSonification).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Playing…");
+  });
+
+  it("stops on Escape", async () => {
+    play.mockReturnValue(new Promise<void>(() => {}));
+    const user = userEvent.setup();
+    render(<SonificationPlayer dataset={dataset} config={config} />);
+    await user.click(screen.getByRole("button", { name: "Play sonification" }));
+    await user.keyboard("{Escape}");
+    expect(stopSonification).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Stopped."));
+  });
+
+  it("stops when focus moves to a control outside the player, but not to Stop or to plain text", async () => {
+    play.mockReturnValue(new Promise<void>(() => {}));
+    const user = userEvent.setup();
+    render(
+      <>
+        <p>Some text</p>
+        <SonificationPlayer dataset={dataset} config={config} />
+        <a href="#next">Next section</a>
+      </>
+    );
+    await user.click(screen.getByRole("button", { name: "Play sonification" }));
+    await user.tab(); // to Stop, inside the player
+    await user.click(screen.getByText("Some text")); // focus goes to no control
+    expect(stopSonification).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Playing…");
+
+    screen.getByRole("button", { name: "Stop" }).focus();
+    await user.tab(); // to the link after the player
+    expect(stopSonification).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Stopped."));
+  });
+
+  it("stops the sound when it is removed from the page while playing", async () => {
+    play.mockReturnValue(new Promise<void>(() => {}));
+    const user = userEvent.setup();
+    const { unmount } = render(<SonificationPlayer dataset={dataset} config={config} />);
+    await user.click(screen.getByRole("button", { name: "Play sonification" }));
+    unmount();
+    expect(stopSonification).toHaveBeenCalledTimes(1);
   });
 
   it("waits longer when Erie has more to say", async () => {

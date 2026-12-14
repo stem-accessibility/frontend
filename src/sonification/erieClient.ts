@@ -113,10 +113,8 @@ const timeField = config.timeColumn || null;
   const spec = {
     // Top-level stream spec (single sonification)
     title: name ?? "Uploaded dataset",
-    description:
-      timeField && timeField !== valueField
-        ? `Column "${valueField}" is mapped to pitch. Column "${timeField}" is mapped to time.`
-        : `Column "${valueField}" is mapped to pitch, and row order is mapped to time.`,
+    // No description: Erie already reads each mapping aloud ("The v is mapped to pitch…"), so a
+    // description saying the same thing was heard twice.
 
     // Data: we pass tidy rows directly
     // https://see-mike-out.github.io/erie-documentation/docs/data/data.html
@@ -154,7 +152,9 @@ const timeField = config.timeColumn || null;
       },
     },
 
-    config: {},
+    // Erie would start with "To stop playing the sonification, press the X key." every time. The
+    // player says how to stop on the page instead (its hint, read with the Play button).
+    config: { skipStartSpeech: true },
   };
 
   return spec;
@@ -217,8 +217,7 @@ const toneSeconds = (item: any): number => {
 
 /**
  * Compile the sonification and read what Erie will say and play, without playing it. Speech
- * items are Erie's own text ("To stop playing the sonification, press the X key.", the title, the
- * mappings, "Start playing.", "Finished."), so their length tells the player how long to wait.
+ * items are Erie's own text (the title, the mappings, "Start playing.", "Finished."), so their length tells the player how long to wait.
  */
 export async function prepareSonification(
   dataset: ParsedDataset,

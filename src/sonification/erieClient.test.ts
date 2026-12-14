@@ -23,7 +23,9 @@ describe("buildErieSpecFromConfig", () => {
     // A readable name, because Erie says it aloud ("The row order is mapped to time").
     expect(spec.encoding.time.field).toBe("row order");
     expect(spec.data.values.map((r: any) => r["row order"])).toEqual([0, 1]);
-    expect(spec.description).toContain("row order is mapped to time");
+    // Erie reads the mappings itself; a description repeating them was heard twice.
+    expect(spec.description).toBeUndefined();
+    expect(spec.config.skipStartSpeech).toBe(true);
   });
 
   it("uses the chosen time column when there is one", () => {

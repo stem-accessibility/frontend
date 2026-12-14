@@ -65,8 +65,7 @@ export function describeSonification(
   const n = rows.length;
   const first = rows[0];
   const last = rows[n - 1];
-  // Erie reads a short introduction before the notes: how to stop, the title, the spec's
-  // description and the sound mappings. erieSpeech.test.ts runs the real Erie compiler and fails
+  // Erie reads a short introduction before the notes: the title and the sound mappings. erieSpeech.test.ts runs the real Erie compiler and fails
   // if that changes, so this sentence can be checked again.
   const parts = ["A voice first reads the title and explains how the sound works."];
 

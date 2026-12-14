@@ -13,17 +13,16 @@ const dataset = { name: "Monthly sales", columns: ["v"], rows: [{ v: 1 }, { v: 3
 const config = { preset: "line" as const, valueColumn: "v" };
 
 describe("what Erie says and plays", () => {
-  it("speaks an introduction (stop key, title, mappings) before the notes, then 'Finished.'", async () => {
+  it("speaks an introduction (title, mappings) before the notes, then 'Finished.'", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const { steps } = await prepareSonification(dataset, config);
     const speech = steps.map((s) => ("speech" in s ? s.speech.trim() : "<tones>"));
 
-    expect(speech[0]).toBe("To stop playing the sonification, press the X key.");
-    expect(speech[1]).toBe("Monthly sales.");
-    expect(speech[2]).toBe('Column "v" is mapped to pitch, and row order is mapped to time.');
-    expect(speech).toContain("This stream has the following sound mappings.");
+    // How to stop is on the page (the player's hint), not spoken before every play.
+    expect(speech[0]).toBe("Monthly sales.");
+    expect(speech[1]).toBe("This stream has the following sound mappings.");
     const start = speech.indexOf("Start playing.");
-    expect(start).toBeGreaterThan(2);
+    expect(start).toBeGreaterThan(1);
     // The data's notes come right after "Start playing.", and "Finished." ends it.
     expect(steps[start + 1]).toMatchObject({ toneSeconds: expect.any(Number) });
     expect(speech[speech.length - 1]).toBe("Finished.");
@@ -34,6 +33,10 @@ describe("what Erie says and plays", () => {
     const { steps } = await prepareSonification(dataset, config);
     const said = steps.map((s) => ("speech" in s ? s.speech : "")).join(" ").replace(/\s+/g, " ");
     expect(said).toContain("The row order is mapped to time.");
+    // Each mapping is said once (the spec used to have a description saying the same).
+    expect(said.match(/mapped to time/g)).toHaveLength(1);
+    expect(said.match(/mapped to pitch/g)).toHaveLength(1);
+    expect(said).not.toMatch(/press the X key/);
     expect(said).not.toMatch(/__|undefined|null/);
     // The data runs from 1 to 3, and those are the values Erie announces with the lowest and
     // highest tones (the scale used to be padded, so it said 0.9 and 3.1).

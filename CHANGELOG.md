@@ -76,6 +76,11 @@ API contract name the matching backend release.
   naming an internal field. It now says "The row order is mapped to time". The lowest and highest tones
   it plays in that introduction are announced as the data's own lowest and highest values; the pitch
   scale was padded by 5%, so data from 1 to 3 was announced as 0.9 to 3.1.
+- Sonification: the spoken introduction said each mapping twice (the spec's description, then Erie's own
+  "The value is mapped to pitch…"); the description is gone. Erie no longer starts every play with "To
+  stop playing the sonification, press the X key."; the player's hint says how to stop. Playback now
+  also stops on Escape, when focus moves to a control outside the player, and when the player leaves
+  the page (it used to keep playing, and its key listeners stayed).
 - Tactile (flowcharts): numbers had no braille number sign, so shape 1 read as the letter "a" and shape 10
   as "aj". Line labels were numbered from 1 again on the graphic but after the shapes in the key, so the
   label "Yes" could be 1 on paper (the same as shape 1) and 6 in the key. A one-step flowchart produced
