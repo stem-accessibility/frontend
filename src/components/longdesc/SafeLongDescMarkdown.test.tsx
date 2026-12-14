@@ -49,6 +49,28 @@ describe("SafeLongDescMarkdown", () => {
   });
 });
 
+describe("SafeLongDescMarkdown math", () => {
+  it("draws $…$ as a formula (shown as source until MathJax loads), and leaves money and code alone", () => {
+    const { container } = render(
+      <SafeLongDescMarkdown source={"Area is $\\pi r^2$ and it costs $5 and $10.\n\nCode: `$x$`.\n\n$$a_1 + a_2$$"} />,
+    );
+    const formulas = Array.from(container.querySelectorAll("span.math"));
+    expect(formulas).toHaveLength(2);
+    expect(container.querySelector("span.math--display")).not.toBeNull();
+    expect(container.textContent).toContain("costs $5 and $10.");
+    expect(container.querySelector("code")?.textContent).toBe("$x$");
+    // Markdown did not turn the subscripts' underscores into emphasis.
+    expect(container.querySelector("em")).toBeNull();
+  });
+
+  it("shows TeX that could add a link as source, not as a formula", () => {
+    const { container } = render(<SafeLongDescMarkdown source={"$\\href{https://example.com}{x}$"} />);
+    expect(container.querySelector("span.math")).toBeNull();
+    expect(container.querySelector("code.math")?.textContent).toBe("$\\href{https://example.com}{x}$");
+    expect(container.querySelector("a[href^='https://example.com']")).toBeNull();
+  });
+});
+
 describe("safeMarkdownComponents with react-markdown", () => {
   it("shows an image as its alt text", () => {
     const { container } = render(

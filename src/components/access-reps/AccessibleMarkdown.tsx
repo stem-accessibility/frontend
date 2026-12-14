@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { safeMarkdownComponents } from '../../lib/safeMarkdown';
 import rehypeMath from '../../math/rehypeMath';
 import { maskMath } from '../../math/segments';
-import MathFormula from './MathFormula';
+import { MathSpan } from './MathFormula';
 import { FlowchartViewer } from '../ReactFlowViewer';
 import type { FlowchartData } from '../../types/types';
 
@@ -62,15 +62,7 @@ const AccessibleMarkdown: React.FC<Props> = ({
         components={{
           ...safeMarkdownComponents,
           // Math ($…$, $$…$$) marked by rehypeMath, drawn by MathJax.
-          span: ({ node, ...props }) =>
-            node?.properties?.dataTex !== undefined ? (
-              <MathFormula
-                tex={String(node.properties.dataTex)}
-                display={node.properties.dataDisplay === 'true'}
-              />
-            ) : (
-              <span {...props} />
-            ),
+          span: MathSpan,
           h1: ({ node, ...props }) => <h1 tabIndex={-1} id="summary-heading" {...props} />,
           h2: ({ node, ...props }) => <h2 tabIndex={-1} {...props} />,
           h3: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,

@@ -20,7 +20,7 @@ API contract name the matching backend release.
   users can reach and scroll, with a solid focus ring (also on the preview's toggle). The overlap warning
   and any failed download are announced as alerts; successful downloads are announced politely.
 - Math in long descriptions: write LaTeX between dollar signs (`$a^2+b^2=c^2$`, or `$$…$$` on its own
-  line). The Summary view draws it with MathJax 4: each formula is read aloud, can be explored by keyboard,
+  line). The Summary view and the shared long-description page (`/ld/…`) draw it with MathJax 4: each formula is read aloud, can be explored by keyboard,
   and gives braille displays its Nemeth braille. The braille file writes math in Nemeth Code between the
   Nemeth Code indicators. Dollar signs follow Pandoc's rules, so money such as "$5 and $10" is left
   alone, math never runs across a paragraph, and `\$` is a dollar sign. Math is kept away from Markdown
@@ -30,6 +30,10 @@ API contract name the matching backend release.
   MathJax's menu; a page fetches only what it uses, and only when it has math), never from a CDN. If
   MathJax does not start within 20 seconds, formulas are shown as their TeX source. TeX that could add
   links, styles or oversized boxes (`\href`, `\style`, `\class`, `\bbox` and similar) is shown as source.
+  MathJax's `ui/safe` filter allows no links at all (its default allows http and https), so links built
+  in ways that list cannot see, such as a macro that pastes `\hr` and `ef` together, are removed too.
+  Inline math is clipped to its own box, so `\kern-100em` or `\rule{300em}{1em}` cannot cover other text
+  or widen the page.
   Not yet handled: a formula longer than a braille line is divided at the end of the line, not at the
   points Nemeth prefers.
   The editor's long description explains how to write math. Credits for MathJax and the Speech Rule

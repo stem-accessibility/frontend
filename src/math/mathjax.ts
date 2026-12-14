@@ -23,6 +23,18 @@ declare global {
 const ROOT = `${import.meta.env.BASE_URL}mathjax`;
 
 /**
+ * Options for MathJax's `ui/safe` filter. Its default lets http and https links through, so a
+ * formula on a public page could carry a link (\href and anything else that sets one). Math
+ * here never needs a link, so none are allowed. Classes and ids must start with `mjx-`, and
+ * only harmless styles (colour, small borders and padding) are kept. This, not the isSafeTex
+ * blocklist, is what keeps links and styles out: safety.test.ts checks it against indirect
+ * forms that a blocklist cannot see.
+ */
+export const SAFE_OPTIONS = {
+  allow: { URLs: "none", classes: "safe", cssIDs: "safe", styles: "safe" },
+} as const;
+
+/**
  * How long to wait for MathJax before showing formulas as their TeX source. MathJax can stall
  * without an error (a file it asks for is missing and the site answers with its index page),
  * which would otherwise leave every formula undrawn with no fallback.
@@ -45,10 +57,11 @@ export function loadMathJax(): Promise<MathJaxGlobal> {
     window.MathJax = {
       loader: {
         paths: { mathjax: ROOT, fonts: `${ROOT}/fonts` },
-        // `ui/safe` filters links, classes and styles out of rendered math; isSafeTex also
-        // refuses those commands before anything reaches MathJax.
+        // `ui/safe` filters links, classes and styles out of rendered math (SAFE_OPTIONS);
+        // isSafeTex also refuses the commands that set them before anything reaches MathJax.
         load: ["ui/safe"],
       },
+      options: { safeOptions: SAFE_OPTIONS },
       // Only formulas we hand to typesetPromise are drawn; nothing else on the page is scanned.
       startup: { typeset: false },
     };

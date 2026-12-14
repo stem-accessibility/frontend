@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import type { Element } from "hast";
 import { isSafeTex } from "../../math/segments";
 import { loadMathJax, typesetClear } from "../../math/mathjax";
 import "./styles/Math.css";
@@ -34,4 +35,14 @@ export default function MathFormula({ tex, display }: Props) {
     return <code className={className}>{display ? `$$${tex}$$` : `$${tex}$`}</code>;
   }
   return <span ref={ref} className={className} />;
+}
+
+/**
+ * The `span` component for react-markdown (and MDEditor.Markdown) after rehypeMath: a span that
+ * rehypeMath marked with data-tex is drawn as a formula, any other span stays a span.
+ */
+export function MathSpan({ node, ...props }: ComponentProps<"span"> & { node?: Element }) {
+  const tex = node?.properties?.dataTex;
+  if (tex === undefined) return <span {...props} />;
+  return <MathFormula tex={String(tex)} display={node?.properties?.dataDisplay === "true"} />;
 }
