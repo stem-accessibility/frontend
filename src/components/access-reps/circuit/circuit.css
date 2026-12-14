@@ -79,6 +79,10 @@
   font-weight: 600;
 }
 
+.circuit-explore__status {
+  margin: 0;
+}
+
 .circuit-explore__current {
   display: grid;
   gap: var(--s-1, 4px);

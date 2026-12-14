@@ -82,6 +82,32 @@ describe("RepresentationBrowser with a circuit", () => {
     expect(document.activeElement).toBe(options[3]);
   });
 
+  it("says why Left or Right went nowhere, and puts the list before the jump buttons", () => {
+    show(half, "navigable");
+    const listbox = screen.getByRole("listbox", { name: "Parts of the circuit" });
+    const options = within(listbox).getAllByRole("option");
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    options[0].focus();
+    fireEvent.keyDown(options[0], { key: "ArrowLeft" }); // A is a circuit input
+    expect(document.activeElement).toBe(options[0]);
+    expect(status.textContent).toBe("A is a circuit input, so nothing comes before it.");
+    const first = status.firstElementChild;
+    fireEvent.keyDown(options[0], { key: "ArrowLeft" }); // pressed again: new text node, announced again
+    expect(status.firstElementChild).not.toBe(first);
+
+    fireEvent.keyDown(options[0], { key: "End" });
+    expect(status.textContent).toBe("");
+    fireEvent.keyDown(options[5], { key: "ArrowRight" }); // output C
+    expect(document.activeElement).toBe(options[5]);
+    expect(status.textContent).toBe("Output C is a circuit output, so nothing comes after it.");
+
+    // Tabbing in reaches the list before the row of jump buttons.
+    const jump = screen.getByRole("navigation", { name: "Jump to a part of the circuit" });
+    expect(listbox.compareDocumentPosition(jump) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("has no interactive elements inside the options", () => {
     show(half, "navigable");
     for (const o of screen.getAllByRole("option")) expect(o.querySelector("button, a, input")).toBeNull();
