@@ -1,7 +1,7 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
-import { circuitOf } from "../../lib/circuitData";
+import { circuitOf, textWrittenByOwner } from "../../lib/circuitData";
 import { logResearchEvent } from "../../lib/logResearchEvent";
 import { normalizeSharing, type Sharing } from "../../lib/sharing";
 import {
@@ -56,7 +56,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
   const flowchartId = record.flowchart_id;
 
   const [data, setData] = useState<FlowchartData>(record.json_data);
-  const circuit = circuitOf(data);
+  const circuit = useMemo(() => circuitOf(data), [data]);
   const [title, setTitle] = useState(record.title ?? "");
   const [shortAlt, setShortAlt] = useState(record.short_alt ?? "");
   const [sections, setSections] = useState<LongDescriptionSections>(() =>
@@ -64,8 +64,14 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
   );
   const summary = useMemo(() => buildLongDescriptionMarkdown(sections), [sections]);
   // Once the person has written their own text, a changed circuit's new description waits for
-  // them to choose it instead of replacing what they wrote.
-  const [textEdited, setTextEdited] = useState(false);
+  // them to choose it instead of replacing what they wrote. Text saved on an earlier visit counts:
+  // it starts as theirs when it differs from the description the circuit came with.
+  const [textEdited, setTextEdited] = useState(() => {
+    const c = circuitOf(record.json_data);
+    return !!c && textWrittenByOwner(record.short_alt ?? "", parseLongDescriptionMarkdown(record.summary ?? ""), c.description);
+  });
+  // After a hand edit of the netlist, the alt text and description still describe the old circuit.
+  const [descriptionStale, setDescriptionStale] = useState(false);
   const [newText, setNewText] = useState<GeneratedText | null>(null);
 
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -94,6 +100,9 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
 
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Save, change in words and check each replace the circuit, so only one runs at a time.
+  const busyRef = useRef(false);
+  const busy = saving || changing || checking;
   const [saveStatus, setSaveStatus] = useState("");
   const [saveErrors, setSaveErrors] = useState<string[]>([]);
 
@@ -136,6 +145,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
   };
 
   const check = async () => {
+    if (busyRef.current || !netlistChanged) return;
     setProblems([]);
     setCheckStatus("");
     let parsed: Netlist;
@@ -145,10 +155,12 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
       setProblems([`The netlist isn't valid JSON: ${e instanceof Error ? e.message : String(e)}`]);
       return;
     }
+    busyRef.current = true;
     setChecking(true);
     try {
       takeRebuilt(await previewCircuit(parsed, flowchartId));
-      setCheckStatus("The preview below now shows your netlist. Save to keep it.");
+      setDescriptionStale(true);
+      setCheckStatus("The preview below now shows your netlist. Check the alt text and description, then save.");
       logResearchEvent({
         event_type: "Circuit_Edited",
         editor_mode: "circuit",
@@ -159,19 +171,34 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
     } catch (e) {
       setProblems(circuitProblems(e));
     } finally {
+      busyRef.current = false;
       setChecking(false);
     }
   };
 
   const change = async () => {
     const words = instruction.trim();
-    if (!words) return;
+    if (!words || busyRef.current) return;
+    // Change the circuit as it is in the netlist box, edits not yet checked included.
+    let base: Netlist = circuit.netlist;
+    if (netlistChanged) {
+      try {
+        base = JSON.parse(netlistText);
+      } catch (e) {
+        setChangeStatus("");
+        setChangeError([
+          `Your edits to the netlist aren't valid JSON, so nothing was changed: ${e instanceof Error ? e.message : String(e)}`,
+        ]);
+        return;
+      }
+    }
+    busyRef.current = true;
     setChanging(true);
     setChangeError([]);
     setChangeWarnings([]);
     setChangeStatus("Changing the circuit. This usually takes under a minute…");
     try {
-      const result = await editCircuitInWords(flowchartId, words, circuit.netlist);
+      const result = await editCircuitInWords(flowchartId, words, base);
       takeRebuilt(result.json_data as unknown as FlowchartData);
       const generated = {
         shortAlt: result.short_alt,
@@ -182,6 +209,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
         setShortAlt(generated.shortAlt);
         setSections(generated.sections);
       }
+      setDescriptionStale(false);
       setChangeWarnings(result.warnings ?? []);
       setInstruction("");
       setChangeStatus(
@@ -198,11 +226,14 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
       setChangeStatus("");
       setChangeError(circuitProblems(e));
     } finally {
+      busyRef.current = false;
       setChanging(false);
     }
   };
 
   const save = async () => {
+    if (busyRef.current || !dirty) return;
+    busyRef.current = true;
     setSaving(true);
     setSaveStatus("");
     setSaveErrors([]);
@@ -231,6 +262,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
     } catch (e) {
       setSaveErrors(circuitProblems(e));
     } finally {
+      busyRef.current = false;
       setSaving(false);
     }
   };
@@ -254,6 +286,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
   const editText = (fn: () => void) => {
     fn();
     setTextEdited(true);
+    setDescriptionStale(false);
     setDirty(true);
   };
 
@@ -280,7 +313,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
               alwaysShowCopy
             />
             {dirty && <span className="status-chip status-chip--warn">Unsaved changes</span>}
-            <button type="button" className="btn" onClick={save} disabled={saving || !dirty}>
+            <button type="button" className="btn" onClick={save} aria-disabled={busy || !dirty}>
               {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
             </button>
             <span role="status" className="circuit-editor__status">
@@ -339,7 +372,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                 className="circuit-editor__textarea"
                 rows={3}
                 value={instruction}
-                disabled={changing}
+                readOnly={changing}
                 aria-describedby={`${id}-instruction-help`}
                 onChange={(e) => setInstruction(e.target.value)}
               />
@@ -348,7 +381,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                 The instruction and the circuit (not your picture) are sent to the AI model.
               </p>
             </div>
-            <button type="button" className="btn" onClick={change} disabled={changing || !instruction.trim()}>
+            <button type="button" className="btn" onClick={change} aria-disabled={busy || !instruction.trim()}>
               {changing ? "Changing…" : "Make the change"}
             </button>
             <p role="status">{changeStatus}</p>
@@ -396,7 +429,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                   setCheckStatus("");
                 }}
               />
-              <button type="button" className="btn" onClick={check} disabled={checking || !netlistChanged}>
+              <button type="button" className="btn" onClick={check} aria-disabled={busy || !netlistChanged}>
                 {checking ? "Checking…" : "Check and preview"}
               </button>
               {netlistChanged && (
@@ -420,6 +453,13 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
 
           <section aria-labelledby={`${id}-text`}>
             <h2 id={`${id}-text`}>Name, alt text and long description</h2>
+            {descriptionStale && (
+              <p className="summary-warning" role="note">
+                You changed the netlist, so the alt text and long description may still describe the old
+                circuit. Check them before you save, or describe the change under “Change the circuit in
+                words” to have them rewritten.
+              </p>
+            )}
             {newText && (
               <div className="summary-warning" role="status">
                 <p>

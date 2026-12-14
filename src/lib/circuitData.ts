@@ -17,6 +17,7 @@ import type {
   TruthTable,
   ValidationReport,
 } from "../types/circuit";
+import type { LongDescriptionSectionKey, LongDescriptionSections } from "../types/longDescription";
 import type { FlowchartData } from "../types/types";
 
 type Loose<T> = { [K in keyof T]?: unknown };
@@ -119,4 +120,26 @@ export function descriptionMarkdown(d: CircuitDescription): string {
     .filter(([, text]) => text?.trim())
     .map(([h, text]) => `## ${h}\n${text.trim()}`)
     .join("\n\n");
+}
+
+const SECTION_FIELD: Record<LongDescriptionSectionKey, keyof CircuitDescription> = {
+  purpose: "purpose",
+  structure: "structure",
+  keyComponents: "key_components",
+  traversal: "traversal",
+  mainTakeaway: "main_takeaway",
+};
+
+const sameText = (a: string, b: string) => a.trim().replace(/\s+/g, " ") === b.trim().replace(/\s+/g, " ");
+
+/** True when the saved alt text or long description is not the one the circuit's reader wrote. */
+export function textWrittenByOwner(
+  shortAlt: string,
+  sections: LongDescriptionSections,
+  description: CircuitDescription
+): boolean {
+  if (!sameText(shortAlt, description.short_alt)) return true;
+  return (Object.keys(SECTION_FIELD) as LongDescriptionSectionKey[]).some((key) =>
+    !sameText(sections[key].included ? sections[key].text : "", description[SECTION_FIELD[key]])
+  );
 }

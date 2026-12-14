@@ -67,3 +67,10 @@
   display: grid;
   gap: var(--s-3, 12px);
 }
+
+/* Buttons that can't be used right now stay focusable (aria-disabled, not disabled), so focus
+   isn't dropped to the page when one turns itself off while it works. */
+.circuit-editor .btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
