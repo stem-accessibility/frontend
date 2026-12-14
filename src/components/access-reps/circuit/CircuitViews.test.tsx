@@ -132,4 +132,24 @@ describe("RepresentationBrowser with a circuit", () => {
     expect(screen.getByText("Show the LaTeX code")).toBeTruthy();
     expect(document.querySelector("pre code")?.textContent).toContain("circuitikz");
   });
+
+  it("shows an older or partial save without crashing, in every view", () => {
+    // Only the three parts circuitOf requires, each cut down: no expressions, next state, tactile,
+    // LaTeX, render, description, validation or meta, and IR nodes without pins.
+    const c = (tff as unknown as { circuit: Record<string, Record<string, unknown>> }).circuit;
+    const stripped = {
+      nodes: tff.nodes,
+      edges: tff.edges,
+      circuit: {
+        netlist: { inputs: c.netlist.inputs, gates: c.netlist.gates },
+        ir: { nodes: (c.ir.nodes as Record<string, unknown>[]).map(({ in_pins, out_pins, ...n }) => n) },
+        logic: { sequential: true, timing: { columns: ["cycle"], groups: ["cycle"] } },
+      },
+    } as unknown as FlowchartData;
+    for (const view of ["summary", "alt", "navigable", "connections", "table", "timing", "tactile", "latex", "braille"]) {
+      show(stripped, view);
+      expect(screen.getByLabelText("Choose a representation:")).toBeTruthy();
+      cleanup();
+    }
+  });
 });

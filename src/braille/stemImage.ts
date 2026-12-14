@@ -3,6 +3,7 @@
 import type { FlowchartData } from "../types/types";
 import { buildBrailleDocument, type BrailleDocument } from "./document";
 import { flowchartKey } from "./tactileKey";
+import { circuitOf } from "../lib/circuitData";
 
 export type StemImageBrailleInput = {
   title?: string | null;
@@ -27,8 +28,8 @@ export const CIRCUIT_KEY_INTRO =
 export function stemImageBraille(input: StemImageBrailleInput): BrailleDocument {
   // A circuit's tactile graphic is drawn by the backend with its own key; the flowchart key of
   // its projection would number shapes that are not on that graphic.
-  const circuit = input.data.circuit;
-  const circuitKey = circuit ? (circuit.tactile?.key ?? []) : null;
+  const circuit = circuitOf(input.data);
+  const circuitKey = circuit ? (circuit.tactile.key ?? []) : null;
   return buildBrailleDocument({
     title: input.title?.trim() || "STEM image",
     altText: input.shortAlt,
