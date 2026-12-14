@@ -275,6 +275,16 @@ export default function LectureDeckPage() {
   // --- step 4: share -----------------------------------------------------------------------------
   const [newTitle, setNewTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // The confirm buttons replace "Delete this deck…" (and back), so move focus with them rather than
+  // letting it drop to the page.
+  const deleteToggleRef = useRef<HTMLButtonElement | null>(null);
+  const keepRef = useRef<HTMLButtonElement | null>(null);
+  const deletingShownRef = useRef(false);
+  useEffect(() => {
+    if (deleting) keepRef.current?.focus();
+    else if (deletingShownRef.current) deleteToggleRef.current?.focus();
+    deletingShownRef.current = deleting;
+  }, [deleting]);
 
   const saveSharing = async (next: { sharing: Sharing; imagePublic: boolean }) => {
     const updated = await shareDeck(deckId, next.sharing, next.imagePublic);
@@ -610,7 +620,12 @@ export default function LectureDeckPage() {
             </div>
             {!deleting ? (
               <div>
-                <button type="button" className="btn btn--outline" onClick={() => setDeleting(true)}>
+                <button
+                  ref={deleteToggleRef}
+                  type="button"
+                  className="btn btn--outline"
+                  onClick={() => setDeleting(true)}
+                >
                   Delete this deck…
                 </button>
               </div>
@@ -625,7 +640,7 @@ export default function LectureDeckPage() {
                   <button type="button" className="btn" onClick={remove}>
                     Delete the deck
                   </button>
-                  <button type="button" className="btn btn--outline" onClick={() => setDeleting(false)}>
+                  <button ref={keepRef} type="button" className="btn btn--outline" onClick={() => setDeleting(false)}>
                     Keep it
                   </button>
                 </div>

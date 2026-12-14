@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { circuitProblems, getCircuitOptions, modelDisplayName } from "../services/circuits";
 import {
@@ -26,6 +26,12 @@ export default function LectureDecksPage() {
   const id = useId();
   const navigate = useNavigate();
   const message = (useLocation().state as { message?: string } | null)?.message ?? "";
+  // Arriving with a message (a deck was just deleted): start focus there, so it is read out and
+  // focus doesn't sit on the page body.
+  const messageRef = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => {
+    if (message) messageRef.current?.focus();
+  }, [message]);
   const [source, setSource] = useState<"file" | "link">("file");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -84,7 +90,11 @@ export default function LectureDecksPage() {
   return (
     <section className="deck-page" aria-labelledby={`${id}-h`}>
       <h1 id={`${id}-h`}>Lecture decks</h1>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p ref={messageRef} tabIndex={-1} role="status">
+          {message}
+        </p>
+      )}
       <p className="deck-hint">
         Turn the logic circuits in a lecture&apos;s slides into accessible STEM images: find the circuits,
         check the boxes around them, review what was read, and share one page with your students.

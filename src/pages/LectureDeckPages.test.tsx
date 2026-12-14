@@ -23,6 +23,7 @@ vi.mock("../services/lectureDecks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/lectureDecks")>()),
   listDecks: vi.fn(),
   createDeckFromLink: vi.fn(),
+  deleteDeck: vi.fn(),
   getDeck: vi.fn(),
   updateDeck: vi.fn(),
   findCircuits: vi.fn(),
@@ -41,6 +42,7 @@ import { getCircuitOptions } from "../services/circuits";
 import {
   confirmDiagram,
   createDeckFromLink,
+  deleteDeck,
   findCircuits,
   getDeck,
   getDiagram,
@@ -306,6 +308,22 @@ describe("/lecture-decks/:id", () => {
     unmount();
     expect(signals.every((sig) => sig.aborted)).toBe(true);
     expect(findCircuits).toHaveBeenCalledTimes(3); // the other two slides never start
+  });
+
+  it("keeps focus on the delete controls, then on the message after the deck is deleted", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "overview" }));
+    vi.mocked(deleteDeck).mockResolvedValue({ diagrams_kept_private: 2 } as never);
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Delete this deck…" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep it" }));
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete this deck…" }));
+
+    await user.click(screen.getByRole("button", { name: "Delete this deck…" }));
+    await user.click(screen.getByRole("button", { name: "Delete the deck" }));
+    const message = await screen.findByText(/^Deleted\. 2 confirmed circuits stay/);
+    expect(document.activeElement).toBe(message);
   });
 
   it("says what is missing when a circuit can't be confirmed yet", async () => {
