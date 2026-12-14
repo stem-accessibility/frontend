@@ -25,10 +25,13 @@ globalThis.ResizeObserver ??= class {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 describe("/editor/:id with a circuit", () => {
   it("opens the circuit editor and never saves through the flowchart editor", async () => {
+    // Fake timers, so the test can run past the flowchart editor's 2-second autosave.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path === "/get/fc-1") {
         return {
@@ -53,7 +56,7 @@ describe("/editor/:id with a circuit", () => {
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Circuit editor" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "STEM image editor" })).toBeNull();
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.advanceTimersByTimeAsync(10_000);
     const writes = vi.mocked(apiFetch).mock.calls.filter(([, init]) => {
       const method = (init as { method?: string } | undefined)?.method;
       return method && method !== "GET";
