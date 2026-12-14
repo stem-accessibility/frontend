@@ -272,10 +272,15 @@ export function getPublicDeck(slug: string): Promise<PublicDeck> {
  * Run `work` on each item, at most `limit` at a time, in order of starting. Resolves when all
  * have settled; a failure of one doesn't stop the others (each reports through `work`).
  */
-export async function runLimited<T>(items: T[], limit: number, work: (item: T) => Promise<void>): Promise<void> {
+export async function runLimited<T>(
+  items: T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
+  signal?: AbortSignal
+): Promise<void> {
   let next = 0;
   const lanes = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
-    while (next < items.length) {
+    while (next < items.length && !signal?.aborted) {
       const item = items[next++];
       try {
         await work(item);
@@ -285,6 +290,27 @@ export async function runLimited<T>(items: T[], limit: number, work: (item: T) =
     }
   });
   await Promise.all(lanes);
+}
+
+/**
+ * One queue for work that must not run more than `limit` at a time, wherever it is started from:
+ * `run(work)` waits for a free place, then runs `work`.
+ */
+export function createLimiter(limit: number) {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async function run<R>(work: () => Promise<R>): Promise<R> {
+    // A finished run hands its place straight to the next one waiting, so no newcomer slips in.
+    if (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
+    else active += 1;
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  };
 }
 
 /** "Slide 3" or "Slides 2, 5 and 7". */

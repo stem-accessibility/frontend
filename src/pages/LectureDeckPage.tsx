@@ -4,8 +4,9 @@ import SharingControl from "../components/SharingControl";
 import DeckBoxEditor, { type EditBox } from "../components/lecture-decks/DeckBoxEditor";
 import DeckReviewCard from "../components/lecture-decks/DeckReviewCard";
 import DeckSlidesChanged from "../components/lecture-decks/DeckSlidesChanged";
-import { circuitProblems } from "../services/circuits";
+import { circuitProblems, isStopped } from "../services/circuits";
 import {
+  createLimiter,
   deleteDeck,
   findCircuits,
   getDeck,
@@ -58,6 +59,15 @@ export default function LectureDeckPage() {
   const [error, setError] = useState("");
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
+  // Leaving the page stops finding and reading: no new jobs start, and waiting for running ones
+  // stops (each box's read is limited, so none is spent for a page nobody is looking at).
+  const leftRef = useRef<AbortController>(new AbortController());
+  useEffect(() => {
+    const left = new AbortController();
+    leftRef.current = left;
+    return () => left.abort();
+  }, []);
+
   const reload = useCallback(async () => {
     const d = await getDeck(deckId);
     setDeck(d);
@@ -78,7 +88,9 @@ export default function LectureDeckPage() {
     };
   }, [deckId]);
 
-  const goTo = (next: DeckStage) => {
+  const goTo = async (next: DeckStage) => {
+    // Unsaved boxes are saved before leaving step 2, as switching slides does; if that fails, stay.
+    if (stage === "boxes" && next !== "boxes" && boxesDirtyRef.current && !(await storeBoxes(false))) return;
     setStage(next);
     setStatus("");
     setError("");
@@ -95,12 +107,13 @@ export default function LectureDeckPage() {
     let found = 0;
     const failed: number[] = [];
     setStatus(`Looking for circuits on ${pages.length} ${pages.length === 1 ? "slide" : "slides"}…`);
+    const signal = leftRef.current.signal;
     await runLimited(pages, AT_ONCE, async (page) => {
       try {
-        const r = await findCircuits(deckId, page);
+        const r = await findCircuits(deckId, page, { signal });
         found += r.found;
-      } catch {
-        failed.push(page);
+      } catch (e) {
+        if (!isStopped(e)) failed.push(page);
       } finally {
         done += 1;
         setFinding((s) => {
@@ -110,7 +123,8 @@ export default function LectureDeckPage() {
         });
         setStatus(`Looked at ${done} of ${pages.length} slides.`);
       }
-    });
+    }, signal);
+    if (signal.aborted) return;
     await reload().catch(() => undefined);
     setStatus(
       `Done. Found ${found} ${found === 1 ? "circuit" : "circuits"}.` +
@@ -121,15 +135,39 @@ export default function LectureDeckPage() {
   // --- step 2: boxes -----------------------------------------------------------------------------
   const [page, setPage] = useState(1);
   const [boxes, setBoxes] = useState<EditBox[]>([]);
-  const [boxesDirty, setBoxesDirty] = useState(false);
+  const [boxesDirty, setBoxesDirtyState] = useState(false);
+  const boxesDirtyRef = useRef(false);
+  const setBoxesDirty = (dirty: boolean) => {
+    boxesDirtyRef.current = dirty;
+    setBoxesDirtyState(dirty);
+  };
   const [slideUrl, setSlideUrl] = useState<string | null>(null);
   const [savingBoxes, setSavingBoxes] = useState(false);
+  // The slide whose boxes are being edited, and the saved boxes it started from.
+  const seededRef = useRef<{ page: number; ids: Set<string> } | null>(null);
 
   useEffect(() => {
-    if (!deck || stage !== "boxes") return;
-    setBoxes(toEditBoxes(deck.diagrams, page));
+    if (!deck || stage !== "boxes") {
+      seededRef.current = null;
+      return;
+    }
+    const saved = toEditBoxes(deck.diagrams, page);
+    const seeded = seededRef.current;
+    if (seeded?.page === page && boxesDirtyRef.current) {
+      // The deck was reloaded (finding circuits finished, a read came back) while the TA has
+      // unsaved boxes on this slide: keep theirs, and add only boxes that are new since.
+      const added = saved.filter((b) => b.diagram_id && !seeded.ids.has(b.diagram_id));
+      if (added.length) {
+        setBoxes((mine) => [...mine, ...added]);
+        setStatus(`${added.length} new ${added.length === 1 ? "box was" : "boxes were"} found on this slide and added to yours.`);
+      }
+      seeded.ids = new Set([...seeded.ids, ...added.map((b) => b.diagram_id!)]);
+      return;
+    }
+    // A new slide, or a reload with nothing unsaved: start from what is saved.
+    seededRef.current = { page, ids: new Set(saved.map((b) => b.diagram_id!).filter(Boolean)) };
+    setBoxes(saved);
     setBoxesDirty(false);
-    // When the slide changes or the deck is reloaded (after a save), start from what is saved.
   }, [deck, page, stage]);
 
   useEffect(() => {
@@ -176,37 +214,51 @@ export default function LectureDeckPage() {
   };
 
   // --- step 3: review ----------------------------------------------------------------------------
+  // "Read all" and each card's Read button share one queue: at most AT_ONCE reads at a time, and
+  // a box that is waiting or being read is never read again (each box has only two reads).
   const [reading, setReading] = useState<Set<string>>(new Set());
+  const readQueue = useRef(createLimiter(AT_ONCE));
+  const readsInFlight = useRef(new Map<string, Promise<void>>());
   const readOne = useCallback(
-    async (d: DeckDiagram) => {
+    (d: DeckDiagram): Promise<void> => {
+      const already = readsInFlight.current.get(d.diagram_id);
+      if (already) return already;
+      const signal = leftRef.current.signal;
       setReading((s) => new Set(s).add(d.diagram_id));
-      try {
-        await readBox(deckId, d.diagram_id);
-      } finally {
+      const run = readQueue.current(async () => {
+        if (signal.aborted) return;
+        await readBox(deckId, d.diagram_id, { signal });
+      }).finally(async () => {
+        readsInFlight.current.delete(d.diagram_id);
         setReading((s) => {
           const next = new Set(s);
           next.delete(d.diagram_id);
           return next;
         });
-        await reload().catch(() => undefined);
-      }
+        if (!signal.aborted) await reload().catch(() => undefined);
+      });
+      readsInFlight.current.set(d.diagram_id, run);
+      return run;
     },
     [deckId, reload]
   );
 
   const readAll = async () => {
     if (!deck) return;
-    const todo = deck.diagrams.filter((d) => d.status === "draft" && d.attempts_left > 0);
+    const todo = deck.diagrams.filter(
+      (d) => d.status === "draft" && d.attempts_left > 0 && !readsInFlight.current.has(d.diagram_id)
+    );
     setError("");
     setStatus(`Reading ${todo.length} ${todo.length === 1 ? "box" : "boxes"}, ${AT_ONCE} at a time…`);
     let failed = 0;
-    await runLimited(todo, AT_ONCE, async (d) => {
-      try {
-        await readOne(d);
-      } catch {
-        failed += 1;
-      }
-    });
+    await Promise.all(
+      todo.map((d) =>
+        readOne(d).catch((e) => {
+          if (!isStopped(e)) failed += 1;
+        })
+      )
+    );
+    if (leftRef.current.signal.aborted) return;
     setStatus(`Done reading.${failed ? ` ${failed} ${failed === 1 ? "box" : "boxes"} couldn't be read; see below.` : ""}`);
   };
 
@@ -304,7 +356,7 @@ export default function LectureDeckPage() {
                 type="button"
                 className={stage === s.stage ? "btn" : "btn btn--outline"}
                 aria-current={stage === s.stage ? "step" : undefined}
-                onClick={() => goTo(s.stage)}
+                onClick={() => void goTo(s.stage)}
               >
                 {s.label}
               </button>
@@ -340,7 +392,7 @@ export default function LectureDeckPage() {
             >
               Find circuits on the slides not looked at yet
             </button>
-            <button type="button" className="btn btn--outline" onClick={() => goTo("boxes")}>
+            <button type="button" className="btn btn--outline" onClick={() => void goTo("boxes")}>
               Skip: I&apos;ll draw the boxes
             </button>
           </div>
@@ -381,7 +433,7 @@ export default function LectureDeckPage() {
             </tbody>
           </table>
           <div>
-            <button type="button" className="btn" onClick={() => goTo("boxes")}>
+            <button type="button" className="btn" onClick={() => void goTo("boxes")}>
               Next: check the boxes
             </button>
           </div>
@@ -449,10 +501,7 @@ export default function LectureDeckPage() {
             <button
               type="button"
               className="btn"
-              onClick={async () => {
-                if (boxesDirty && !(await storeBoxes(false))) return;
-                goTo("review");
-              }}
+              onClick={() => void goTo("review")}
             >
               Next: review and confirm
             </button>
@@ -490,7 +539,7 @@ export default function LectureDeckPage() {
               </div>
             ))}
           <div>
-            <button type="button" className="btn" onClick={() => goTo("overview")}>
+            <button type="button" className="btn" onClick={() => void goTo("overview")}>
               Next: share
             </button>
           </div>

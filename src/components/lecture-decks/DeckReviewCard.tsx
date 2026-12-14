@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { circuitOf, descriptionMarkdown } from "../../lib/circuitData";
 import { circuitProblems } from "../../services/circuits";
@@ -56,7 +56,17 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
   const [shortAlt, setShortAlt] = useState("");
   const [summary, setSummary] = useState("");
   const [netlistText, setNetlistText] = useState("");
-  const [edited, setEdited] = useState(false);
+  // Unsaved corrections to the text and to the netlist. Refs too, so a reading that comes back
+  // while the TA is typing doesn't overwrite what they typed.
+  const [edited, setEditedState] = useState(false);
+  const editedRef = useRef(false);
+  const setEdited = (v: boolean) => {
+    editedRef.current = v;
+    setEditedState(v);
+  };
+  const netlistEditedRef = useRef(false);
+  // After a hand edit of the netlist, the alt text and description still describe the old circuit.
+  const [descriptionStale, setDescriptionStale] = useState(false);
   const [working, setWorking] = useState("");
   const [status, setStatus] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
@@ -66,20 +76,27 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
   const circuit = circuitOf(detail?.result?.json_data);
   const reading = busy || d.status === "processing" || working === "read";
 
-  // Load the full result whenever what was read changes.
-  const version = `${diagram.status}|${diagram.attempts}|${diagram.has_result}|${diagram.reviewed}`;
+  // Load the full result whenever what was read changes. Ticking "I checked this circuit" is not
+  // a change to what was read, so it is not part of this: it used to reload the card and drop
+  // unsaved corrections.
+  const version = `${diagram.status}|${diagram.attempts}|${diagram.has_result}`;
   useEffect(() => {
     let cancelled = false;
     getDiagram(deckId, diagram.diagram_id)
       .then((full) => {
         if (cancelled) return;
         setDetail(full);
-        setTitle(full.result?.title ?? "");
-        setShortAlt(full.result?.short_alt ?? "");
-        setSummary(full.result?.summary ?? "");
-        const c = circuitOf(full.result?.json_data);
-        setNetlistText(c ? JSON.stringify(c.netlist, null, 2) : "");
-        setEdited(false);
+        if (editedRef.current) {
+          setStatus("A new reading came back. Your unsaved corrections were kept: save them to keep them.");
+        } else {
+          setTitle(full.result?.title ?? "");
+          setShortAlt(full.result?.short_alt ?? "");
+          setSummary(full.result?.summary ?? "");
+        }
+        if (!netlistEditedRef.current) {
+          const c = circuitOf(full.result?.json_data);
+          setNetlistText(c ? JSON.stringify(c.netlist, null, 2) : "");
+        }
       })
       .catch(() => !cancelled && setDetail(null));
     if (diagram.has_crop) {
@@ -120,6 +137,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
       setDetail(full);
       const c = circuitOf(full.result?.json_data);
       if (c) setNetlistText(JSON.stringify(c.netlist, null, 2));
+      netlistEditedRef.current = false;
       setEdited(false);
       setStatus("Saved your corrections.");
       onChanged(full);
@@ -140,7 +158,10 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
       setProblems([`The netlist isn't valid JSON: ${e instanceof Error ? e.message : String(e)}`]);
       return;
     }
-    await saveText({ json_data: { circuit: { netlist, ...(circuit ? { description: circuit.description } : {}) } } });
+    const saved = await saveText({
+      json_data: { circuit: { netlist, ...(circuit ? { description: circuit.description } : {}) } },
+    });
+    if (saved) setDescriptionStale(true);
   };
 
   const setReviewed = async (reviewed: boolean) => {
@@ -225,6 +246,12 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
 
           {(detail?.result || d.status === "error") && (
             <>
+              {descriptionStale && (
+                <p className="deck-warning" role="note">
+                  You changed the netlist, so the alt text and long description may still describe the old
+                  circuit. Check them before you confirm.
+                </p>
+              )}
               <label className="deck-field">
                 <span>Title</span>
                 <input
@@ -243,6 +270,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
                   onChange={(e) => {
                     setShortAlt(e.target.value);
                     setEdited(true);
+                    setDescriptionStale(false);
                   }}
                 />
               </label>
@@ -254,6 +282,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
                   onChange={(e) => {
                     setSummary(e.target.value);
                     setEdited(true);
+                    setDescriptionStale(false);
                   }}
                 />
               </label>
@@ -278,7 +307,10 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
                   <button
                     type="button"
                     className="btn btn--outline"
-                    onClick={() => setNetlistText(JSON.stringify(EMPTY_NETLIST, null, 2))}
+                    onClick={() => {
+                      netlistEditedRef.current = true;
+                      setNetlistText(JSON.stringify(EMPTY_NETLIST, null, 2));
+                    }}
                   >
                     Start from an example
                   </button>
@@ -290,7 +322,10 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
                     spellCheck={false}
                     className="deck-code"
                     value={netlistText}
-                    onChange={(e) => setNetlistText(e.target.value)}
+                    onChange={(e) => {
+                      netlistEditedRef.current = true;
+                      setNetlistText(e.target.value);
+                    }}
                   />
                 </label>
                 <button type="button" className="btn btn--outline" onClick={saveNetlist} disabled={!netlistText.trim() || !!working}>
