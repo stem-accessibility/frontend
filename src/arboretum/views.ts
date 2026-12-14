@@ -1,7 +1,17 @@
 import type { DiagramType } from "./diagramTypes";
 import { isDataStructure } from "./diagramTypes";
 
-export type ViewId = "summary" | "alt" | "table" | "navigable" | "tactile" | "braille";
+export type ViewId =
+  | "summary"
+  | "alt"
+  | "table"
+  | "navigable"
+  | "tactile"
+  | "braille"
+  // Logic circuits only.
+  | "connections"
+  | "timing"
+  | "latex";
 
 export type ViewOption = { value: ViewId; label: string };
 
@@ -12,6 +22,7 @@ const NAV_LABEL: Record<DiagramType, string> = {
   ll: "Navigable Linked List",
   arr: "Navigable Array",
   "2arr": "Navigable Grid",
+  circuit: "Explore the circuit",
 };
 
 /**
@@ -28,7 +39,18 @@ const NAV_LABEL: Record<DiagramType, string> = {
  * Data structures lead with the navigable view because the structure itself is the content;
  * flowcharts lead with the written summary because the long description carries the logic.
  */
-export function viewsForType(type: DiagramType, brailleLabels: boolean): ViewOption[] {
+export type CircuitViewOptions = {
+  /** The circuit has a clock or stored state, so its table is a state table. */
+  sequential?: boolean;
+  /** A cycle-by-cycle timing run exists. */
+  timing?: boolean;
+};
+
+export function viewsForType(
+  type: DiagramType,
+  brailleLabels: boolean,
+  circuit: CircuitViewOptions = {}
+): ViewOption[] {
   const tactile: ViewOption = {
     value: "tactile",
     label: isDataStructure(type) && brailleLabels ? "Tactile (braille labels)" : "Tactile",
@@ -38,6 +60,22 @@ export function viewsForType(type: DiagramType, brailleLabels: boolean): ViewOpt
   const summary: ViewOption = { value: "summary", label: "Summary" };
   const alt: ViewOption = { value: "alt", label: "Alt text" };
   const braille: ViewOption = { value: "braille", label: "Braille (.brf)" };
+
+  // Circuits lead with the written summary like flowcharts, then the ways to walk the wiring,
+  // the logic, and the outputs to print or reuse (tactile, LaTeX, braille).
+  if (type === "circuit") {
+    return [
+      summary,
+      alt,
+      navigable,
+      { value: "connections", label: "Connections" },
+      { value: "table", label: circuit.sequential ? "State table" : "Truth table" },
+      ...(circuit.timing ? [{ value: "timing", label: "Timing diagram" } as ViewOption] : []),
+      tactile,
+      { value: "latex", label: "LaTeX (CircuiTikZ)" },
+      braille,
+    ];
+  }
 
   return isDataStructure(type)
     ? [navigable, table, tactile, summary, alt, braille]

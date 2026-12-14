@@ -419,7 +419,9 @@ function describeArray(type: DiagramType, data: FlowchartData, title: string): A
  * use Arboretum's descriptions and add depth, traversal orders and per-node detail.
  */
 export function autoDescribe(type: DiagramType, data: FlowchartData, title = ""): AutoDescription {
-  if (type === "flowchart") return describeFlowchart(data, title);
+  // A circuit's description comes from the circuit pipeline; its nodes and arrows (the projection
+  // saved beside the netlist) are described like a flowchart only as a fallback.
+  if (type === "flowchart" || type === "circuit") return describeFlowchart(data, title);
   if (isTreeType(type)) return describeTree(type, data, title);
   if (type === "ll") return describeLinkedList(data, title);
   return describeArray(type, data, title);
@@ -429,7 +431,7 @@ export function autoDescribe(type: DiagramType, data: FlowchartData, title = "")
 
 /** Plain-language problems between the diagram's shape and the type the author picked. */
 export function checkDiagramType(type: DiagramType, data: FlowchartData): string[] {
-  if (type === "flowchart" || !data.nodes.length) return [];
+  if (type === "flowchart" || type === "circuit" || !data.nodes.length) return [];
   const g = buildGraph(data);
   const problems: string[] = [];
   const roots = g.ids.filter((id) => g.incoming.get(id)!.length === 0);
