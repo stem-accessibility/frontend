@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { safeMarkdownComponents } from '../../lib/safeMarkdown';
 import rehypeMath from '../../math/rehypeMath';
 import { maskMath } from '../../math/segments';
 import MathFormula from './MathFormula';
@@ -59,6 +60,7 @@ const AccessibleMarkdown: React.FC<Props> = ({
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeMath, { math: masked.math }]]}
         components={{
+          ...safeMarkdownComponents,
           // Math ($…$, $$…$$) marked by rehypeMath, drawn by MathJax.
           span: ({ node, ...props }) =>
             node?.properties?.dataTex !== undefined ? (

@@ -85,6 +85,14 @@ API contract name the matching backend release.
 - Column auto-mapping: the line preset no longer takes the time column as the value (which also drove the
   sonification's pitch), category presets no longer keep a stale time column, and columns chosen for an
   earlier file or preset are cleared. Sonification with no time column now uses row order.
+- Page not found: the Home link is underlined, so it is not told apart from the sentence by color alone
+  (WCAG 1.4.1, axe `link-in-text-block`), and it goes home without reloading the app.
+- Home page: the three example links ("See what you get", "One STEM image. Multiple accessible
+  representations" and "View example representations") opened the old AccessFlow permalink, which only shows
+  "Error: Failed to fetch" since the AccessFlow backend was suspended. They now open the STEM image named by
+  `VITE_EXAMPLE_SLUG` (stem-access.org: `25db9b236623`), or Browse when it is not set, so local and campus
+  copies never link to an image their database lacks. They open in the same tab, like other links to
+  pages on this site.
 
 ## [0.3.0] — 2026-10-11
 

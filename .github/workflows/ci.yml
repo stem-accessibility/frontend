@@ -21,6 +21,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The lockfile is written with npm 11. Node 22 bundles npm 10, which wants a different set of
+      # optional peer packages (proxy-agent, from @axe-core/puppeteer -> puppeteer) and rejects the
+      # lockfile in `npm ci`. Use the same npm major as the people who update the lockfile.
+      - name: Use npm 11
+        run: npm install -g npm@11
       # liblouis lets the braille tests compare against the reference translator live,
       # not only against the stored fixtures.
       - name: Install liblouis
