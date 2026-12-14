@@ -42,8 +42,10 @@ API contract name the matching backend release.
   is nothing to play it says why. The player's messages were never shown: "Playing…" is now a status that
   lasts until the sound ends, and problems are alerts. The button keeps its label and keyboard focus while
   playing. The player no longer logs on every render.
-- Sonification: a visible **Stop** button. Before, pressing X was the only way to stop the sound, which
-  left touch, switch and voice-control users without one.
+- Sonification: a visible **Stop sonification** button (named to match "Play sonification"). Before,
+  pressing X was the only way to stop the sound, which left touch, switch and voice-control users
+  without one. Stopping while the sonification is still being prepared keeps it from starting. Errors
+  start with "Error:" in the text itself, so screen readers say it too.
 
 ### Changed
 - Tactile (flowcharts): the graphic is drawn at true letter-page size (portrait or landscape, whichever
