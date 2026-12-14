@@ -70,16 +70,21 @@ export const CircuitTruthTable: React.FC<{ logic: LogicAnalysis }> = ({ logic })
                   ? `State table: ${plural(t.input_count, "input and present-state column", "input and present-state columns")}, ${plural(outCount, "next-state and output column", "next-state and output columns")}, ${t.rows.length} rows.`
                   : `Truth table: ${plural(t.input_count, "input", "inputs")}, ${plural(outCount, "output", "outputs")}, ${t.rows.length} rows.`}
               </caption>
-              <colgroup span={t.input_count} />
-              <colgroup span={outCount} className="circuit-first-output" />
+              {/* A group with no columns gets no colgroup and no header: span 0 is not valid. */}
+              {t.input_count > 0 && <colgroup span={t.input_count} />}
+              {outCount > 0 && <colgroup span={outCount} className="circuit-first-output" />}
               <thead>
                 <tr>
-                  <th scope="colgroup" colSpan={t.input_count}>
-                    {seq ? "Inputs and present state" : "Inputs"}
-                  </th>
-                  <th scope="colgroup" colSpan={outCount} className="circuit-first-output">
-                    {seq ? "Next state and outputs" : "Outputs"}
-                  </th>
+                  {t.input_count > 0 && (
+                    <th scope="colgroup" colSpan={t.input_count}>
+                      {seq ? "Inputs and present state" : "Inputs"}
+                    </th>
+                  )}
+                  {outCount > 0 && (
+                    <th scope="colgroup" colSpan={outCount} className="circuit-first-output">
+                      {seq ? "Next state and outputs" : "Outputs"}
+                    </th>
+                  )}
                 </tr>
                 <tr>
                   {t.columns.map((c, i) => (
@@ -172,6 +177,10 @@ export const CircuitTiming: React.FC<{ logic: LogicAnalysis }> = ({ logic }) => 
           <caption id={`${id}-cap`}>
             Timing diagram: {plural(tm.rows.length, "clock cycle", "clock cycles")}, one row each.
           </caption>
+          {/* One colgroup per run of columns, so each scope="colgroup" header has a group to name. */}
+          {groupRuns(tm.groups).map((run) => (
+            <colgroup key={run.start} span={run.span} />
+          ))}
           <thead>
             <tr>
               {groupRuns(tm.groups).map((run) =>
