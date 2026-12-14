@@ -1,0 +1,393 @@
+// @vitest-environment jsdom
+// Lecture decks: adding slides, finding circuits a few slides at a time, a refused confirm that
+// says what is missing, and the student page.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
+import halfAdder from "../components/access-reps/circuit/fixtures/half-adder.json";
+
+vi.mock("../lib/supabaseClient", () => ({ supabase: {}, DEV_AUTH: true }));
+vi.mock("../lib/logResearchEvent", () => ({ logResearchEvent: vi.fn() }));
+vi.mock("../lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/api")>()),
+  apiFetch: vi.fn(),
+  apiUpload: vi.fn(),
+  publicFetch: vi.fn(),
+}));
+vi.mock("../services/circuits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/circuits")>()),
+  getCircuitOptions: vi.fn(),
+}));
+vi.mock("../services/lectureDecks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/lectureDecks")>()),
+  listDecks: vi.fn(),
+  createDeckFromLink: vi.fn(),
+  deleteDeck: vi.fn(),
+  getDeck: vi.fn(),
+  updateDeck: vi.fn(),
+  findCircuits: vi.fn(),
+  saveBoxes: vi.fn(),
+  slideImage: vi.fn(),
+  readBox: vi.fn(),
+  updateDiagram: vi.fn(),
+  getDiagram: vi.fn(),
+  diagramImage: vi.fn(),
+  confirmDiagram: vi.fn(),
+  getPublicDeck: vi.fn(),
+}));
+
+import { ApiError } from "../lib/api";
+import { getCircuitOptions } from "../services/circuits";
+import {
+  confirmDiagram,
+  createDeckFromLink,
+  deleteDeck,
+  findCircuits,
+  getDeck,
+  getDiagram,
+  getPublicDeck,
+  listDecks,
+  readBox,
+  saveBoxes,
+  slideImage,
+  updateDeck,
+  updateDiagram,
+  type DeckDiagram,
+  type LectureDeckDetail,
+} from "../services/lectureDecks";
+import LectureDecksPage from "./LectureDecksPage";
+import LectureDeckPage from "./LectureDeckPage";
+import PublicDeckPage from "./PublicDeckPage";
+
+function Probe() {
+  const { deckId } = useParams();
+  return <p>workspace {deckId}</p>;
+}
+
+function at(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/lecture-decks" element={<LectureDecksPage />} />
+        <Route path="/lecture-decks/:deckId" element={<LectureDeckPage />} />
+        <Route path="/probe/:deckId" element={<Probe />} />
+        <Route path="/d/:slug" element={<PublicDeckPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+const diagram = (over: Partial<DeckDiagram> = {}): DeckDiagram => ({
+  diagram_id: "g1",
+  page: 1,
+  kind: "circuit",
+  box: [100, 100, 500, 500],
+  origin: "found",
+  status: "done",
+  reviewed: false,
+  attempts: 1,
+  attempts_left: 1,
+  error: null,
+  flowchart_id: null,
+  has_crop: false,
+  stale: false,
+  title: "Half adder",
+  short_alt: "",
+  has_result: true,
+  ...over,
+});
+
+const deck = (over: Partial<LectureDeckDetail> = {}): LectureDeckDetail => ({
+  deck_id: "d1",
+  title: "Week 3",
+  source_kind: "upload",
+  source_url: null,
+  source_name: "week3.pdf",
+  stage: "finding",
+  error: null,
+  sharing: "private",
+  public_slug: null,
+  image_public: false,
+  has_pending_resync: false,
+  created_at: null,
+  updated_at: null,
+  counts: { slides: 5, diagrams: 0, read: 0, confirmed: 0 },
+  slides: [1, 2, 3, 4, 5].map((page) => ({
+    page,
+    width: 1600,
+    height: 900,
+    status: "new" as const,
+    detect_error: null,
+    regions: null,
+    image_endpoint: "",
+  })),
+  diagrams: [],
+  ...over,
+});
+
+beforeEach(() => {
+  vi.mocked(getCircuitOptions).mockResolvedValue({
+    available: true,
+    model: "anthropic/claude-haiku-5.5",
+    render: false,
+    types: [],
+    max_image_bytes: 1,
+  });
+  vi.mocked(listDecks).mockResolvedValue([]);
+  vi.mocked(updateDeck).mockResolvedValue(deck());
+  vi.mocked(slideImage).mockResolvedValue("data:image/png;base64,AA==");
+});
+
+/** A promise and the function that settles it, for work that should still be running. */
+function later<T>() {
+  let settle: (v: T) => void = () => undefined;
+  const promise = new Promise<T>((resolve) => (settle = resolve));
+  return { promise, settle };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("/lecture-decks", () => {
+  it("adds a deck from a link and opens it", async () => {
+    vi.mocked(createDeckFromLink).mockResolvedValue(deck({ deck_id: "d9" }));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/lecture-decks"]}>
+        <Routes>
+          <Route path="/lecture-decks" element={<LectureDecksPage />} />
+          <Route path="/lecture-decks/:deckId" element={<Probe />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("No lecture decks yet.")).toBeTruthy();
+    expect(screen.getByText(/Anthropic’s Claude Haiku 5\.5, through OpenRouter/)).toBeTruthy();
+    await user.click(screen.getByLabelText(/A link/));
+    await user.type(screen.getByLabelText("Link to the slides"), "docs.google.com/x");
+    await user.click(screen.getByRole("button", { name: "Add the slides" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/full link/);
+    expect(createDeckFromLink).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText("Link to the slides"));
+    await user.type(screen.getByLabelText("Link to the slides"), "https://docs.google.com/presentation/d/x/edit");
+    await user.click(screen.getByRole("button", { name: "Add the slides" }));
+    expect(await screen.findByText("workspace d9")).toBeTruthy();
+    expect(createDeckFromLink).toHaveBeenCalledWith("https://docs.google.com/presentation/d/x/edit", "");
+  });
+});
+
+describe("/lecture-decks/:id", () => {
+  it("looks for circuits three slides at a time and reports what it found", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck());
+    let running = 0;
+    let most = 0;
+    vi.mocked(findCircuits).mockImplementation(async (_d, page) => {
+      running += 1;
+      most = Math.max(most, running);
+      await new Promise((r) => setTimeout(r, 5));
+      running -= 1;
+      if (page === 4) throw new Error("model failed");
+      return { page, found: 1, regions: [] };
+    });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Find circuits on the slides not looked at yet" }));
+    await waitFor(() => expect(screen.getByText(/^Done\. Found 4 circuits\./)).toBeTruthy());
+    expect(findCircuits).toHaveBeenCalledTimes(5);
+    expect(most).toBe(3);
+    expect(screen.getByText(/Couldn't look at slide 4; draw those boxes by hand/)).toBeTruthy();
+  });
+
+  it("keeps unsaved boxes when finding circuits finishes during step 2, adding the new ones", async () => {
+    const found = diagram({ diagram_id: "found-1", status: "draft", has_result: false, box: [600, 100, 900, 400] });
+    vi.mocked(getDeck)
+      .mockResolvedValueOnce(deck({ slides: deck().slides.slice(0, 1) }))
+      .mockResolvedValue(deck({ slides: deck().slides.slice(0, 1), diagrams: [found] }));
+    const finding = later<{ page: number; found: number; regions: [] }>();
+    vi.mocked(findCircuits).mockReturnValue(finding.promise);
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Find circuits on the slides not looked at yet" }));
+    await user.click(screen.getByRole("button", { name: "2. Check the boxes" }));
+    await user.click(await screen.findByRole("button", { name: "Add a box" }));
+    expect(screen.getByText("Unsaved boxes")).toBeTruthy();
+
+    finding.settle({ page: 1, found: 1, regions: [] });
+    expect(await screen.findByText(/1 new box was found on this slide and added to yours/)).toBeTruthy();
+    expect(screen.getByText("Unsaved boxes")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Remove box \d/ }).length).toBe(2);
+  });
+
+  it("saves unsaved boxes before moving to another step", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "boxes", slides: deck().slides.slice(0, 1) }));
+    vi.mocked(saveBoxes).mockResolvedValue({ page: 1, status: "found", diagrams: [diagram({ status: "draft" })] });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Add a box" }));
+    await user.click(screen.getByRole("button", { name: "3. Review and confirm" }));
+    await waitFor(() => expect(saveBoxes).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(saveBoxes).mock.calls[0][2]).toHaveLength(1);
+    expect(await screen.findByRole("heading", { level: 2, name: "Review and confirm" })).toBeTruthy();
+  });
+
+  it("reads each box once, three at a time, whether started from Read all or a card", async () => {
+    const drafts = [1, 2, 3, 4].map((n) =>
+      diagram({ diagram_id: `g${n}`, status: "draft", has_result: false, attempts: 0, attempts_left: 2 })
+    );
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: drafts }));
+    vi.mocked(getDiagram).mockImplementation(async (_d, id) => ({ ...drafts.find((d) => d.diagram_id === id)!, result: null }));
+    const reads = new Map<string, () => void>();
+    vi.mocked(readBox).mockImplementation(
+      (_d, id) => new Promise((resolve) => reads.set(id, () => resolve({ diagram_id: id })))
+    );
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Read the 4 boxes not read yet" }));
+    await waitFor(() => expect(readBox).toHaveBeenCalledTimes(3));
+
+    // The fourth box is waiting its turn: its own Read button can't start a second read.
+    const fourth = screen.getAllByRole("article")[3];
+    await user.click(within(fourth).getByRole("button", { name: "Read this box" }));
+    expect(readBox).toHaveBeenCalledTimes(3);
+
+    reads.get("g1")!();
+    await waitFor(() => expect(readBox).toHaveBeenCalledTimes(4));
+    for (const id of ["g2", "g3", "g4"]) reads.get(id)!();
+    await waitFor(() => expect(screen.getByText(/^Done reading\./)).toBeTruthy());
+    expect(vi.mocked(readBox).mock.calls.map((c) => c[1]).sort()).toEqual(["g1", "g2", "g3", "g4"]);
+  });
+
+  it("keeps unsaved corrections when the box is ticked as checked", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram()] }));
+    const full = {
+      ...diagram(),
+      result: { json_data: halfAdder as never, title: "Half adder", short_alt: "Read alt.", summary: "## Purpose\nAdds." },
+    };
+    vi.mocked(getDiagram).mockResolvedValue(full);
+    vi.mocked(updateDiagram).mockResolvedValue({ ...full, reviewed: true });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const card = await screen.findByRole("article", { name: /Slide 1, box 1/ });
+    const alt = (await within(card).findByLabelText("Alt text")) as HTMLTextAreaElement;
+    await user.clear(alt);
+    await user.type(alt, "My better alt text.");
+    await user.click(within(card).getByLabelText("I checked this circuit against the slide"));
+    await waitFor(() => expect(updateDiagram).toHaveBeenCalled());
+    expect(getDiagram).toHaveBeenCalledTimes(1);
+    expect(alt.value).toBe("My better alt text.");
+  });
+
+  it("says the description may be out of date after the netlist is corrected by hand", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram()] }));
+    const full = {
+      ...diagram(),
+      result: { json_data: halfAdder as never, title: "Half adder", short_alt: "Read alt.", summary: "## Purpose\nAdds." },
+    };
+    vi.mocked(getDiagram).mockResolvedValue(full);
+    vi.mocked(updateDiagram).mockResolvedValue(full);
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const card = await screen.findByRole("article", { name: /Slide 1, box 1/ });
+    await user.click(await within(card).findByText("Correct the circuit (netlist)"));
+    await user.type(within(card).getByLabelText("Netlist"), " ");
+    await user.click(within(card).getByRole("button", { name: "Save the circuit" }));
+    expect(await within(card).findByText(/may still describe the old\s+circuit/)).toBeTruthy();
+  });
+
+  it("stops finding circuits when the page is left", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck());
+    vi.mocked(findCircuits).mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    const { unmount } = at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Find circuits on the slides not looked at yet" }));
+    await waitFor(() => expect(findCircuits).toHaveBeenCalledTimes(3));
+    const signals = vi.mocked(findCircuits).mock.calls.map((c) => (c[2] as { signal: AbortSignal }).signal);
+    unmount();
+    expect(signals.every((sig) => sig.aborted)).toBe(true);
+    expect(findCircuits).toHaveBeenCalledTimes(3); // the other two slides never start
+  });
+
+  it("keeps focus on the delete controls, then on the message after the deck is deleted", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "overview" }));
+    vi.mocked(deleteDeck).mockResolvedValue({ diagrams_kept_private: 2 } as never);
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await user.click(await screen.findByRole("button", { name: "Delete this deck…" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep it" }));
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete this deck…" }));
+
+    await user.click(screen.getByRole("button", { name: "Delete this deck…" }));
+    await user.click(screen.getByRole("button", { name: "Delete the deck" }));
+    const message = await screen.findByText(/^Deleted\. 2 confirmed circuits stay/);
+    expect(document.activeElement).toBe(message);
+  });
+
+  it("says what is missing when a circuit can't be confirmed yet", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram()] }));
+    vi.mocked(getDiagram).mockResolvedValue({
+      ...diagram(),
+      result: { json_data: halfAdder as never, title: "Half adder", short_alt: "", summary: "## Purpose\nAdds." },
+    });
+    vi.mocked(confirmDiagram).mockRejectedValue(
+      new ApiError(409, "409 Conflict", { error: "Missing", missing: ["short_alt"] })
+    );
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const card = await screen.findByRole("article", { name: /Slide 1, box 1: Half adder/ });
+    await waitFor(() => expect(within(card).getByLabelText("Alt text")).toBeTruthy());
+    await user.click(within(card).getByRole("button", { name: "Confirm" }));
+    expect((await within(card).findByRole("alert")).textContent).toMatch(/Missing the alt text/);
+
+    // The circuit's own description can fill in the empty alt text.
+    await user.click(within(card).getByRole("button", { name: "Fill in the empty text from the circuit" }));
+    expect((within(card).getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe(
+      "Half adder: XOR and AND gates."
+    );
+  });
+});
+
+describe("/d/:slug", () => {
+  it("lists each shared circuit with its alt text and a link to its page", async () => {
+    vi.mocked(getPublicDeck).mockResolvedValue({
+      title: "Week 3",
+      slides: 12,
+      updated_at: null,
+      diagrams: [
+        { diagram_id: "g1", page: 4, kind: "circuit", title: "Half adder", short_alt: "XOR and AND.", public_slug: "abc", image_endpoint: null },
+        { diagram_id: "g2", page: 7, kind: "circuit", title: null, short_alt: null, public_slug: "def", image_endpoint: null },
+      ],
+    });
+    at("/d/xyz");
+    expect(await screen.findByRole("heading", { level: 1, name: "Week 3" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Half adder" }).getAttribute("href")).toBe("/p/abc");
+    expect(screen.getByRole("link", { name: "Circuit on slide 7" }).getAttribute("href")).toBe("/p/def");
+    expect(screen.getByText("XOR and AND.")).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("explains a link that isn't shared, and a server that can't answer differently", async () => {
+    vi.mocked(getPublicDeck).mockRejectedValue(new ApiError(404, "404 Not Found", { error: "Not found" }));
+    at("/d/nope");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/isn't shared/);
+    cleanup();
+
+    vi.mocked(getPublicDeck).mockRejectedValue(new ApiError(503, "503 Service Unavailable", null));
+    at("/d/nope");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/couldn't be loaded just now/);
+    expect(alert.textContent).not.toMatch(/isn't shared/);
+  });
+
+  it("puts the page title back when the student leaves", async () => {
+    document.title = "StemAccess";
+    vi.mocked(getPublicDeck).mockResolvedValue({ title: "Week 3", slides: 12, updated_at: null, diagrams: [] });
+    const { unmount } = at("/d/week3");
+    await waitFor(() => expect(document.title).toBe("Week 3 – circuits"));
+    unmount();
+    expect(document.title).toBe("StemAccess");
+  });
+});

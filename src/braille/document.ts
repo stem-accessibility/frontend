@@ -1,5 +1,5 @@
 // A STEM image as a braille document: title, transcriber's note, alt text, long description
-// and (for flowcharts) the tactile graphic's key, laid out on braille pages.
+// and (for flowcharts and circuits) the tactile graphic's key, laid out on braille pages.
 //
 // Layout follows the basic BANA Braille Formats conventions: centered title, cell-5 and
 // cell-7 headings, paragraphs starting in cell 3 with runovers in cell 1, list items in
@@ -20,6 +20,13 @@ export type BrailleDocumentInput = {
   longDescription?: string | null;
   /** Key of the tactile graphic, when there is one. */
   key?: KeyEntry[];
+  /**
+   * A key written as print lines instead, for a tactile graphic drawn elsewhere (a circuit's,
+   * drawn by the backend). Used when `key` is empty.
+   */
+  keyLines?: string[];
+  /** The paragraph before `keyLines`. */
+  keyIntro?: string;
   /** Where the original lives, e.g. the shared page address. */
   source?: string | null;
 };
@@ -131,6 +138,12 @@ export function buildBrailleDocument(
     );
     for (const e of input.key) {
       blocks.push({ kind: "indented", text: `${e.braille} ${t(e.label)}`, first: 0, runover: 2 });
+    }
+  } else if (input.keyLines?.length) {
+    heading("Tactile graphic key");
+    paragraph(input.keyIntro?.trim() || "Each line below is one entry of the key page that comes with the tactile graphic.");
+    for (const line of input.keyLines) {
+      if (line.trim()) blocks.push({ kind: "indented", text: t(line.trim()), first: 0, runover: 2 });
     }
   }
 
