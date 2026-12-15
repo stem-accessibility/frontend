@@ -1,5 +1,5 @@
 // src/components/charts/SonificationPlayer.tsx
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ParsedDataset, SonificationConfig } from "../../types/types";
 import { estimateSeconds, prepareSonification, stopSonification } from "../../sonification/erieClient";
 import { describeSonification } from "../../sonification/describe";
@@ -47,6 +47,18 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
     stopRef.current?.();
   };
 
+  // Leaving the page while it plays stops the sound and ends the wait, which removes the
+  // player's key and focus listeners.
+  useEffect(
+    () => () => {
+      if (stopRef.current) {
+        stopSonification();
+        stopRef.current();
+      }
+    },
+    []
+  );
+
   const handlePlay = async () => {
     if (playing) return;
     if (!dataset || !config.valueColumn) {
@@ -79,6 +91,22 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
     };
     window.addEventListener("keypress", onKey);
 
+    // Playback also stops when the reader turns to something else: Escape, or focus moving to a
+    // control outside the player (Tab, or a screen reader moving to another link or button).
+    // A page cannot hear a screen reader's own commands, so reading on with the virtual cursor
+    // without moving focus does not stop it. Clicking plain text moves focus to no control, so
+    // a mouse user can keep listening while reading.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") handleStop();
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && !sectionRef.current?.contains(next)) handleStop();
+    };
+    const section = sectionRef.current;
+    window.addEventListener("keydown", onEscape);
+    section?.addEventListener("focusout", onFocusOut);
+
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const prepared = await prepareSonification(dataset, config);
@@ -109,6 +137,8 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
     } finally {
       clearTimeout(timer);
       window.removeEventListener("keypress", onKey);
+      window.removeEventListener("keydown", onEscape);
+      section?.removeEventListener("focusout", onFocusOut);
       stopRef.current = null;
       setPlaying(false);
     }
@@ -140,8 +170,8 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
       </div>
       {/* Read with the Play button (aria-describedby), so Tab users hear how to stop it. */}
       <p className="hint" id={hintId}>
-        Audio is generated in your browser using Erie. To stop it, use the Stop button, or press X
-        while on the Play or Stop button.
+        Audio is generated in your browser using Erie. To stop it, use the Stop button, press
+        Escape, or move to another control.
       </p>
       <div className="hint" role="status">
         {status}
