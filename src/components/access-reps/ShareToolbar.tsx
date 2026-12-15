@@ -5,7 +5,7 @@ import QRCodeGenerator from "./QRCode";
 import type { FlowchartData } from "../../types/types";
 import type { DiagramType } from "../../arboretum/diagramTypes";
 import { tactileViewHasKey } from "./typed/TypedViews";
-import { BRF_MIME, stemImageBraille } from "../../braille/stemImage";
+import { BRF_MIME, stemImageBrailleWithMath } from "../../braille/stemImage";
 import { toUeb } from "../../braille/ueb";
 import { jsonToMermaid } from "../../services/utils";
 import {
@@ -133,15 +133,21 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
       if (format === "braille") {
         // Same key as the Braille view: the numbered tactile graphic has one; data structures
         // with short values print the values themselves and have none.
-        const doc = stemImageBraille({
-          title,
-          shortAlt,
-          summary,
-          data: json,
-          includeKey: tactileViewHasKey(diagramType ?? "flowchart", json),
-          source: publicUrl,
-        });
-        downloadTextFile(`${base}.brf`, doc.brf, BRF_MIME);
+        setBusy(true);
+        try {
+          // Waits for the math engine only when there is math to put in Nemeth.
+          const doc = await stemImageBrailleWithMath({
+            title,
+            shortAlt,
+            summary,
+            data: json,
+            includeKey: tactileViewHasKey(diagramType ?? "flowchart", json),
+            source: publicUrl,
+          });
+          downloadTextFile(`${base}.brf`, doc.brf, BRF_MIME);
+        } finally {
+          setBusy(false);
+        }
       } else if (format === "text") {
         downloadTextFile(`${base}-long-description.txt`, descriptionFor("text"));
       } else if (format === "markdown") {
