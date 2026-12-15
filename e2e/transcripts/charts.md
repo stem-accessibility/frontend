@@ -89,15 +89,16 @@
 82. button, "Create permalink"
 83. content information landmark "Footer"
 84. Questions?
-85. link, "stem-accessibility@uw.edu"
-86. link, "Source code on GitHub (opens in a new tab)"
-87. link, "Submit an issue (opens in a new tab)"
-88. Tree, list, and array STEM images use code and designs from [link "Arboretum (opens in a new tab)"] by Kanchi, Frierson, Potluri, Metoyer, Mankoff, Natsuhara, and Wang ([link "paper (opens in a new tab)"]), used under the MIT license.
-89. Navigable charts use [link "Olli (opens in a new tab)"] from the MIT Visualization Group, used under the BSD 3-Clause license.
-90. Math uses [link "MathJax (opens in a new tab)"] and the [link "Speech Rule Engine (opens in a new tab)"], used under the Apache 2.0 license.
-91. ©
-92. 2026
-93. STEM-Accessibility
+85. link, "Resources"
+86. link, "stem-accessibility@uw.edu"
+87. link, "Source code on GitHub (opens in a new tab)"
+88. link, "Submit an issue (opens in a new tab)"
+89. Tree, list, and array STEM images use code and designs from [link "Arboretum (opens in a new tab)"] by Kanchi, Frierson, Potluri, Metoyer, Mankoff, Natsuhara, and Wang ([link "paper (opens in a new tab)"]), used under the MIT license.
+90. Navigable charts use [link "Olli (opens in a new tab)"] from the MIT Visualization Group, used under the BSD 3-Clause license.
+91. Math uses [link "MathJax (opens in a new tab)"] and the [link "Speech Rule Engine (opens in a new tab)"], used under the Apache 2.0 license.
+92. ©
+93. 2026
+94. STEM-Accessibility
 
 ## Tab order (what each Tab stop announces)
 
@@ -137,14 +138,15 @@
 34. region, "Data from line-example.csv"
 35. tree item, "Value by time, a line chart, with axes time and value. Press ? for help.", collapsed, selected
 36. button, "Create permalink"
-37. link, "stem-accessibility@uw.edu"
-38. link, "Source code on GitHub (opens in a new tab)"
-39. link, "Submit an issue (opens in a new tab)"
-40. link, "Arboretum (opens in a new tab)"
-41. link, "paper (opens in a new tab)"
-42. link, "Olli (opens in a new tab)"
-43. link, "MathJax (opens in a new tab)"
-44. link, "Speech Rule Engine (opens in a new tab)"
+37. link, "Resources"
+38. link, "stem-accessibility@uw.edu"
+39. link, "Source code on GitHub (opens in a new tab)"
+40. link, "Submit an issue (opens in a new tab)"
+41. link, "Arboretum (opens in a new tab)"
+42. link, "paper (opens in a new tab)"
+43. link, "Olli (opens in a new tab)"
+44. link, "MathJax (opens in a new tab)"
+45. link, "Speech Rule Engine (opens in a new tab)"
 
 ## Heard during: Play sonification, to the end
 
