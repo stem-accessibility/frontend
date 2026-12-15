@@ -19,6 +19,31 @@ API contract name the matching backend release.
 - Tactile and Braille views: the scrollable graphic and braille pages are named regions that keyboard
   users can reach and scroll, with a solid focus ring (also on the preview's toggle). The overlap warning
   and any failed download are announced as alerts; successful downloads are announced politely.
+- Math in long descriptions: write LaTeX between dollar signs (`$a^2+b^2=c^2$`, or `$$…$$` on its own
+  line). The Summary view and the shared long-description page (`/ld/…`) draw it with MathJax 4: each formula is read aloud, can be explored by keyboard,
+  and gives braille displays its Nemeth braille. The braille file writes math in Nemeth Code between the
+  Nemeth Code indicators. Dollar signs follow Pandoc's rules, so money such as "$5 and $10" is left
+  alone, math never runs across a paragraph, and `\$` is a dollar sign. Math is kept away from Markdown
+  (as placeholder tokens), so emphasis, links and code around it work and a multi-line `$$…$$` stays
+  whole, on the page and in the braille file. MathJax is served from this site (copied into
+  `dist/mathjax/` by the build, about 21 MB including the SVG font for readers who choose SVG output in
+  MathJax's menu; a page fetches only what it uses, and only when it has math), never from a CDN. If
+  MathJax does not start within 20 seconds, formulas are shown as their TeX source. TeX that could add
+  links, styles or oversized boxes (`\href`, `\style`, `\class`, `\bbox` and similar) is shown as source.
+  MathJax's `ui/safe` filter allows no links at all (its default allows http and https), so links built
+  in ways that list cannot see, such as a macro that pastes `\hr` and `ef` together, are removed too.
+  Inline math is clipped to its own box, so `\kern-100em` or `\rule{300em}{1em}` cannot cover other text
+  or widen the page.
+  The braille download button keeps its name and is never disabled: if the math is not converted yet,
+  a click says "Preparing the math. The download will start when it is ready." and downloads when it is,
+  noting any math left as LaTeX. Text containing the private-use characters U+E002 and U+E003 (used
+  internally for code spans) no longer crashes the braille view.
+  Not yet handled: a formula longer than a braille line is divided at the end of the line, not at the
+  points Nemeth prefers.
+  The editor's long description explains how to write math. Credits for MathJax and the Speech Rule
+  Engine (Apache 2.0) in the footer, About page and LICENSE.
+- `react-markdown` is now a declared dependency (it was used but only installed through
+  `@uiw/react-md-editor`).
 - Charts: a **Navigable chart** view built with [Olli](https://github.com/umwelt-data/olli) (BSD 3-Clause)
   that lets screen reader users explore a chart as an outline and open its data as a table. Loaded on demand.
 - Charts: a **Data table** with the uploaded values as a real HTML table.
