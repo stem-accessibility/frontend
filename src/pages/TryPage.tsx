@@ -3,7 +3,8 @@ import { useAuth } from "../auth/AuthProvider";
 import DiagramEditorPage from "./DiagramEditorPage";
 
 /**
- * Try it: the same editor, with no account. The image is public and tied to this browser. People who
+ * Try it: the same editor, with no account. Anyone with the image's link can see it, it is not listed in
+ * Browse, and it is tied to this browser. People who
  * are signed in are sent to Create instead, so they never edit a guest copy by mistake.
  */
 export default function TryPage() {
@@ -36,8 +37,8 @@ export default function TryPage() {
           borderRadius: 8,
         }}
       >
-        <strong>Try it, no account needed.</strong> Your STEM image is public and kept with this browser
-        (a cookie holds a random token, nothing else), and you can make one. <Link to="/login">Create an account</Link> to keep it, make more, and choose
+        <strong>Try it, no account needed.</strong> Your STEM image is kept with this browser
+        (a cookie holds a random token, nothing else), and you can make one. Anyone with its link can see it, but it is not listed in Browse. <Link to="/login">Create an account</Link> to keep it, make more, and choose
         who can see them. No AI is used here.
       </aside>
       <DiagramEditorPage guest />

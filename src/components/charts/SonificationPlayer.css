@@ -1,0 +1,22 @@
+/* Sonification player (src/components/charts/SonificationPlayer.tsx). */
+
+.sonification__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sonification__controls button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Not colour alone: bold text, a thick left border and the "Error:" at the start of the text. */
+.sonification__error:not(:empty) {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #a3001b;
+  background: #fff1f0;
+  color: #a3001b;
+  font-weight: 600;
+}

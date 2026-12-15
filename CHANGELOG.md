@@ -7,6 +7,43 @@ API contract name the matching backend release.
 ## [Unreleased]
 
 ### Added
+- CI (GitHub Actions): lint, unit tests, type check and build on every pull request and every push to `main`.
+- Braille: a **Braille (.brf)** representation on shared pages and in the owner's preview, and
+  **Braille (.brf)** in Export. The file has the title, a transcriber's note, the alt text, the long
+  description and (when the tactile view is the numbered one) the tactile graphic's key, in uncontracted
+  Unified English Braille, 40 cells by 25 lines, with BANA-style headings, paragraphs and nested lists. It
+  is made in the browser (`src/braille/`), needs no account, and is checked against liblouis 3.29
+  (`en-ueb-g1.ctb`) by 82 stored cases (`src/braille/fixtures/`; regenerate with
+  `node scripts/braille-fixtures.mjs`) and, when liblouis is installed, live. CI installs liblouis.
+- Tactile (flowcharts): **Download braille key (.brf)** next to the graphic, and a key table on the page.
+- Tactile and Braille views: the scrollable graphic and braille pages are named regions that keyboard
+  users can reach and scroll, with a solid focus ring (also on the preview's toggle). The overlap warning
+  and any failed download are announced as alerts; successful downloads are announced politely.
+- Math in long descriptions: write LaTeX between dollar signs (`$a^2+b^2=c^2$`, or `$$…$$` on its own
+  line). The Summary view and the shared long-description page (`/ld/…`) draw it with MathJax 4: each formula is read aloud, can be explored by keyboard,
+  and gives braille displays its Nemeth braille. The braille file writes math in Nemeth Code between the
+  Nemeth Code indicators. Dollar signs follow Pandoc's rules, so money such as "$5 and $10" is left
+  alone, math never runs across a paragraph, and `\$` is a dollar sign. Math is kept away from Markdown
+  (as placeholder tokens), so emphasis, links and code around it work and a multi-line `$$…$$` stays
+  whole, on the page and in the braille file. MathJax is served from this site (copied into
+  `dist/mathjax/` by the build, about 21 MB including the SVG font for readers who choose SVG output in
+  MathJax's menu; a page fetches only what it uses, and only when it has math), never from a CDN. If
+  MathJax does not start within 20 seconds, formulas are shown as their TeX source. TeX that could add
+  links, styles or oversized boxes (`\href`, `\style`, `\class`, `\bbox` and similar) is shown as source.
+  MathJax's `ui/safe` filter allows no links at all (its default allows http and https), so links built
+  in ways that list cannot see, such as a macro that pastes `\hr` and `ef` together, are removed too.
+  Inline math is clipped to its own box, so `\kern-100em` or `\rule{300em}{1em}` cannot cover other text
+  or widen the page.
+  The braille download button keeps its name and is never disabled: if the math is not converted yet,
+  a click says "Preparing the math. The download will start when it is ready." and downloads when it is,
+  noting any math left as LaTeX. Text containing the private-use characters U+E002 and U+E003 (used
+  internally for code spans) no longer crashes the braille view.
+  Not yet handled: a formula longer than a braille line is divided at the end of the line, not at the
+  points Nemeth prefers.
+  The editor's long description explains how to write math. Credits for MathJax and the Speech Rule
+  Engine (Apache 2.0) in the footer, About page and LICENSE.
+- `react-markdown` is now a declared dependency (it was used but only installed through
+  `@uiw/react-md-editor`).
 - Charts: a **Navigable chart** view built with [Olli](https://github.com/umwelt-data/olli) (BSD 3-Clause)
   that lets screen reader users explore a chart as an outline and open its data as a table. Loaded on demand.
 - Charts: a **Data table** with the uploaded values as a real HTML table.
@@ -23,16 +60,78 @@ API contract name the matching backend release.
 - Long description builder (`/ld`): saving a link with an image now needs an account (text-only saves do
   not). The page says so before you finish, with a sign-in link that opens in a new tab so your text is not
   lost, and sends your session token so the image is saved under your account.
+- Charts: **What you will hear**, a written description of the sonification beside the play button (the
+  spoken introduction, how many notes and over how long, what pitch stands for, highest and lowest, start
+  and end, rising or falling, and how many rows were left out), for readers who cannot hear it. Built from
+  the same spec the player uses (`src/sonification/describe.ts`), including the stream length. When there
+  is nothing to play it says why. The player's messages were never shown: "Playing…" is now a status that
+  lasts until the sound ends, and problems are alerts. The button keeps its label and keyboard focus while
+  playing. The player no longer logs on every render.
+- Sonification: a visible **Stop sonification** button (named to match "Play sonification"). Before,
+  pressing X was the only way to stop the sound, which left touch, switch and voice-control users
+  without one. Stopping while the sonification is still being prepared keeps it from starting. Errors
+  start with "Error:" in the text itself, so screen readers say it too.
 
 ### Changed
+- Tactile (flowcharts): the graphic is drawn at true letter-page size (portrait or landscape, whichever
+  fits better) and downloads as SVG instead of a screen-resolution PNG. Braille is drawn as dots of
+  standard size and spacing (1.5 mm dots, 2.5 mm within a cell, 6.2 mm between cells) instead of
+  braille characters in whatever font the browser had. Shapes are sized to hold their number, lines stop
+  short of the shapes, short line labels such as "Yes" and "No" are written on the line in braille, and
+  longer ones are keyed by letter. The page warns when shapes are too close to tell apart by touch.
+  `html-to-image` is no longer used and is removed.
+- Lint: `vendor/` (the Arboretum submodule) is no longer linted; `any` is a warning rather than an
+  error; unused values named `_…` and props dropped with `{ a, ...rest }` are allowed. `npm run lint` now
+  passes (warnings remain).
 - CSV upload reads ordinary CSV files: a header row, any column names, blank cells, quoted commas, and
   title lines above the table. It reports how many rows and columns it loaded, or why it found none.
   Previously only one fixed layout worked and everything else produced an empty dataset.
 
 ### Fixed
+- Sonification: a blank value was played as 0 (a low note) instead of being left out, and "Playing…"
+  ended as soon as the sound started because the player did not wait for it to finish.
+- Sonification: typing "x" in any text field on the page stopped the sound (Erie listens on the whole
+  window; WCAG 2.1.4). X now stops it only while focus is on the Play or Stop button.
+- Sonification: the player gave up after a fixed 30 seconds and blamed the browser, but Erie's spoken
+  introduction alone can take about 20 seconds. The limit now grows with what Erie will say (read from
+  its compiled queue), and the message no longer blames the browser. Stopping also stops Erie's tones:
+  it called a `stop()` that Erie's sequence does not have.
+- Sonification: the description rounded values to 4 significant digits, so 123,456 was "123,500". Whole
+  digits are now kept, and a rounded value is said with "about". The ends of the pitch scale, which Erie
+  reads aloud, no longer carry floating-point noise such as -0.30000000000000004.
+- Sonification: with no time column, Erie's spoken introduction said "The __time is mapped to time",
+  naming an internal field. It now says "The row order is mapped to time". The lowest and highest tones
+  it plays in that introduction are announced as the data's own lowest and highest values; the pitch
+  scale was padded by 5%, so data from 1 to 3 was announced as 0.9 to 3.1.
+- Sonification: the spoken introduction said each mapping twice (the spec's description, then Erie's own
+  "The value is mapped to pitch…"); the description is gone. Erie no longer starts every play with "To
+  stop playing the sonification, press the X key."; the player's hint says how to stop. Playback now
+  also stops on Escape, when focus moves to a control outside the player, and when the player leaves
+  the page (it used to keep playing, and its key listeners stayed).
+- Tactile (flowcharts): numbers had no braille number sign, so shape 1 read as the letter "a" and shape 10
+  as "aj". Line labels were numbered from 1 again on the graphic but after the shapes in the key, so the
+  label "Yes" could be 1 on paper (the same as shape 1) and 6 in the key. A one-step flowchart produced
+  invalid coordinates.
+- Tactile (flowcharts): a line whose arrowheads are `["none"]` (or any list without "start" or "end")
+  drew an arrowhead at the end; it now draws none, as in the editor.
+- Export: a failed copy or download is announced as an alert, and the Braille view and Export decide
+  with one rule (`tactileViewHasKey`) whether the braille file includes the tactile key.
+- Shared STEM image pages: "Loading STEM image…" is announced by screen readers (`role="status"`), and a
+  load error is announced as an alert.
+- `package-lock.json` was out of sync with `package.json`, so `npm ci` failed.
+- The navigable list (`NavigableList`) and the Grafari results page called React hooks after an early
+  return; they would crash if their data arrived after the first render.
 - Column auto-mapping: the line preset no longer takes the time column as the value (which also drove the
   sonification's pitch), category presets no longer keep a stale time column, and columns chosen for an
   earlier file or preset are cleared. Sonification with no time column now uses row order.
+- Page not found: the Home link is underlined, so it is not told apart from the sentence by color alone
+  (WCAG 1.4.1, axe `link-in-text-block`), and it goes home without reloading the app.
+- Home page: the three example links ("See what you get", "One STEM image. Multiple accessible
+  representations" and "View example representations") opened the old AccessFlow permalink, which only shows
+  "Error: Failed to fetch" since the AccessFlow backend was suspended. They now open the STEM image named by
+  `VITE_EXAMPLE_SLUG` (stem-access.org: `25db9b236623`), or Browse when it is not set, so local and campus
+  copies never link to an image their database lacks. They open in the same tab, like other links to
+  pages on this site.
 
 ## [0.3.0] — 2026-10-11
 

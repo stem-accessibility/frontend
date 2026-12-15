@@ -1,0 +1,23 @@
+/* Displayed math sits on its own line; wide formulas scroll rather than widen the page. */
+.math--display {
+  display: block;
+  margin: var(--s-3, 12px) 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+code.math {
+  white-space: pre-wrap;
+}
+
+/* Inline math is clipped to its own box. TeX can move content far from where it is written
+   (\kern-100em, \rule{300em}{1em}, \llap): on a public page that could cover other text or
+   widen the page. `overflow: clip` (unlike `hidden`) keeps the formula on the text's baseline;
+   the small margin leaves room for glyphs that reach just past their box. A long formula still
+   breaks across lines, but starts on a line of its own. Displayed math scrolls instead (above). */
+span.math:not(.math--display) {
+  display: inline-block;
+  max-width: 100%;
+  overflow: clip;
+  overflow-clip-margin: 0.2em;
+}

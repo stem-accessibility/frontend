@@ -72,7 +72,8 @@ Configuration (Site URL and redirect URLs).
 ## Image types and Arboretum
 
 Each STEM image has a type, set from the **Image type** menu in the editor toolbar:
-flowchart (the default), tree, binary tree, linked list, array, or 2D array. The
+flowchart (the default), tree, binary tree, linked list, array, or 2D array. Logic circuits are a
+type too, chosen on /create (see [Logic circuits](#logic-circuits)). The
 type is stored with the STEM image (`flowchart_type`) and decides:
 
 - **Which representations are offered, and in what order** (`src/arboretum/views.ts`).
@@ -111,6 +112,73 @@ Navigable charts on the Charts page use [Olli](https://github.com/umwelt-data/ol
 MIT Visualization Group (BSD 3-Clause), installed from npm as `olli`.
 `src/olli/OlliView.tsx` is the only file that imports it. See [LICENSE](LICENSE) for the notice.
 
+## Logic circuits
+
+**Logic circuit** is an image type that starts from a picture: printed, hand-drawn, or a photo of a
+slide. The backend reads it with an AI model through OpenRouter and stores the circuit as a netlist
+in the STEM image's `json_data.circuit`; every other view is rebuilt from the netlist on the server
+on each save (see the backend's `docs/circuits.md`). The type is offered on /create to someone
+signed in, and only when `GET /circuits/options` says this deployment can read circuits.
+
+- **Views** (`src/components/access-reps/circuit/`): Explore the circuit (a listbox of parts: Up and
+  Down move through them, Left and Right follow the wires, and each part's name says what it connects
+  to), Connections (one
+  table row per part), Truth table or State table (with Boolean expressions, next-state equations
+  and "when is each output 1?"), Timing diagram for clocked circuits, Tactile (the backend's
+  swell-paper schematic and key page), LaTeX (CircuiTikZ code, and its picture where the server has
+  TeX), plus the usual Summary, Alt text and Braille. SVGs are shown through `<img src="data:…">`,
+  never inserted as markup.
+- **Editor** (`src/components/circuits/CircuitEditor.tsx`): check what was read against the
+  picture, change the circuit in words ("G2 is an OR gate") or as a netlist, and edit the alt text
+  and long description. A circuit can't be switched to another type, or another type to a circuit.
+- **Braille**: a circuit's .brf carries the key lines of the backend's tactile graphic.
+
+## Lecture decks
+
+A TA turns the circuits in a lecture's slides into accessible STEM images and shares one page with
+students (`/lecture-decks`, `src/pages/LectureDeckPage.tsx`):
+
+1. **Add the slides**: a PDF, or a Google Slides, Google Drive, Dropbox or PDF link.
+2. **Find the circuits**: the AI model boxes each circuit, three slides at a time.
+3. **Check the boxes**: draw, move and resize boxes with a mouse (or a finger, after turning on
+   Draw with touch, so the page still scrolls otherwise), the arrow keys (Shift to resize) or number
+   fields (`src/components/lecture-decks/DeckBoxEditor.tsx`).
+4. **Review and confirm**: read each box, correct the text or the netlist, and confirm; each
+   confirmed circuit becomes its own circuit STEM image.
+5. **Share**: the student page is `/d/<slug>` and needs no account. When the slides change, a linked
+   deck can be checked and re-pulled, and boxes follow their slides.
+
+These are separate from the `/decks` slide-deck pages already in `main` (flowcharts, backend PR #5),
+and use their own names so both can exist.
+
+## Braille
+
+Every STEM image has a **Braille (.brf)** view, on shared pages and in Export: a Braille Ready Format
+file (40 cells by 25 lines, North American ASCII braille) for braille displays, notetakers and
+embossers, with the title, alt text, long description and the tactile graphic's key. It is
+uncontracted Unified English Braille, translated in the browser by `src/braille/ueb.ts`.
+
+The translator is tested against [liblouis](https://liblouis.io/) (`en-ueb-g1.ctb`): the expected
+outputs in `src/braille/fixtures/liblouis-ueb-g1.json` come from it. To add a case, add a line to
+`src/braille/fixtures/corpus.txt` and run `node scripts/braille-fixtures.mjs` (needs `lou_translate`;
+`apt install liblouis-bin` or `brew install liblouis`). With liblouis installed, `npm test` also
+compares against it live.
+
+The output has not yet been reviewed by a certified braille transcriber.
+
+## Math
+
+Long descriptions can contain math in LaTeX between dollar signs: `$x^2$` inline, `$$…$$` on its
+own line (Pandoc's rules, so "$5 and $10" is not math). On the Summary view,
+[MathJax](https://www.mathjax.org/) 4 draws each formula with spoken text, keyboard exploration and
+Nemeth braille for braille displays. In the braille file, `src/math/engine.ts` writes math in
+Nemeth Code using the [Speech Rule Engine](https://github.com/Speech-Rule-Engine/speech-rule-engine)
+that MathJax itself uses.
+
+MathJax is served by the site itself: in development the `mathjaxAssets` plugin in
+`vite.config.ts` serves it from `node_modules`, and `npm run build` copies it to `dist/mathjax/`.
+The speech engine version is pinned to the one MathJax depends on.
+
 ## Accessibility
 
 We aim for WCAG 2.2 AA and treat accessibility reports as expertise. See
@@ -124,7 +192,8 @@ See [LICENSE](LICENSE). Copyright (c) 2025 University of Washington.
 ## Tests
 
 ```bash
-npm test            # unit tests (vitest): Mermaid reader, change detection, types, descriptions
+npm run lint        # eslint (CI runs this, the unit tests and the build on pull requests and pushes to main)
+npm test            # unit tests (vitest): Mermaid reader, change detection, types, descriptions, braille
 npm run test:e2e:try # Try-it (guest) test; the frontend must run without dev auth (see e2e/try.mjs)
 npm run test:e2e    # browser smoke test of the main flows; needs the local dev stack (see e2e/smoke.mjs)
 ```

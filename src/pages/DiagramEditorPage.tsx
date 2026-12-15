@@ -29,6 +29,7 @@ import { normalizeSharing, type Sharing } from "../lib/sharing";
 import { normalizeDiagramType } from "../arboretum/diagramTypes";
 import type { DiagramType } from "../arboretum/diagramTypes";
 import { autoDescribe, checkDiagramType } from "../arboretum/autoDescription";
+import CircuitEditor, { type CircuitRecord } from "../components/circuits/CircuitEditor";
 
 const createEmptyFlowchart = (): FlowchartData => ({ nodes: [], edges: [] });
 
@@ -38,7 +39,7 @@ const NONVISUAL_EDITING_SUPPORTED = false;
 
 
 type EditorProps = {
-  /** Try-it mode: no account; one public image saved against this browser's guest token. */
+  /** Try-it mode: no account; one image, reachable by its link but not listed in Browse, saved against this browser's guest token. */
   guest?: boolean;
 };
 
@@ -47,6 +48,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   const { id: routeId } = useParams<{ id: string }>();
 
   const [activeFlowchartId, setActiveFlowchartId] = useState<string | null>(null);
+  // A saved circuit opens in the circuit editor instead; none of this page's editing applies.
+  const [circuitRecord, setCircuitRecord] = useState<CircuitRecord | null>(null);
 
   const [flowchartData, setFlowchartData] = useState<FlowchartData | null>(null);
   const [originalFlowchart, setOriginalFlowchart] = useState<FlowchartData | null>(null);
@@ -163,6 +166,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   // Load by routeId (DB)
   useEffect(() => {
     if (!routeId) return;
+    setCircuitRecord(null);
 
     (async () => {
       try {
@@ -184,6 +188,11 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           sharing?: string | null;
           image_public?: boolean;
         }>(`/get/${encodeURIComponent(routeId)}`);
+        // Hand a circuit over before any flowchart state is set, so nothing here can autosave it.
+        if (normalizeDiagramType(fc.flowchart_type) === "circuit") {
+          setCircuitRecord(fc);
+          return;
+        }
         const incomingSummary = fc.summary ?? "";
         setFlowchartData(fc.json_data);
         setOriginalFlowchart(fc.json_data);
@@ -289,6 +298,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           short_alt?: string | null;
           flowchart_type?: string | null;
           title?: string | null;
+          sharing?: string | null;
           public_slug?: string | null;
           published_at?: string | null;
         } | null>("/guest/image");
@@ -311,7 +321,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           }
           setActiveFlowchartId(fc.flowchart_id);
           setIsPublished(true);
-          setSharing("public");
+          // What the server says: "link" now, "public" for an image saved before guests were kept out of Browse.
+          setSharing(normalizeSharing(fc.sharing ?? "link"));
           setPublicSlug(fc.public_slug ?? null);
           setPublishedAt(fc.published_at ?? null);
         } else {
@@ -323,7 +334,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           skipNextMermaidSyncRef.current = true;
           setMermaidText(example);
           setEditorMode("mermaid");
-          setSharing("public");
+          setSharing("link"); // a try-it image is reachable by its link and is not listed in Browse
         }
         setImgContent(null);
         setSummaryStale(false);
@@ -744,10 +755,11 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
       };
 
       if (guest) {
-        // Try-it: one public image kept against this browser's token.
+        // Try-it: one image kept against this browser's token (link only, not listed in Browse).
         const saved = await guestFetch<{
           flowchart_id: string;
           is_published?: boolean;
+          sharing?: string | null;
           public_slug?: string | null;
           published_at?: string | null;
         }>("/guest/image", {
@@ -763,7 +775,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         id = saved.flowchart_id;
         updated = saved;
         setActiveFlowchartId(saved.flowchart_id);
-        setSharing("public");
+        setSharing(normalizeSharing(saved.sharing ?? "link"));
       } else {
         id = await ensureDraftExists();
         updated = await apiFetch<{
@@ -863,6 +875,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   }, [autoSavePending]);
 
   const handleReUpload = () => navigate("/create");
+
+  if (circuitRecord) return <CircuitEditor key={circuitRecord.flowchart_id} record={circuitRecord} />;
 
   return (
     <div className="diagram-page">
@@ -997,6 +1011,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                 shortAlt={shortAlt}
                 summary={summary}
                 json={flowchartData}
+                diagramType={diagramType}
                 publicUrl={
                   isPublished && publicSlug
                     ? `${window.location.origin}/p/${encodeURIComponent(publicSlug)}`

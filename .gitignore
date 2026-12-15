@@ -22,6 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.vercel/
 
 # local env files
 .env
@@ -29,3 +30,5 @@ dist-ssr
 !.env.example
 .vercel
 .env*
+.venv-unichart
+

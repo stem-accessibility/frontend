@@ -15,6 +15,28 @@ async function getAccessToken(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
+/**
+ * A request the server refused. `message` reads as before ("400 Bad Request: ..."); `status` and
+ * the JSON `payload` are kept so a page can show details such as a list of problems.
+ */
+export class ApiError extends Error {
+  status: number;
+  payload: unknown;
+
+  constructor(status: number, message: string, payload: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.payload = payload;
+  }
+
+  /** The server's own message (the `error` field), without the status prefix. */
+  get detail(): string {
+    const p = this.payload as { error?: unknown } | null;
+    return typeof p?.error === "string" ? p.error : this.message;
+  }
+}
+
 async function parseResponse<T>(res: Response): Promise<T> {
   const contentType = res.headers.get("content-type") || "";
   const isJson = contentType.includes("application/json");
@@ -27,18 +49,19 @@ async function parseResponse<T>(res: Response): Promise<T> {
       typeof payload === "string"
         ? payload
         : payload?.error || payload?.detail || JSON.stringify(payload);
-    throw new Error(`${res.status} ${res.statusText}: ${detail}`);
+    throw new ApiError(res.status, `${res.status} ${res.statusText}: ${detail}`, payload);
   }
 
   return payload as T;
 }
 
 /**
- * Public JSON fetch (no auth).
+ * Public JSON fetch (no auth). With `timeoutMs`, a request that has not answered by then is
+ * aborted and the promise rejects, so a stalled server cannot leave the page waiting forever.
  */
 export async function publicFetch<T = any>(
   path: string,
-  options: RequestInit & { json?: Json } = {}
+  { timeoutMs, ...options }: RequestInit & { json?: Json; timeoutMs?: number } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string> | undefined),
@@ -51,13 +74,19 @@ export async function publicFetch<T = any>(
     body = JSON.stringify(options.json);
   }
 
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-    body,
-  });
-
-  return parseResponse<T>(res);
+  const controller = timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      body,
+      signal: controller?.signal ?? options.signal,
+    });
+    return await parseResponse<T>(res);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**

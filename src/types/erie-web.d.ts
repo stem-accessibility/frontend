@@ -20,3 +20,9 @@ declare module "erie-web" {
     };
   }>;
 }
+
+// Erie's ES module entry. Tests import it directly: in node, "erie-web" resolves to its
+// CommonJS entry, which exposes only a default export.
+declare module "erie-web/main.js" {
+  export * from "erie-web";
+}

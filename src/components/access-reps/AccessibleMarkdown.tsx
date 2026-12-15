@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { safeMarkdownComponents } from '../../lib/safeMarkdown';
+import rehypeMath from '../../math/rehypeMath';
+import { maskMath } from '../../math/segments';
+import { MathSpan } from './MathFormula';
 import { FlowchartViewer } from '../ReactFlowViewer';
 import type { FlowchartData } from '../../types/types';
 
@@ -17,6 +21,9 @@ const AccessibleMarkdown: React.FC<Props> = ({
   imageAlt,
   flowchartData,
 }) => {
+
+  // Math is swapped for tokens before Markdown runs and drawn by rehypeMath afterwards.
+  const masked = useMemo(() => maskMath(content), [content]);
 
   const figureDescription =
     imageAlt ||
@@ -51,7 +58,11 @@ const AccessibleMarkdown: React.FC<Props> = ({
       ) : null}
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[[rehypeMath, { math: masked.math }]]}
         components={{
+          ...safeMarkdownComponents,
+          // Math ($…$, $$…$$) marked by rehypeMath, drawn by MathJax.
+          span: MathSpan,
           h1: ({ node, ...props }) => <h1 tabIndex={-1} id="summary-heading" {...props} />,
           h2: ({ node, ...props }) => <h2 tabIndex={-1} {...props} />,
           h3: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,
@@ -112,7 +123,7 @@ const AccessibleMarkdown: React.FC<Props> = ({
           ),
         }}
       >
-        {content}
+        {masked.text}
       </ReactMarkdown>
     </div>
   );

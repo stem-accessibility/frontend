@@ -1,4 +1,5 @@
 import ReactMarkdown from "react-markdown";
+import { safeMarkdownComponents } from "../../lib/safeMarkdown";
 
 type Props = {
   markdown: string;
@@ -13,7 +14,7 @@ export default function LongDescriptionPreview({ markdown }: Props) {
       aria-label="Long description preview"
     >
       {hasContent ? (
-        <ReactMarkdown>{markdown}</ReactMarkdown>
+        <ReactMarkdown components={safeMarkdownComponents}>{markdown}</ReactMarkdown>
       ) : (
         <p className="long-description-preview__empty">
           Your final long description will appear here as you fill in the
