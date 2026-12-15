@@ -13,7 +13,8 @@
     "test:a11y": "node e2e/a11y.mjs",
     "test:contrast": "node e2e/contrast.mjs",
     "test:e2e:chart": "node e2e/chart-upload.mjs",
-    "test:e2e:try": "node e2e/try.mjs"
+    "test:e2e:try": "node e2e/try.mjs",
+    "test:heard": "node e2e/heard/run.mjs"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.32.4",

@@ -7,6 +7,11 @@ API contract name the matching backend release.
 ## [Unreleased]
 
 ### Added
+- Screen reader transcripts (`e2e/heard/`, `npm run test:heard`): what a screen reader would say on a
+  page, from Chrome's accessibility tree: the page in reading order, the Tab order, and what is heard
+  during scripted actions (live regions and the page's own speech), with repetition found by rule.
+  Written to `e2e/transcripts/`, with a prompt for a Claude review on a subscription (no API calls).
+  First page: `/charts`.
 - CI (GitHub Actions): lint, unit tests, type check and build on every pull request and every push to `main`.
 - Braille: a **Braille (.brf)** representation on shared pages and in the owner's preview, and
   **Braille (.brf)** in Export. The file has the title, a transcriber's note, the alt text, the long
