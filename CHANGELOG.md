@@ -60,6 +60,17 @@ API contract name the matching backend release.
 - Long description builder (`/ld`): saving a link with an image now needs an account (text-only saves do
   not). The page says so before you finish, with a sign-in link that opens in a new tab so your text is not
   lost, and sends your session token so the image is saved under your account.
+- Charts: **What you will hear**, a written description of the sonification beside the play button (the
+  spoken introduction, how many notes and over how long, what pitch stands for, highest and lowest, start
+  and end, rising or falling, and how many rows were left out), for readers who cannot hear it. Built from
+  the same spec the player uses (`src/sonification/describe.ts`), including the stream length. When there
+  is nothing to play it says why. The player's messages were never shown: "Playing…" is now a status that
+  lasts until the sound ends, and problems are alerts. The button keeps its label and keyboard focus while
+  playing. The player no longer logs on every render.
+- Sonification: a visible **Stop sonification** button (named to match "Play sonification"). Before,
+  pressing X was the only way to stop the sound, which left touch, switch and voice-control users
+  without one. Stopping while the sonification is still being prepared keeps it from starting. Errors
+  start with "Error:" in the text itself, so screen readers say it too.
 
 ### Changed
 - Tactile (flowcharts): the graphic is drawn at true letter-page size (portrait or landscape, whichever
@@ -77,6 +88,26 @@ API contract name the matching backend release.
   Previously only one fixed layout worked and everything else produced an empty dataset.
 
 ### Fixed
+- Sonification: a blank value was played as 0 (a low note) instead of being left out, and "Playing…"
+  ended as soon as the sound started because the player did not wait for it to finish.
+- Sonification: typing "x" in any text field on the page stopped the sound (Erie listens on the whole
+  window; WCAG 2.1.4). X now stops it only while focus is on the Play or Stop button.
+- Sonification: the player gave up after a fixed 30 seconds and blamed the browser, but Erie's spoken
+  introduction alone can take about 20 seconds. The limit now grows with what Erie will say (read from
+  its compiled queue), and the message no longer blames the browser. Stopping also stops Erie's tones:
+  it called a `stop()` that Erie's sequence does not have.
+- Sonification: the description rounded values to 4 significant digits, so 123,456 was "123,500". Whole
+  digits are now kept, and a rounded value is said with "about". The ends of the pitch scale, which Erie
+  reads aloud, no longer carry floating-point noise such as -0.30000000000000004.
+- Sonification: with no time column, Erie's spoken introduction said "The __time is mapped to time",
+  naming an internal field. It now says "The row order is mapped to time". The lowest and highest tones
+  it plays in that introduction are announced as the data's own lowest and highest values; the pitch
+  scale was padded by 5%, so data from 1 to 3 was announced as 0.9 to 3.1.
+- Sonification: the spoken introduction said each mapping twice (the spec's description, then Erie's own
+  "The value is mapped to pitch…"); the description is gone. Erie no longer starts every play with "To
+  stop playing the sonification, press the X key."; the player's hint says how to stop. Playback now
+  also stops on Escape, when focus moves to a control outside the player, and when the player leaves
+  the page (it used to keep playing, and its key listeners stayed).
 - Tactile (flowcharts): numbers had no braille number sign, so shape 1 read as the letter "a" and shape 10
   as "aj". Line labels were numbered from 1 again on the graphic but after the shapes in the key, so the
   label "Yes" could be 1 on paper (the same as shape 1) and 6 in the key. A one-step flowchart produced
