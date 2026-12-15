@@ -28,5 +28,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+.vercel
+.env*
 .venv-unichart
 
