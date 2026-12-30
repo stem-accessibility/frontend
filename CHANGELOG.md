@@ -7,6 +7,14 @@ API contract name the matching backend release.
 ## [Unreleased]
 
 ### Added
+- Create: **Find it for me.** The Image type menu now starts on "Find it for me from a picture". Choose a
+  picture and press "Find the type": that button is the agreement to send the picture to an AI model (through
+  OpenRouter, zero data retention), and it is asked again for every picture. The page then goes on as if you
+  had chosen what it found: a flowchart, tree, binary tree or linked list goes to the image reader, a circuit
+  to the circuit reader, a chart to the chart reader, each with its own notice and its own button, so nothing
+  else is sent until you press it. Change the Image type if the guess is wrong. Other kinds of picture (a
+  photograph, a table, an equation, an illustration) are described, which is not automatic yet; the page says
+  so and links to the long description page. Choosing the type yourself works as before.
 - Charts and described images are now known image types, ready for the backend's `chart` and `described`
   rows (backend 0.x, PR #16). The shared page `/p/<slug>` shows a chart with Summary, Alt text, Table,
   Visual chart, Navigable chart and Sound, and a described image with Summary and Alt text. The Browse

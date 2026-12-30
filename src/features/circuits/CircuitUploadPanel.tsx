@@ -28,13 +28,15 @@ type Props = {
   name: string;
   sharing: Sharing;
   options: CircuitOptions;
+  /** A picture chosen earlier (by the type finder), so it does not have to be chosen again. */
+  initialFile?: File | null;
 };
 
 /**
  * Create a circuit from a picture: read it with the AI model, save it as a STEM image, open the
  * editor. Shown on the create page only to someone signed in, when the server can read circuits.
  */
-export default function CircuitUploadPanel({ name, sharing, options }: Props) {
+export default function CircuitUploadPanel({ name, sharing, options, initialFile }: Props) {
   const id = useId();
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
@@ -72,6 +74,13 @@ export default function CircuitUploadPanel({ name, sharing, options }: Props) {
     }
     setFile(next);
   }
+
+  // The picture the finder looked at is checked like one chosen here.
+  useEffect(() => {
+    if (initialFile) choose(initialFile);
+    // choose() only reads `options`, which does not change while the panel is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   async function read() {
     if (!file || !name.trim() || busy) return;

@@ -25,6 +25,8 @@ import { extractionPolicy, type ExtractionOptions } from "../features/charts/com
 import CircuitUploadPanel from "../features/circuits/CircuitUploadPanel";
 import { getCircuitOptions } from "../features/circuits/circuits";
 import type { CircuitOptions } from "../features/circuits/circuit";
+import TypeFinder from "../features/create/TypeFinder";
+import { foundTypeOf, type FoundImage } from "../features/create/classify";
 import "./styles/CreatePage.css";
 
 type JobResult = {
@@ -85,6 +87,12 @@ export default function CreatePage() {
     };
   }, [showChartUpload, readers]);
   const [sharing, setSharing] = useState<Sharing>(DEFAULT_SHARING);
+
+  // "Find it for me": the type is looked up from a picture, then the page goes on exactly as if the
+  // person had chosen that type. `auto` is true until a type is chosen or found.
+  const [auto, setAuto] = useState(true);
+  const [showFinder, setShowFinder] = useState(false);
+  const [found, setFound] = useState<{ file: File; what: string; label: string; type: string } | null>(null);
 
   // Logic circuits are read from a picture by an AI model, so they are offered only to someone
   // signed in, and only when this deployment says it can read them.
@@ -191,6 +199,40 @@ export default function CreatePage() {
       return;
     }
     setChartFile(file);
+  }
+
+  /** The model said what the picture is: go on as if the person had chosen that type. */
+  function handleFound(picked: File, result: FoundImage) {
+    const t = foundTypeOf(result.kind);
+    const label =
+      t === "chart" ? "Chart" : t === "described" ? "Described image" : (DIAGRAM_TYPES.find((d) => d.value === t)?.label ?? t);
+    logResearchEvent({
+      event_type: "Find_Type",
+      editor_mode: "image",
+      success: true,
+      event_data: { source_page: "CreatePage", kind: result.kind, found_type: t },
+    });
+    if (t === "circuit" && !offerCircuits) {
+      setFound({ file: picked, what: result.what, label, type: "circuit-unavailable" });
+      setShowFinder(false);
+      return;
+    }
+    setFound({ file: picked, what: result.what, label, type: t });
+    setShowFinder(false);
+    if (t === "described") return; // stays on "find it for me"; nothing to read yet
+    setAuto(false);
+    if (t === "chart") {
+      setIsChart(true);
+      setShowUpload(false);
+      setShowChartUpload(true);
+      chooseChartFile(picked);
+      return;
+    }
+    setIsChart(false);
+    setShowChartUpload(false);
+    setType(t);
+    setFile(picked);
+    setShowUpload(true);
   }
 
   async function processImage() {
@@ -302,7 +344,7 @@ export default function CreatePage() {
         <p className="create-subtitle">
           {isChart
             ? "Name it, then explore data from a CSV file or a chart picture as a table, a navigable outline, and sound."
-            : "Name it, choose its type and who can see it, then upload an image or write it as text."}
+            : "Name it and choose who can see it, then upload a picture and we will find its type, or choose the type and write it as text."}
         </p>
 
         <form
@@ -333,8 +375,18 @@ export default function CreatePage() {
             <select
               id={`${id}-type`}
               className="create-select"
-              value={isChart ? "chart" : type}
+              value={auto ? "auto" : isChart ? "chart" : type}
               onChange={(e) => {
+                setFound(null);
+                if (e.target.value === "auto") {
+                  setAuto(true);
+                  setIsChart(false);
+                  setShowUpload(false);
+                  setShowChartUpload(false);
+                  return;
+                }
+                setAuto(false);
+                setShowFinder(false);
                 if (e.target.value === "chart") {
                   setIsChart(true);
                   setShowUpload(false);
@@ -349,6 +401,7 @@ export default function CreatePage() {
               }}
               aria-describedby={`${id}-type-hint`}
             >
+              <option value="auto">Find it for me from a picture</option>
               {DIAGRAM_TYPES.filter((t) => t.value !== "circuit" || offerCircuits || isCircuit).map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
@@ -357,7 +410,9 @@ export default function CreatePage() {
               <option value="chart">Chart</option>
             </select>
             <p id={`${id}-type-hint`} className="create-hint">
-              {isChart
+              {auto
+                ? "Upload a picture and we will tell you what kind of figure it looks like, so the right way of reading it is offered. You can change the type afterwards."
+                : isChart
                 ? "Data in rows and columns, such as a time series or categories with values. Upload a CSV file, or a picture of a chart (PNG, JPEG or WebP) to read it into a table. When you are signed in you can save a shareable link from the chart tool."
                 : DIAGRAM_TYPES.find((t) => t.value === type)?.hint}
             </p>
@@ -400,7 +455,27 @@ export default function CreatePage() {
             </div>
           )}
 
-          {!isChart && (
+          {auto && (
+            <div className="create-actions" role="group" aria-label="How to start">
+              <button
+                type="button"
+                className="btn"
+                disabled={!hasName}
+                aria-describedby={hasName ? undefined : whyId}
+                aria-expanded={showFinder}
+                onClick={() => setShowFinder((v) => !v)}
+              >
+                Upload a picture
+              </button>
+            </div>
+          )}
+          {auto && (
+            <p className="create-hint">
+              To write it as text instead, choose an image type above.
+            </p>
+          )}
+
+          {!isChart && !auto && (
           <div className="create-actions" role="group" aria-label="How to start">
             <button
               type="button"
@@ -443,11 +518,39 @@ export default function CreatePage() {
                 : "Enter a name to enable these buttons."}
             </p>
           )}
-          {!isChart && !canUpload && (
+          {!isChart && !auto && !canUpload && (
             <p id={`${id}-noupload`} className="create-why">
               Uploading an image is available for flowcharts, trees, binary trees, and linked lists.
               {` ${DIAGRAM_TYPES.find((t) => t.value === type)?.label ?? "This type"}`} images are
               written as text: use the Markdown editor.
+            </p>
+          )}
+
+          {auto && showFinder && hasName && (
+            <TypeFinder
+              onFound={handleFound}
+              onChooseMyself={() => {
+                setAuto(false);
+                setShowFinder(false);
+                setFound(null);
+              }}
+            />
+          )}
+
+          {found && (
+            <p className="create-hint" role="status" aria-live="polite">
+              <strong>Found: {found.label}.</strong> {found.what ? `${found.what}. ` : ""}
+              {found.type === "described" ? (
+                <>
+                  Pictures like this are described, not read, and describing them automatically is not
+                  available yet. You can write a description on{" "}
+                  <Link to="/ld">the long description page</Link>.
+                </>
+              ) : found.type === "circuit-unavailable" ? (
+                "Reading circuits is not available here, so choose another type, or write the circuit as a description."
+              ) : (
+                "If that is wrong, change the image type above. Nothing else has been sent."
+              )}
             </p>
           )}
 
@@ -551,7 +654,12 @@ export default function CreatePage() {
           )}
 
           {!isChart && showUpload && isCircuit && hasName && circuitOptions && (
-            <CircuitUploadPanel name={name} sharing={sharing} options={circuitOptions} />
+            <CircuitUploadPanel
+              name={name}
+              sharing={sharing}
+              options={circuitOptions}
+              initialFile={found?.file ?? null}
+            />
           )}
 
           {!isChart && showUpload && canUpload && !isCircuit && (
