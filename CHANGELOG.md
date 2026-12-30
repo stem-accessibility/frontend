@@ -7,6 +7,9 @@ API contract name the matching backend release.
 ## [Unreleased]
 
 ### Added
+- Create: reading a picture now shows one reading view for every kind: the picture you chose, one status line
+  (announced, and the reason when it fails, as an alert), a seconds counter that is not announced, and what the
+  reading will make. It replaces the older plain status box.
 - Create: **Find it for me.** The Image type menu now starts on "Find it for me from a picture". Choose a
   picture and press "Find the type": that button is the agreement to send the picture to an AI model (through
   OpenRouter, zero data retention), and it is asked again for every picture. The page then goes on as if you

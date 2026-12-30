@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { apiFetch, apiUpload, publicFetch } from "../lib/api";
 import type { FlowchartData } from "../types/types";
-import UploadJobStatus from "../components/upload/UploadJobStatus";
+import ReadingView from "../features/create/ReadingView";
+import { MAKES } from "../features/create/makes";
 import { logResearchEvent } from "../lib/logResearchEvent";
 import {
   DIAGRAM_TYPES,
@@ -119,7 +120,6 @@ export default function CreatePage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
-  const [jobId, setJobId] = useState<number | null>(null);
 
   const hasName = name.trim().length > 0;
   const isCircuit = type === "circuit";
@@ -240,13 +240,11 @@ export default function CreatePage() {
     setBusy(true);
     setStatusIsError(false);
     setStatus("Uploading image…");
-    setJobId(null);
 
     try {
       const formData = new FormData();
       formData.append("file", file);
       const job = await apiUpload<{ job_id: number }>("/jobs/process-upload", formData);
-      setJobId(job.job_id);
       logResearchEvent({
         event_type: "Upload_Image",
         editor_mode: "image",
@@ -737,7 +735,7 @@ export default function CreatePage() {
               </div>
               {!file && !busy && <p className="create-why">Choose an image file to continue.</p>}
 
-              <UploadJobStatus busy={busy} status={status} jobId={jobId} error={statusIsError} />
+              <ReadingView file={file} busy={busy} status={status} error={statusIsError} makes={MAKES.diagram} />
             </section>
           )}
         </form>

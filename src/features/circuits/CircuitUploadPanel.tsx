@@ -6,7 +6,8 @@ import { clearLatestDiagramCache } from "../../lib/editorCache";
 import { IMAGE_SHARING_HELP, type Sharing } from "../../lib/sharing";
 import { isStopped, modelDisplayName, pollJob, startCircuitRead } from "./circuits";
 import type { CircuitOptions, CircuitResult } from "./circuit";
-import UploadJobStatus from "../../components/upload/UploadJobStatus";
+import ReadingView from "../create/ReadingView";
+import { MAKES } from "../create/makes";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 const ACCEPTED = new Set(ACCEPT.split(","));
@@ -46,7 +47,6 @@ export default function CircuitUploadPanel({ name, sharing, options, initialFile
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
-  const [jobId, setJobId] = useState<number | null>(null);
   const model = modelDisplayName(options.model);
 
   // Leaving the page stops waiting for a read, and a read that finishes after that is dropped: it
@@ -88,10 +88,8 @@ export default function CircuitUploadPanel({ name, sharing, options, initialFile
     setBusy(true);
     setStatusIsError(false);
     setStatus("Uploading the picture…");
-    setJobId(null);
     try {
       const job = await startCircuitRead(file);
-      setJobId(job);
       setStatus("Reading the circuit. This usually takes under a minute…");
       const result = await pollJob<CircuitResult>(job, { signal });
       if (signal?.aborted) return;
@@ -231,7 +229,7 @@ export default function CircuitUploadPanel({ name, sharing, options, initialFile
       </div>
       {!file && !busy && !fileError && <p className="create-why">Choose a picture to continue.</p>}
 
-      <UploadJobStatus busy={busy} status={status} jobId={jobId} error={statusIsError} />
+      <ReadingView file={file} busy={busy} status={status} error={statusIsError} makes={MAKES.circuit} />
     </section>
   );
 }
