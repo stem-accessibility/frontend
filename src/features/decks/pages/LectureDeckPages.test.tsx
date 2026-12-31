@@ -273,11 +273,11 @@ describe("/lecture-decks/:id", () => {
     ]);
   });
 
-  it("step 3 reads circuits, gives described kinds their own card, and says the rest can't be read yet", async () => {
+  it("step 3 reads circuits, gives described and flowchart kinds their own card, and says charts can't be read yet", async () => {
     const list = [
       diagram({ diagram_id: "c", kind: "circuit", status: "draft", has_result: false, attempts: 0, attempts_left: 2 }),
       diagram({ diagram_id: "p", kind: "photograph", status: "draft", has_result: false, what: "a heart" }),
-      diagram({ diagram_id: "f", kind: "flowchart", status: "draft", has_result: false, what: "a process" }),
+      diagram({ diagram_id: "f", kind: "chart", status: "draft", has_result: false, what: "a process" }),
       diagram({ diagram_id: "s", kind: "decorative", skipped: true, status: "draft", has_result: false }),
     ];
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: list }));
@@ -287,7 +287,7 @@ describe("/lecture-decks/:id", () => {
     expect(await screen.findByRole("button", { name: "Read the 1 box not read yet" })).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(2); // the circuit and the photograph
     expect(screen.getByRole("heading", { name: "Slide 1, box 2: Photograph, a heart" })).toBeTruthy();
-    expect(screen.getByText(/Flowchart \(a process\)\. Reading this kind of figure is not available yet/)).toBeTruthy();
+    expect(screen.getByText(/Chart \(a process\)\. Reading this kind of figure is not available yet/)).toBeTruthy();
     // The agreement is said once, and the card's button is described by it.
     expect(screen.getAllByText(/Write it for me and Write all send the picture/)).toHaveLength(1);
   });
@@ -339,6 +339,73 @@ describe("/lecture-decks/:id", () => {
     await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "p"));
     expect(vi.mocked(updateDiagram).mock.calls[0][2]).toMatchObject({ short_alt: "A heart in section.", summary: "Four chambers." });
     expect(await within(article).findByRole("link", { name: "Open it" })).toBeTruthy();
+  });
+
+  it("a flowchart box is read with Read all, and its card starts from the drafted words", async () => {
+    const box = diagram({
+      diagram_id: "f", kind: "flowchart", status: "draft", has_result: false, has_crop: true, short_alt: null,
+      what: "a process", attempts: 0, attempts_left: 2,
+      draft_short_alt: "A flowchart from Start to Stop.", draft_summary: "Start leads to Stop.",
+    });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: null });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(readBox).mockResolvedValue({ diagram_id: "f" });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article", { name: /Flowchart, a process/ });
+    await waitFor(() => expect((within(article).getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A flowchart from Start to Stop."));
+    expect(within(article).getByText(/drafted while the model looked at the whole slide/)).toBeTruthy();
+    expect((within(article).getByLabelText("Title") as HTMLInputElement).value).toBe("a process");
+    expect(within(article).getByText("Read the box to find its shapes and links, then check the words and confirm.")).toBeTruthy();
+    expect(screen.getByText(/also sends its picture to Google Cloud Vision/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Read the 1 box not read yet" }));
+    await waitFor(() => expect(readBox).toHaveBeenCalledWith("d1", "f", expect.anything()));
+  });
+
+  it("a flowchart card says how many shapes and links were read, saves the drafted words, and confirms", async () => {
+    const box = diagram({
+      diagram_id: "f", kind: "flowchart", status: "done", has_result: true, has_crop: true, short_alt: null,
+      what: "a process", attempts: 1, attempts_left: 1, draft_short_alt: "A flowchart.", draft_summary: "",
+    });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    const graph = { nodes: [{ id: "a" }, { id: "b" }, { id: "c" }], edges: [{ id: "e1" }, { id: "e2" }] };
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: { json_data: graph as never } });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(updateDiagram).mockResolvedValue({ ...box, short_alt: "A flowchart.", result: null });
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: { ...box, status: "confirmed", flowchart_id: "f9" }, flowchart_id: "f9", created: true });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article");
+    expect(await within(article).findByText("Read: 3 shapes and 2 links. Check the words, then confirm.")).toBeTruthy();
+    expect(within(article).getByRole("button", { name: "Read again" })).toBeTruthy();
+    expect(within(article).getByText("1 read left for this box.")).toBeTruthy();
+    await user.click(within(article).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "f"));
+    expect(vi.mocked(updateDiagram).mock.calls[0][2]).toMatchObject({ short_alt: "A flowchart.", title: "a process" });
+    const link = await within(article).findByRole("link", { name: /Open it in the editor/ });
+    expect(link.getAttribute("href")).toBe("/editor/f9");
+  });
+
+  it("a flowchart that could not be read says so in words, and a missing diagram is named when confirming", async () => {
+    const box = diagram({
+      diagram_id: "f", kind: "tree", status: "draft", has_result: false, has_crop: true, short_alt: null,
+      attempts: 0, attempts_left: 2,
+    });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: null });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(readBox).mockRejectedValue(new ApiError(400, "400 Bad Request: No images or diagrams found. Add if missing.", { error: "No images or diagrams found. Add if missing." }));
+    vi.mocked(updateDiagram).mockResolvedValue({ ...box, short_alt: "Words.", result: null });
+    vi.mocked(confirmDiagram).mockRejectedValue(new ApiError(409, "409 Conflict: missing", { missing: ["diagram"] }));
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article");
+    await user.click(within(article).getByRole("button", { name: "Read this box" }));
+    expect(await within(article).findByText(/Reading failed: .*No images or diagrams found\. Add if missing\./)).toBeTruthy();
+    await user.type(within(article).getByLabelText("Alt text"), "Words.");
+    await user.click(within(article).getByRole("button", { name: "Confirm" }));
+    expect(await within(article).findByText("Missing the shapes and links (read the box first).")).toBeTruthy();
   });
 
   it("the review step with a described card has no axe violations", async () => {

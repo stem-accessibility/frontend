@@ -23,7 +23,7 @@ import {
   type LectureDeckDetail,
 } from "../services/lectureDecks";
 import type { Sharing } from "../../../lib/sharing";
-import { isDescribed, isReadable, kindLabel } from "../services/figureKinds";
+import { isDescribed, isReadable, isStructured, kindLabel } from "../services/figureKinds";
 import DeckDescribedCard from "../components/DeckDescribedCard";
 import "../components/lectureDecks.css";
 import "../../../components/access-reps/styles/AccessibleTable.css";
@@ -266,7 +266,7 @@ export default function LectureDeckPage() {
   const readAll = async () => {
     if (!deck) return;
     const todo = deck.diagrams.filter(
-      (d) => !d.skipped && isReadable(d.kind) && d.status === "draft" && d.attempts_left > 0 && !readsInFlight.current.has(d.diagram_id)
+      (d) => !d.skipped && (isReadable(d.kind) || isStructured(d.kind)) && d.status === "draft" && d.attempts_left > 0 && !readsInFlight.current.has(d.diagram_id)
     );
     setError("");
     setStatus(`Reading ${todo.length} ${todo.length === 1 ? "box" : "boxes"}, ${AT_ONCE} at a time…`);
@@ -395,7 +395,7 @@ export default function LectureDeckPage() {
   }
 
   const slide = deck.slides.find((s) => s.page === page) ?? deck.slides[0];
-  const unread = deck.diagrams.filter((d) => !d.skipped && isReadable(d.kind) && d.status === "draft" && d.attempts_left > 0).length;
+  const unread = deck.diagrams.filter((d) => !d.skipped && (isReadable(d.kind) || isStructured(d.kind)) && d.status === "draft" && d.attempts_left > 0).length;
   const confirmed = deck.diagrams.filter((d) => d.status === "confirmed");
   const publicPath = deck.public_slug ? `/d/${deck.public_slug}` : null;
 
@@ -582,11 +582,13 @@ export default function LectureDeckPage() {
             </button>
           </div>
           {deck.diagrams.length === 0 && <p>No boxes yet. Go back to step 2 and draw them.</p>}
-          {deck.diagrams.some((d) => !d.skipped && isDescribed(d.kind)) && (
+          {deck.diagrams.some((d) => !d.skipped && (isDescribed(d.kind) || isStructured(d.kind))) && (
             <p id={`${id}-ai-note`} className="deck-hint">
               Write it for me and Write all send the picture in a box to an AI model, through OpenRouter, which is set to
-              use only providers that keep no data (zero data retention). These providers are not FERPA approved. Do not
-              use slides with personal or confidential information.
+              use only providers that keep no data (zero data retention).
+              {deck.diagrams.some((d) => !d.skipped && isStructured(d.kind)) &&
+                " Reading a flowchart, tree or linked list also sends its picture to Google Cloud Vision to read its text. Google Cloud Vision is separate and is not covered by that setting."}{" "}
+              These providers are not FERPA approved. Do not use slides with personal or confidential information.
             </p>
           )}
           {[...bySlide.entries()]
@@ -608,14 +610,16 @@ export default function LectureDeckPage() {
                   </div>
                 )}
                 {list.map((d, i) =>
-                  d.skipped ? null : isDescribed(d.kind) ? (
+                  d.skipped ? null : isDescribed(d.kind) || isStructured(d.kind) ? (
                     <DeckDescribedCard
                       key={d.diagram_id}
                       deckId={deckId}
                       diagram={d}
                       number={i + 1}
                       noteId={`${id}-ai-note`}
+                      busy={reading.has(d.diagram_id)}
                       onChanged={onDiagramChanged}
+                      onRead={isStructured(d.kind) ? readOne : undefined}
                     />
                   ) : isReadable(d.kind) ? (
                     <DeckReviewCard
