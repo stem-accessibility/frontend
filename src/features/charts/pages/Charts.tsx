@@ -144,7 +144,7 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
 
   const handlePermalinkCreate = async () => {
     if (!user) {
-      setError("Sign in to save a link to this chart.");
+      setError("Create an account to save a link to this chart.");
       return;
     }
     if (!dataset || !config.valueColumn) {
@@ -299,10 +299,10 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
               note={
                 !user ? (
                   <p>
-                    Sign in to save a link.{" "}
+                    Create an account to save a link.{" "}
                     {/* A new tab, so the data and settings on this page are not lost. */}
-                    <a href="/login?next=%2Fupload" target="_blank" rel="noopener noreferrer">
-                      Sign in<span className="sr-only"> (opens in a new tab)</span>
+                    <a href="/login?mode=signup" target="_blank" rel="noopener noreferrer">
+                      Log in or sign up<span className="sr-only"> (opens in a new tab)</span>
                     </a>
                     , then come back here and create the link.
                   </p>

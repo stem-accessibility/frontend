@@ -17,6 +17,17 @@ function getTitle(mode: Mode) {
   }
 }
 
+/** What each `reason` says. These are things the site does only with an account. */
+const NEEDS_ACCOUNT: Record<string, string> = {
+  decks: "Slide decks need an account.",
+  visibility: "Choosing who can see your STEM image needs an account.",
+  original: "Keeping your original picture needs an account.",
+  ai: "Using an AI model needs an account.",
+  type: "Finding the type automatically uses an AI model, which needs an account.",
+  circuit: "Circuits need an account.",
+  more: "A second STEM image needs an account.",
+};
+
 export default function AuthPage() {
   const nav = useNavigate();
   const location = useLocation();
@@ -29,7 +40,14 @@ export default function AuthPage() {
     return "/dashboard";
   }, [location.search]);
 
-  const [mode, setMode] = useState<Mode>("login");
+  // Pages that need an account send people here with `mode=signup` and a `reason` (what needs one).
+  const reason = useMemo(() => {
+    const code = new URLSearchParams(location.search).get("reason");
+    return code ? NEEDS_ACCOUNT[code] ?? null : null;
+  }, [location.search]);
+  const [mode, setMode] = useState<Mode>(
+    new URLSearchParams(location.search).get("mode") === "signup" ? "signup" : "login"
+  );
   const [busy, setBusy] = useState(false);
 
   const [email, setEmail] = useState("");
@@ -166,6 +184,11 @@ export default function AuthPage() {
     <div className="auth-page">
       <div className="auth-card">
         <h1 className="auth-title">{title}</h1>
+        {reason && (
+          <p role="status" className="auth-reason">
+            {reason} Log in or sign up to continue.
+          </p>
+        )}
         <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
           <button
             type="button"

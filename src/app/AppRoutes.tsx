@@ -28,7 +28,7 @@ import SlideDeckResultsPage from "../features/decks/slide-decks-demo/SlideDeckRe
 import LectureDecksPage from "../features/decks/pages/LectureDecksPage";
 import LectureDeckPage from "../features/decks/pages/LectureDeckPage";
 import DiagramEditorPage from "../pages/DiagramEditorPage";
-import TryPage from "../pages/TryPage";
+import TryPage from "../pages/NewEditorPage";
 import PermalinkContent from "../components/access-reps/PermalinkContent";
 import PermalinkJsonPage from "../components/access-reps/PermalinkJsonPage";
 
@@ -57,7 +57,8 @@ export default function AppRoutes() {
       <Route path="/login" element={<AuthPage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/browse" element={<PublicRepoPage />} />
-      <Route path="/try" element={<TryPage />} />
+      <Route path="/try" element={<Navigate to="/create" replace />} />
+      <Route path="/editor" element={<TryPage />} />
       <Route path="/examples" element={<Navigate to="/browse" replace />} />
 
       {/* Grafari (public for now) */}
@@ -109,31 +110,9 @@ export default function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route
-        path="/upload"
-        element={
-          <RequireAuth>
-            <UploadPage />
-          </RequireAuth>
-        }
-      />
+      <Route path="/upload" element={<UploadPage />} />
       <Route path="/create/markdown" element={<Navigate to="/create" replace />} />
-      <Route
-        path="/create"
-        element={
-          <RequireAuth>
-            <CreatePage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/editor"
-        element={
-          <RequireAuth>
-            <DiagramEditorPage />
-          </RequireAuth>
-        }
-      />
+      <Route path="/create" element={<CreatePage />} />
       <Route
         path="/editor/:id"
         element={

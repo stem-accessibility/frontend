@@ -11,6 +11,9 @@ type Props = {
   disableSave?: boolean;
 
   isDirty: boolean;
+  /** The page readers get: the shared page when shared, otherwise the owner's own view. Null until saved. */
+  pagePath?: string | null;
+  pageLabel?: string;
   editorMode: EditorMode;
   onEditorModeChange: (mode: EditorMode) => void;
 };
@@ -23,6 +26,8 @@ export default function EditorToolbar({
   isSaving,
   disableSave,
   isDirty,
+  pagePath = null,
+  pageLabel = "Open shared page",
   editorMode,
   onEditorModeChange,
 }: Props) {
@@ -81,6 +86,13 @@ export default function EditorToolbar({
         className="canvas-toolbar__group"
         style={{ display: "flex", gap: 10, alignItems: "center" }}
       >
+        {pagePath && (
+          <a className="canvas-toolbar__btn" href={pagePath} target="_blank" rel="noopener noreferrer">
+            {pageLabel}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
+
         <button
           type="button"
           className={

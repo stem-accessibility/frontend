@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { logResearchEvent } from "../lib/logResearchEvent";
+import { guestFetch } from "../lib/guest";
 import { DIAGRAM_TYPES, supportsImageUpload } from "../imageTypes/diagramTypes";
 import type { DiagramType } from "../imageTypes/diagramTypes";
 import { SHARING_OPTIONS, type Sharing, DEFAULT_SHARING } from "../lib/sharing";
 import { getCircuitOptions } from "../features/circuits/circuits";
 import type { CircuitOptions } from "../features/circuits/circuit";
 import ReadingView from "../features/create/ReadingView";
+import GuestImageNotice from "../features/create/GuestImageNotice";
 import { MAKES } from "../features/create/makes";
 import {
   classifyImage,
@@ -46,7 +48,11 @@ const megabytes = (bytes: number) => `${Math.round((bytes / (1024 * 1024)) * 10)
 export default function UploadPage() {
   const id = useId();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  // Without an account the page is the same, but a few choices need one: they lead to the login page.
+  const guest = !authLoading && !user;
+  const needsAccount = (reason: string) => navigate(`/login?mode=signup&next=${encodeURIComponent("/upload")}&reason=${reason}`);
+  const acct = guest ? " (needs an account)" : "";
 
   const [file, setFile] = useState<File | null>(null);
   const [fileProblem, setFileProblem] = useState("");
@@ -62,7 +68,9 @@ export default function UploadPage() {
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const [findError, setFindError] = useState("");
-  const [described, setDescribed] = useState<{ what: string } | null>(null);
+  const [described, setDescribed] = useState<{ what: string; chosen: boolean } | null>(null);
+  // Whether this browser already has its one guest STEM image.
+  const [guestHasImage, setGuestHasImage] = useState(false);
   const [readingType, setReadingType] = useState<FoundType | null>(null);
 
   const singleButton = useRef<HTMLButtonElement>(null);
@@ -85,6 +93,25 @@ export default function UploadPage() {
   useEffect(() => {
     singleButton.current?.focus();
   }, []);
+
+  // A person without an account may keep one STEM image in this browser. Original pictures are not kept.
+  const signedIn = !!user;
+  const originalDefaulted = useRef(false);
+  useEffect(() => {
+    if (authLoading) return;
+    if (!originalDefaulted.current) {
+      originalDefaulted.current = true;
+      setOriginal(signedIn ? "keep" : "discard");
+    }
+    if (signedIn) return;
+    let cancelled = false;
+    guestFetch<unknown | null>("/guest/image")
+      .then((img) => !cancelled && setGuestHasImage(!!img))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, signedIn]);
 
   // Circuits are read by an AI model, and only when this server can: ask once.
   const [circuitOptions, setCircuitOptions] = useState<CircuitOptions | null>(null);
@@ -148,7 +175,19 @@ export default function UploadPage() {
         field: "file",
         message: `${file.name} is ${megabytes(file.size)}. Pictures of circuits can be up to ${megabytes(circuitOptions.max_image_bytes)}; choose a smaller one or crop it.`,
       });
+    if (guest && guestHasImage && type !== "chart")
+      out.push({ field: "type", message: "You already have a STEM image in this browser. Create an account to keep it and make more." });
     return out;
+  }
+
+  /** The first choice that needs an account, if this person has none. */
+  function firstAccountReason(): string | null {
+    if (!guest) return null;
+    if (sharing !== "link") return "visibility";
+    if (original !== "discard") return "original";
+    if (ai === "ok") return "ai";
+    if (type === "circuit") return "circuit";
+    return null;
   }
 
   async function upload() {
@@ -157,6 +196,11 @@ export default function UploadPage() {
     setProblems(found);
     setAttempt((n) => n + 1);
     if (found.length > 0) return;
+    const reason = firstAccountReason();
+    if (reason) {
+      needsAccount(reason);
+      return;
+    }
 
     const signal = leftRef.current?.signal;
     setBusy(true);
@@ -197,7 +241,7 @@ export default function UploadPage() {
         setStatus(`Found: ${TYPE_LABEL[kind]}. ${result.what ? result.what + ". " : ""}Reading it…`);
         if (kind === "described") {
           setStatus("");
-          setDescribed({ what: result.what });
+          setDescribed({ what: result.what, chosen: false });
           return;
         }
         if (kind === "circuit" && !circuitOptions) {
@@ -206,6 +250,9 @@ export default function UploadPage() {
           typeRef.current?.focus();
           return;
         }
+      } else if (type === "described") {
+        setDescribed({ what: "", chosen: true });
+        return;
       } else {
         kind = type === "chart" ? "chart" : (normalizeDiagramType(type) as FoundType);
       }
@@ -252,13 +299,14 @@ export default function UploadPage() {
 
   const errorFor = (field: string) => problems.find((p) => p.field === field)?.message;
   const imageTypes = DIAGRAM_TYPES.filter((t) => supportsImageUpload(t.value));
-  const hintFor = type === "auto" ? "" : type === "chart" ? "A chart or graph." : DIAGRAM_TYPES.find((t) => t.value === type)?.hint ?? "";
+  const hintFor = type === "auto" ? "" : type === "chart" ? "A chart or graph." : type === "described" ? "A picture with alt text and a long description, such as a photograph or an illustration." : DIAGRAM_TYPES.find((t) => t.value === type)?.hint ?? "";
   const makes = readingType === "circuit" ? MAKES.circuit : readingType && readingType !== "chart" ? MAKES.diagram : [];
 
   return (
     <div className="create-page">
       <div className="create-shell">
         <h1 className="create-title">Upload a STEM image or slide deck</h1>
+        {guest && guestHasImage && <GuestImageNotice next="/upload" />}
 
         <div className="create-actions" role="group" aria-label="What to upload">
           <button
@@ -274,7 +322,7 @@ export default function UploadPage() {
             type="button"
             className="btn btn--outline"
             aria-describedby={`${id}-deck-help`}
-            onClick={() => deckInput.current?.click()}
+            onClick={() => (guest ? needsAccount("decks") : deckInput.current?.click())}
           >
             Upload a whole slide deck
           </button>
@@ -396,9 +444,11 @@ export default function UploadPage() {
                 {imageTypes.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
+                    {t.value === "circuit" ? acct : ""}
                   </option>
                 ))}
                 <option value="chart">Chart</option>
+                <option value="described">Described image</option>
               </select>
               {findError && (
                 <p id={`${id}-type-find`} className="create-error">
@@ -430,7 +480,10 @@ export default function UploadPage() {
                     checked={sharing === o.value}
                     onChange={() => setSharing(o.value)}
                   />
-                  <span className="create-radio__label">{o.label}</span>
+                  <span className="create-radio__label">
+                    {o.label}
+                    {o.value !== "link" ? acct : ""}
+                  </span>
                   <span className="create-radio__help">{o.help}</span>
                 </label>
               ))}
@@ -459,7 +512,7 @@ export default function UploadPage() {
                   onChange={() => setAi("ok")}
                   aria-describedby={`${id}-ai-ok-help`}
                 />
-                <span className="create-radio__label">OK to use AI models</span>
+                <span className="create-radio__label">OK to use AI models{acct}</span>
                 <span id={`${id}-ai-ok-help`} className="create-radio__help">
                   The picture is sent to an AI model, through OpenRouter, and flowchart pictures are also sent to Google
                   Cloud Vision to read their text. OpenRouter is set to use only providers that keep no data (zero data
@@ -494,7 +547,7 @@ export default function UploadPage() {
               </label>
               <label className="create-radio">
                 <input type="radio" name={`${id}-orig`} checked={original === "keep" || (original === "show" && !showAllowed)} onChange={() => setOriginal("keep")} />
-                <span className="create-radio__label">Keep it privately</span>
+                <span className="create-radio__label">Keep it privately{acct}</span>
                 <span className="create-radio__help">Only you can see it. It is deleted when you delete the STEM image.</span>
               </label>
               <label className="create-radio">
@@ -506,7 +559,7 @@ export default function UploadPage() {
                   aria-describedby={!showAllowed ? `${id}-show-why` : undefined}
                   onChange={() => showAllowed && setOriginal("show")}
                 />
-                <span className="create-radio__label">Show it on the shared page</span>
+                <span className="create-radio__label">Show it on the shared page{acct}</span>
                 <span id={`${id}-show-why`} className="create-radio__help">
                   {showAllowed
                     ? "Choose this only if you have the right to share the source image."
@@ -523,7 +576,7 @@ export default function UploadPage() {
 
             {described && (
               <p className="create-hint" role="status">
-                <strong>Found: Described image.</strong> {described.what ? `${described.what}. ` : ""}Pictures like this are
+                <strong>{described.chosen ? "Described image." : "Found: Described image."}</strong> {described.what ? `${described.what}. ` : ""}Pictures like this are
                 described, not read, and describing them automatically is not available yet. You can write a description on{" "}
                 <Link to="/ld">the long description page</Link>.
               </p>

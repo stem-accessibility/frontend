@@ -1,10 +1,13 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DIAGRAM_TYPES, normalizeDiagramType, supportsTextEditing } from "../imageTypes/diagramTypes";
 import type { DiagramType } from "../imageTypes/diagramTypes";
 import { DEFAULT_SHARING, SHARING_OPTIONS, type Sharing } from "../lib/sharing";
 import { logResearchEvent } from "../lib/logResearchEvent";
+import { useAuth } from "../auth/AuthProvider";
+import { guestFetch } from "../lib/guest";
 import { startMarkdown, startVisual } from "../features/create/openEditor";
+import GuestImageNotice from "../features/create/GuestImageNotice";
 import { CsvUploadPanel } from "../features/charts/components/CsvUploadPanel";
 import { SONIFICATION_PRESETS } from "../features/charts/sonification/sonificationPresets";
 import type { ParsedDataset, SonificationPresetId } from "../types/types";
@@ -17,6 +20,21 @@ import "./styles/CreatePage.css";
 export default function CreatePage() {
   const id = useId();
   const navigate = useNavigate();
+  const { user, isLoading: authLoading } = useAuth();
+  // Without an account a few choices lead to the login page; one STEM image is kept in this browser.
+  const guest = !authLoading && !user;
+  const acct = guest ? " (needs an account)" : "";
+  const [guestHasImage, setGuestHasImage] = useState(false);
+  useEffect(() => {
+    if (!guest) return;
+    let cancelled = false;
+    guestFetch<unknown | null>("/guest/image")
+      .then((img) => !cancelled && setGuestHasImage(!!img))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [guest]);
   const [name, setName] = useState("");
   const [type, setType] = useState<DiagramType | "chart">("flowchart");
   const [sharing, setSharing] = useState<Sharing>(DEFAULT_SHARING);
@@ -33,6 +51,11 @@ export default function CreatePage() {
 
   /** Without a name the editors cannot open; say so, and go to the Name field. */
   function needName(go: () => void) {
+    if (guest && sharing !== "link") {
+      navigate(`/login?mode=signup&next=${encodeURIComponent("/create")}&reason=visibility`);
+      return;
+    }
+    if (guest && guestHasImage) return;
     if (!hasName) {
       setNameMissing(true);
       nameRef.current?.focus();
@@ -65,6 +88,7 @@ export default function CreatePage() {
     <div className="create-page">
       <div className="create-shell">
         <h1 className="create-title">Create</h1>
+        {guest && guestHasImage && <GuestImageNotice next="/create" />}
         <p className="create-subtitle">
           Start an empty STEM image: choose its type, then write it as text or draw it. To make one from a
           picture or a slide deck, use Upload.
@@ -167,7 +191,10 @@ export default function CreatePage() {
                     checked={sharing === o.value}
                     onChange={() => setSharing(o.value)}
                   />
-                  <span className="create-radio__label">{o.label}</span>
+                  <span className="create-radio__label">
+                    {o.label}
+                    {o.value !== "link" ? acct : ""}
+                  </span>
                   <span className="create-radio__help">{o.help}</span>
                 </label>
               ))}

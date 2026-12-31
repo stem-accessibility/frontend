@@ -351,6 +351,19 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           setSharing(normalizeSharing(fc.sharing ?? "link"));
           setPublicSlug(fc.public_slug ?? null);
           setPublishedAt(fc.published_at ?? null);
+        } else if (localStorage.getItem("pendingType")) {
+          // Started from Create or Upload: the name and type chosen there, empty or from an example.
+          const md = pendingMarkdownRef.current;
+          const parsed = md ? parseMermaidText(md) : null;
+          setFlowchartData(parsed && !parsed.error ? parsed.data : createEmptyFlowchart());
+          setOriginalFlowchart(createEmptyFlowchart());
+          setTitle(localStorage.getItem("latestTitle") || "");
+          if (md) {
+            skipNextMermaidSyncRef.current = true;
+            setMermaidText(md);
+            localStorage.removeItem("pendingMarkdown");
+          }
+          setSharing("link");
         } else {
           const example = MARKDOWN_EXAMPLES.flowchart;
           const parsed = parseMermaidText(example);
@@ -954,6 +967,14 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
               isSaving={isLoading}
               disableSave={!flowchartData}
               isDirty={isDirty}
+              pagePath={
+                isPublished && publicSlug && sharing !== "private"
+                  ? `/p/${encodeURIComponent(publicSlug)}`
+                  : activeFlowchartId && !guest
+                    ? `/flowchart/${encodeURIComponent(activeFlowchartId)}`
+                    : null
+              }
+              pageLabel={isPublished && publicSlug && sharing !== "private" ? "Open shared page" : "Share page"}
               editorMode={editorMode}
               onEditorModeChange={(nextMode) => {
                 logResearchEvent({

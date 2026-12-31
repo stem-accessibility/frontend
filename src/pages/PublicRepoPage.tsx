@@ -161,7 +161,7 @@ export default function PublicRepoPage() {
             <div className="repo-empty">
               <div className="repo-empty__title">None available.</div>
               <div className="repo-empty__body">
-                <Link to="/try">Try it</Link> or <Link to="/upload">upload one</Link>, or <Link to="/about">about</Link>.
+                <Link to="/upload">Upload one</Link> or read <Link to="/about">about</Link>.
               </div>
             </div>
           ) : (

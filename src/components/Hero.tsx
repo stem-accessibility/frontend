@@ -33,18 +33,14 @@ const Hero: React.FC = () => {
         </ul>
 
         <div className="hero__actions">
-          {user ? (
-            <Link className="btn hero__cta" to="/upload">
-              Upload a STEM image or slide deck
-            </Link>
-          ) : (
-            <Link className="btn hero__cta" to="/login">
-              Log in or sign up to create
+          <Link className="btn hero__cta" to="/upload">
+            Upload a STEM image or slide deck
+          </Link>
+          {!user && (
+            <Link className="btn btn--secondary hero__secondary" to="/login">
+              Log in or sign up
             </Link>
           )}
-          <Link className="btn btn--secondary hero__secondary" to="/try">
-            Try it out
-          </Link>
           <Link className="btn btn--outline hero__secondary" to="/browse">
             Browse public STEM images
           </Link>
