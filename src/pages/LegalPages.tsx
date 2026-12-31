@@ -39,8 +39,9 @@ export function PrivacyPage() {
     <Page id="privacy-title" title="Privacy policy">
       <Section id="privacy-who" title="Who we are">
         <p className="about__p">
-          STEM-Accessibility is a research project at the University of Washington that helps make figures in STEM
-          courses accessible. Questions: <Contact />.
+          STEM-Accessibility (<a href="https://stem-access.org">stem-access.org</a>) is a research project at the
+          University of Washington that helps make figures in STEM courses accessible. This page says what the site
+          stores and why, and it applies to this site only. Questions: <Contact />.
         </p>
       </Section>
 
@@ -66,7 +67,68 @@ export function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section id="privacy-ai" title="Who else handles it">
+      <Section id="privacy-google" title="Google user data">
+        <p className="about__p">
+          This section is about information we receive from Google when you choose <em>Continue with Google</em>.
+        </p>
+        <ul>
+          <li>
+            <strong>What we access.</strong> Only your email address and your name, from the basic Google sign-in
+            permissions (<code>openid</code>, <code>email</code> and <code>profile</code>). We do not ask for access to
+            your Gmail, Drive, Calendar, contacts or any other Google data, and we cannot see your Google password.
+          </li>
+          <li>
+            <strong>How we use it.</strong> Only to create your STEM-Accessibility account, 
+            recognise you when you come back, and  show your name or email on your account page. We do not use it for
+            advertising, we do not use it to train AI models, and we do not send it to any AI models that describe
+            figures.
+          </li>
+          <li>
+            <strong>Who we share it with.</strong> No one, other than the services that store it and run the site on our
+            behalf (Supabase, which holds the database, and Google Cloud and Vercel, which host the site), and only so the
+            site works. We do not sell it, rent it, or give it to advertisers or data brokers, and we disclose it
+            otherwise only if the law requires.
+          </li>
+          <li>
+            <strong>How long we keep it, and how to remove it.</strong> For as long as your account exists. To delete your
+            account and the Google information with it, write to <Contact />. You can also stop Google sign-in at any
+            time by removing STEM-Accessibility from the apps with access to your account at{" "}
+            <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">
+              myaccount.google.com/permissions
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            .
+          </li>
+          <li>
+            <strong>Google&rsquo;s rules.</strong> STEM-Accessibility&rsquo;s use and transfer to any other app of
+            information received from Google APIs will adhere to the{" "}
+            <a
+              href="https://developers.google.com/terms/api-services-user-data-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google API Services User Data Policy
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            , including the Limited Use requirements.
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="privacy-protect" title="How we protect your information">
+        <ul>
+          <li>Everything between your browser, our server and our services travels over encrypted (HTTPS) connections.</li>
+          <li>The database is kept by Supabase, which encrypts stored data. Access is limited by account, so that signed-in
+            people can reach only their own private figures and notes, and a sign-in token is checked on every request.</li>
+          <li>Only the project team can reach the server and the database, and the keys for them are kept out of the
+            website&rsquo;s code and out of the browser.</li>
+          <li>Private figures and notes are never listed or shared. A figure is public only if its owner makes it so.</li>
+          <li>No method is perfectly secure. If we learn that your information was exposed, we will tell the people
+            affected and the University of Washington as the law and its policies require.</li>
+        </ul>
+      </Section>
+
+      <Section id="privacy-ai" title="Who else interacts with data">
         <p className="about__p">To run the site we use cloud services:</p>
         <ul>
           <li>
@@ -99,8 +161,9 @@ export function PrivacyPage() {
 
       <Section id="privacy-changes" title="Changes">
         <p className="about__p">
-          If this changes in a way that matters, we will update the date above. Our{" "}
-          <Link to="/terms">terms of use</Link> also apply.
+          When this page changes we update the date at the top. If we change how we use Google user data, we will tell
+          account holders by email before the change takes effect, and we will not use Google user data in a new way
+          without asking you first. Our <Link to="/terms">terms of use</Link> also apply.
         </p>
       </Section>
     </Page>
