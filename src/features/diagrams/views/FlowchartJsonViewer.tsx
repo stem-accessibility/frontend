@@ -68,9 +68,9 @@ type CopyItem = { label: string; value: string };
 type FlowchartJsonViewerProps = {
   title?: string;
 
-  /** Label/value shown as the primary identifier (e.g., "Flowchart ID", "Public slug") */
-  primaryIdLabel: string;
-  primaryIdValue: string;
+  /** An identifier to show and copy (owner page only); left out on the public page. */
+  primaryIdLabel?: string;
+  primaryIdValue?: string;
 
   /** Where the “Back” link should point */
   backLabel: string;
@@ -125,7 +125,7 @@ const FlowchartJsonViewer: React.FC<FlowchartJsonViewerProps> = ({
       {/* Top bar */}
       <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
         <div>
-          <h2 style={{ margin: 0 }}>{title}</h2>
+          <h1 style={{ margin: 0 }}>{title}</h1>
           <div style={{ marginTop: "6px" }}>
             <Link to={backTo}>{backLabel}</Link>
           </div>
@@ -171,26 +171,37 @@ const FlowchartJsonViewer: React.FC<FlowchartJsonViewerProps> = ({
               width: "min(520px, 100%)",
             }}
           />
-          <div style={{ fontSize: "0.9rem", color: "#555" }}>
-            Download will save as: <code>{finalFileName}</code>
-          </div>
         </div>
 
         {/* Copy row */}
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-          <div style={{ fontSize: "0.95rem" }}>
-            <strong>{primaryIdLabel}:</strong> <code>{primaryIdValue}</code>
-          </div>
+          {primaryIdLabel && primaryIdValue && (
+            <>
+              <div style={{ fontSize: "0.95rem" }}>
+                <strong>{primaryIdLabel}:</strong> <code>{primaryIdValue}</code>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await copyToClipboard(primaryIdValue);
+                  showToast(ok ? `Copied ${primaryIdLabel}` : "Copy failed");
+                }}
+                style={{ padding: "8px 12px", cursor: "pointer" }}
+              >
+                Copy {primaryIdLabel}
+              </button>
+            </>
+          )}
 
           <button
             type="button"
             onClick={async () => {
-              const ok = await copyToClipboard(primaryIdValue);
-              showToast(ok ? `Copied ${primaryIdLabel}` : "Copy failed");
+              const ok = await copyToClipboard(prettyJson);
+              showToast(ok ? "Copied JSON" : "Copy failed");
             }}
             style={{ padding: "8px 12px", cursor: "pointer" }}
           >
-            Copy {primaryIdLabel}
+            Copy JSON
           </button>
 
           {copyItems.map((item) => (
@@ -224,6 +235,7 @@ const FlowchartJsonViewer: React.FC<FlowchartJsonViewerProps> = ({
             {toast}
           </div>
         )}
+        {/* Always present so a failure or success is announced when it appears. */}
       </div>
 
       {/* JSON */}

@@ -83,7 +83,12 @@ const PublicFlowchart: React.FC = () => {
   }, [public_slug, API_URL]);
 
   if (error) {
-    return <p role="alert" style={{ color: "#b00020" }}>We couldn’t open this STEM image: {error}</p>;
+    return (
+      <div role="alert" style={{ maxWidth: "1100px", margin: "0 auto" }}>
+        <h1>This STEM image is not available</h1>
+        <p>It may have been removed, or its owner may have stopped sharing it.</p>
+      </div>
+    );
   }
 
   if (!data) {
@@ -103,9 +108,6 @@ const publishedLabel = formatDateTime(data.published_at);
         )}
       </div>
 
-      <div style={{ fontSize: 13, opacity: 0.8, alignSelf: "flex-end" }}>
-        <a href="/" style={{ textDecoration: "none" }}>STEM-Accessibility</a>
-      </div>
     </div>
 
       <RepresentationBrowser
@@ -116,6 +118,8 @@ const publishedLabel = formatDateTime(data.published_at);
         title={data.title}
         imageDataUrl={imageDataUrl}
         shareUrl={`${window.location.origin}${window.location.pathname}`}
+        copyLinkUrl={`${window.location.origin}${window.location.pathname}`}
+        developersPath={`${window.location.pathname.replace(/\/$/, "")}/json`}
         initialView={new URLSearchParams(window.location.search).get("view")}
         onViewChange={(next) => {
           const url = new URL(window.location.href);
@@ -124,17 +128,6 @@ const publishedLabel = formatDateTime(data.published_at);
         }}
       />
 
-      <div
-      style={{
-        marginTop: 36,
-        paddingTop: 14,
-        borderTop: "1px solid #eee",
-        fontSize: 12,
-        opacity: 0.75,
-      }}
-    >
-      Published via STEM-Accessibility. This page is a public rendering of a shared STEM image.
-    </div>
     </div>
   );
 };

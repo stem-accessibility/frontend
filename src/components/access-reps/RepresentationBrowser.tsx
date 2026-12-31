@@ -32,6 +32,10 @@ type Props = {
   editPath?: string;
   /** Shared page address, written into the braille file. */
   shareUrl?: string | null;
+  /** Address to copy from the Share row. When given, the page shows Copy link and Copy alt text. */
+  copyLinkUrl?: string | null;
+  /** Where the data page is (a link for developers and researchers in the Share row). */
+  developersPath?: string | null;
   /** View to start on, e.g. from `?view=` in the URL. Falls back to the type's default. */
   initialView?: string | null;
   onViewChange?: (view: ViewId) => void;
@@ -47,6 +51,8 @@ const RepresentationBrowser: React.FC<Props> = ({
   imageDataUrl,
   editPath,
   shareUrl,
+  copyLinkUrl,
+  developersPath,
   initialView,
   onViewChange,
 }) => {
@@ -72,52 +78,109 @@ const RepresentationBrowser: React.FC<Props> = ({
   const view: ViewId = views.some((v) => v.value === requested)
     ? (requested as ViewId)
     : views[0].value;
+  const mainViews = views.filter((v) => !v.print);
+  const printViews = views.filter((v) => v.print);
+  const viewIsPrint = printViews.some((v) => v.value === view);
+  // The print fold is closed unless the page was opened on one of its views (for example ?view=braille).
+  const [printOpen, setPrintOpen] = useState(viewIsPrint);
+  const choose = (next: ViewId) => {
+    setPicked(next);
+    onViewChange?.(next);
+  };
+  // A described image is only words: the alt text, then the long description, with no menu.
+  const onlyWords = type === "described";
+  const copyAlt = async () => {
+    try {
+      await navigator.clipboard.writeText((shortAlt ?? "").trim());
+      setCopyNote("Copied alt text.");
+    } catch {
+      setCopyNote("Could not copy. Select the text and copy it.");
+    }
+  };
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(copyLinkUrl ?? "");
+      setCopyNote("Copied link.");
+    } catch {
+      setCopyNote("Could not copy. Select the link and copy it.");
+    }
+  };
+  const [copyNote, setCopyNote] = useState("");
+
+  const longDescription = wordsOrChart ? (
+    <AccessibleMarkdown content={summary} imageAlt={shortAlt ?? ""} />
+  ) : circuit ? (
+    // The picture is the one the person uploaded (in the fold below), or else the one we drew of the circuit.
+    <>
+      {!imageDataUrl && (
+        <figure className="circuit-figure">
+          <CircuitPicture circuit={circuit} shortAlt={shortAlt} />
+        </figure>
+      )}
+      <AccessibleMarkdown content={summary} imageAlt={shortAlt ?? ""} />
+    </>
+  ) : (
+    <AccessibleMarkdown content={summary} imageAlt={shortAlt ?? ""} flowchartData={data} />
+  );
 
   return (
     <div>
+      {onlyWords ? (
+        <>
+          <AltTextView shortAlt={shortAlt} editPath={editPath} />
+          <div style={{ marginTop: 24 }}>{longDescription}</div>
+        </>
+      ) : (
+        <>
       <label htmlFor="view-select" style={{ fontWeight: "bold" }}>
-        Choose a representation:
+        View as:
       </label>
       <select
         id="view-select"
-        value={view}
-        onChange={(e) => {
-          const next = e.target.value as ViewId;
-          setPicked(next);
-          onViewChange?.(next);
-        }}
+        value={viewIsPrint ? "" : view}
+        onChange={(e) => choose(e.target.value as ViewId)}
         style={{ marginTop: 10, padding: 6, display: "block" }}
       >
-        {views.map((v) => (
+        {viewIsPrint && (
+          <option value="" disabled>
+            (a print or braille view)
+          </option>
+        )}
+        {mainViews.map((v) => (
           <option key={v.value} value={v.value}>
             {v.label}
           </option>
         ))}
       </select>
 
+      {printViews.length > 0 && (
+        <details
+          className="print-options"
+          open={printOpen}
+          onToggle={(e) => setPrintOpen((e.currentTarget as HTMLDetailsElement).open)}
+          style={{ marginTop: 10 }}
+        >
+          <summary>Print and braille options</summary>
+          <ul style={{ listStyle: "none", padding: 0, margin: "8px 0" }}>
+            {printViews.map((v) => (
+              <li key={v.value} style={{ display: "inline-block", marginRight: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  aria-pressed={view === v.value}
+                  onClick={() => choose(v.value)}
+                >
+                  {v.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <div style={{ marginTop: 24, textAlign: "left" }}>
-        {view === "summary" &&
-          (wordsOrChart ? (
-            <AccessibleMarkdown content={summary} imageDataUrl={imageDataUrl} imageAlt={shortAlt ?? ""} />
-          ) : circuit ? (
-            // The picture is the one the person uploaded, or else the one we drew of the circuit.
-            <>
-              {!imageDataUrl && (
-                <figure className="circuit-figure">
-                  <CircuitPicture circuit={circuit} shortAlt={shortAlt} />
-                </figure>
-              )}
-              <AccessibleMarkdown content={summary} imageDataUrl={imageDataUrl} imageAlt={shortAlt ?? ""} />
-            </>
-          ) : (
-            <AccessibleMarkdown
-              content={summary}
-              imageDataUrl={imageDataUrl}
-              imageAlt={shortAlt ?? ""}
-              flowchartData={data}
-            />
-          ))}
-        {view === "alt" && <AltTextView shortAlt={shortAlt} title={title} editPath={editPath} />}
+        {view === "summary" && longDescription}
+        {view === "alt" && <AltTextView shortAlt={shortAlt} editPath={editPath} />}
         {type === "chart" ? (
           (view === "table" || view === "visual" || view === "navigable" || view === "sound") && (
             <Suspense fallback={<p role="status">Loading chart…</p>}>
@@ -168,6 +231,39 @@ const RepresentationBrowser: React.FC<Props> = ({
           />
         )}
       </div>
+        </>
+      )}
+
+      {imageDataUrl && (
+        <details className="original-picture" style={{ marginTop: 24 }}>
+          <summary>Original picture</summary>
+          <img
+            src={imageDataUrl}
+            alt={(shortAlt ?? "").trim() || "The original picture"}
+            style={{ maxWidth: "100%", height: "auto", marginTop: 8 }}
+          />
+        </details>
+      )}
+
+      {copyLinkUrl && (
+        <div className="share-row" style={{ marginTop: 24 }}>
+          <button type="button" className="btn btn--outline" onClick={copyLink}>
+            Copy link
+          </button>{" "}
+          <button type="button" className="btn btn--outline" onClick={copyAlt} disabled={!(shortAlt ?? "").trim()}>
+            Copy alt text
+          </button>
+          {developersPath && (
+            <>
+              {" "}
+              <a href={developersPath}>Developers</a>
+            </>
+          )}
+          <span role="status" style={{ marginLeft: 8 }}>
+            {copyNote}
+          </span>
+        </div>
+      )}
     </div>
   );
 };

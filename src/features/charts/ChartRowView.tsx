@@ -103,10 +103,7 @@ const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
         )}
         {spec ? (
           <>
-            <p>
-              Explore the chart as a structured outline. Use the arrow keys to move: Up and Down change level,
-              Left and Right move between items. Press ? for all keys and t to open the data as a table.
-            </p>
+            <p className="hint">Use the arrow keys to explore. Press ? for all keys.</p>
             <Suspense fallback={<p role="status">Loading navigable chart…</p>}>
               <OlliView spec={spec} label="Navigable chart" />
             </Suspense>
@@ -119,8 +116,7 @@ const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
   }
 
   return (
-    <section aria-labelledby="chart-row-sound-heading">
-      <h2 id="chart-row-sound-heading">Sound</h2>
+    <section aria-label="Sonified version">
       <SonificationPlayer dataset={dataset} config={config} disabled={!config.valueColumn} />
     </section>
   );

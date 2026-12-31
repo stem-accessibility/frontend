@@ -50,22 +50,24 @@ describe("image types", () => {
   });
 
   it("keeps the existing views for the existing types", () => {
+    // One order for every kind: navigable first, then the words, then the table; print views last.
     expect(viewsForType("flowchart", false).map((v) => v.value)).toEqual([
-      "summary",
-      "alt",
-      "table",
       "navigable",
+      "alt",
+      "summary",
+      "table",
       "tactile",
       "braille",
     ]);
+    expect(viewsForType("flowchart", false).filter((v) => v.print).map((v) => v.value)).toEqual(["tactile", "braille"]);
     expect(viewsForType("tree", true)[0].value).toBe("navigable");
   });
 
   it("gives circuits their own views, with a state table and timing run when they have a clock", () => {
     expect(viewsForType("circuit", false).map((v) => v.value)).toEqual([
-      "summary",
-      "alt",
       "navigable",
+      "alt",
+      "summary",
       "connections",
       "table",
       "tactile",
@@ -115,8 +117,8 @@ describe("chart and described images", () => {
 
   it("gives a chart its data, picture, outline and sound, and a described image only its words", () => {
     expect(viewsForType("chart", false).map((v) => v.value)).toEqual([
-      "summary", "alt", "table", "visual", "navigable", "sound",
+      "navigable", "alt", "summary", "table", "visual", "sound",
     ]);
-    expect(viewsForType("described", false).map((v) => v.value)).toEqual(["summary", "alt"]);
+    expect(viewsForType("described", false).map((v) => v.value)).toEqual(["alt", "summary"]);
   });
 });

@@ -62,7 +62,7 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
   const handlePlay = async () => {
     if (playing) return;
     if (!dataset || !config.valueColumn) {
-      setError("Upload a CSV and choose a value column first.");
+      setError("This chart has no value column, so it cannot be played.");
       return;
     }
     setError("");

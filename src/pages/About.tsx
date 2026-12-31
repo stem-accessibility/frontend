@@ -16,10 +16,10 @@ const About: React.FC = () => {
       <header className="about__hero">
         <div className="about__heroInner">
           <h1 id="about-title" className="about__title">
-            About STEM-Accessibility
-          </h1>
+            About STEM-Access
+	  </h1>
           <p className="about__lede">
-            STEM-Accessibility is a research-driven platform for making STEM images meaningfully accessible.
+            STEM images are accessibility aids for sighted people to understand abstract information. Extracting that abstract information allows us to make the same concepts accessible to anyone. STEM-Accessibility is a research-driven platform for making STEM images meaningfully accessible.
           </p>
         </div>
       </header>

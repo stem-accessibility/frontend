@@ -25,22 +25,22 @@ const AccessibleMarkdown: React.FC<Props> = ({
   // Math is swapped for tokens before Markdown runs and drawn by rehypeMath afterwards.
   const masked = useMemo(() => maskMath(content), [content]);
 
-  const figureDescription =
-    imageAlt ||
-    'Digital STEM image preview. A detailed description follows below.';
+  const figureDescription = imageAlt || '';
    return (
     <div>
       {flowchartData ? (
         <figure
           style={{ margin: '0 0 16px 0' }}
-          aria-labelledby="flowchart-caption"
+          aria-labelledby={figureDescription ? 'flowchart-caption' : undefined}
         >
           <div aria-hidden="true">
             <FlowchartViewer flowchartData={flowchartData} />
           </div>
-          <figcaption id="flowchart-caption" style={{ marginTop: 8 }}>
-  {figureDescription} 
-</figcaption>
+          {figureDescription && (
+            <figcaption id="flowchart-caption" style={{ marginTop: 8 }}>
+              {figureDescription}
+            </figcaption>
+          )}
         </figure>
       ) : imageDataUrl ? (
         <figure style={{ margin: '0 0 16px 0' }}>

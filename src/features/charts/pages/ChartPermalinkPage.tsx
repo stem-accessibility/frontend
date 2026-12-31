@@ -94,9 +94,6 @@ export default function ChartPermalinkPage() {
     <main className="charts-page">
       <div className="charts-header">
         <h1>{heading}</h1>
-        <p>
-          A shared chart. <Link to="/create">Make your own chart</Link>
-        </p>
       </div>
 
       <section className="charts-layout">
@@ -134,14 +131,7 @@ export default function ChartPermalinkPage() {
           {olliSpec && (
             <section className="card" aria-labelledby="shared-nav-heading">
               <h2 id="shared-nav-heading">Navigable chart</h2>
-              {hasSpec && (
-                <p className="hint">Described from the specification the author saved with this chart.</p>
-              )}
-              <p className="hint">
-                Explore the chart as a structured outline. Use the arrow keys to move: Up and Down change
-                level, Left and Right move between items. Press ? for all keys and t to open the data as a
-                table.
-              </p>
+              <p className="hint">Use the arrow keys to explore. Press ? for all keys.</p>
               <Suspense fallback={<p role="status">Loading navigable chart…</p>}>
                 <OlliView spec={olliSpec} label="Navigable chart" />
               </Suspense>

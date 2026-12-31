@@ -29,17 +29,16 @@ function show(data: FlowchartData, view: string) {
 }
 
 const options = () =>
-  within(screen.getByLabelText("Choose a representation:")).getAllByRole("option").map((o) => o.textContent);
+  within(screen.getByLabelText("View as:")).getAllByRole("option").map((o) => o.textContent);
 
 describe("RepresentationBrowser with a circuit", () => {
   it("offers the circuit views, with a timing diagram only when the circuit has a clock", () => {
     show(half, "summary");
-    expect(options()).toEqual([
-      "Summary",
-      "Alt text",
-      "Explore the circuit",
-      "Connections",
-      "Truth table",
+    expect(options()).toEqual(["Navigable", "Alt text", "Long description", "Connections", "Truth table"]);
+    // Printing and braille sit in a fold that starts closed.
+    const fold = document.querySelector("details.print-options") as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(Array.from(fold.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
       "Tactile",
       "LaTeX (CircuiTikZ)",
       "Braille (.brf)",
@@ -52,7 +51,7 @@ describe("RepresentationBrowser with a circuit", () => {
 
   it("falls back to the flowchart views when the circuit data is missing", () => {
     show({ nodes: half.nodes, edges: half.edges } as FlowchartData, "alt");
-    expect(options()).toContain("Navigable List");
+    expect(options()).toContain("Navigable");
     expect(options()).not.toContain("Connections");
   });
 
@@ -174,7 +173,7 @@ describe("RepresentationBrowser with a circuit", () => {
     } as unknown as FlowchartData;
     for (const view of ["summary", "alt", "navigable", "connections", "table", "timing", "tactile", "latex", "braille"]) {
       show(stripped, view);
-      expect(screen.getByLabelText("Choose a representation:")).toBeTruthy();
+      expect(screen.getByLabelText("View as:")).toBeTruthy();
       cleanup();
     }
   });

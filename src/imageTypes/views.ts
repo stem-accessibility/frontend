@@ -16,19 +16,8 @@ export type ViewId =
   | "visual"
   | "sound";
 
-export type ViewOption = { value: ViewId; label: string };
-
-const NAV_LABEL: Record<DiagramType, string> = {
-  flowchart: "Navigable List",
-  tree: "Navigable Tree",
-  bt: "Navigable Tree",
-  ll: "Navigable Linked List",
-  arr: "Navigable Array",
-  "2arr": "Navigable Grid",
-  circuit: "Explore the circuit",
-  chart: "Navigable chart",
-  described: "Navigable",
-};
+/** `print` views (tactile, LaTeX, braille) are for printing and braille devices, so they sit in a closed fold. */
+export type ViewOption = { value: ViewId; label: string; print?: boolean };
 
 /**
  * The representations offered for a diagram, best first (the first is the default).
@@ -41,8 +30,9 @@ const NAV_LABEL: Record<DiagramType, string> = {
  *  - Summary and Alt text are text, so the same for every type.
  *  - Braille is a .brf file of the text (and the tactile key), so also the same for every type.
  *
- * Data structures lead with the navigable view because the structure itself is the content;
- * flowcharts lead with the written summary because the long description carries the logic.
+ * One order for every kind: the navigable view first (when there is one), then the alt text and the long
+ * description, then the tables and drawings. Tactile, LaTeX and braille are `print` views: for printing and
+ * braille devices, so the page keeps them in a closed fold.
  */
 export type CircuitViewOptions = {
   /** The circuit has a clock or stored state, so its table is a state table. */
@@ -59,46 +49,43 @@ export function viewsForType(
   const tactile: ViewOption = {
     value: "tactile",
     label: isDataStructure(type) && brailleLabels ? "Tactile (braille labels)" : "Tactile",
+    print: true,
   };
-  const navigable: ViewOption = { value: "navigable", label: NAV_LABEL[type] };
+  const navigable: ViewOption = { value: "navigable", label: "Navigable" };
   const table: ViewOption = { value: "table", label: "Table" };
-  const summary: ViewOption = { value: "summary", label: "Summary" };
+  const summary: ViewOption = { value: "summary", label: "Long description" };
   const alt: ViewOption = { value: "alt", label: "Alt text" };
-  const braille: ViewOption = { value: "braille", label: "Braille (.brf)" };
+  const braille: ViewOption = { value: "braille", label: "Braille (.brf)", print: true };
 
-  // Circuits lead with the written summary like flowcharts, then the ways to walk the wiring,
-  // the logic, and the outputs to print or reuse (tactile, LaTeX, braille).
+  // Circuits: the ways to walk the wiring, the words, the logic, and what to print or reuse.
   if (type === "circuit") {
     return [
-      summary,
-      alt,
       navigable,
+      alt,
+      summary,
       { value: "connections", label: "Connections" },
       { value: "table", label: circuit.sequential ? "State table" : "Truth table" },
       ...(circuit.timing ? [{ value: "timing", label: "Timing diagram" } as ViewOption] : []),
       tactile,
-      { value: "latex", label: "LaTeX (CircuiTikZ)" },
+      { value: "latex", label: "LaTeX (CircuiTikZ)", print: true },
       braille,
     ];
   }
 
-  // A chart is its data in a table, a drawn chart, an outline to walk, and sound; the written
-  // summary and alt text come first like the other types.
+  // A chart is an outline to walk, its words, its data in a table, a drawn chart, and sound.
   if (type === "chart") {
     return [
-      summary,
-      alt,
-      table,
-      { value: "visual", label: "Visual chart" },
       navigable,
+      alt,
+      summary,
+      { value: "table", label: "Data table" },
+      { value: "visual", label: "Visual chart" },
       { value: "sound", label: "Sound" },
     ];
   }
 
   // A described image has only its words.
-  if (type === "described") return [summary, alt];
+  if (type === "described") return [alt, summary];
 
-  return isDataStructure(type)
-    ? [navigable, table, tactile, summary, alt, braille]
-    : [summary, alt, table, navigable, tactile, braille];
+  return [navigable, alt, summary, table, tactile, braille];
 }
