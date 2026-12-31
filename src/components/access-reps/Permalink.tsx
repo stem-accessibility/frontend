@@ -108,28 +108,28 @@ const Permalink: React.FC<PermalinkProps> = ({ json, summary, flowchartId }) => 
 
   return (
   <div>
-    {error && <p style={{ color: "red" }}>{error}</p>}
+    {error && <p role="alert" style={{ color: "#b00020" }}>{error}</p>}
 
     {permalink ? (
       <div>
         <a href={permalink} target="_blank" rel="noopener noreferrer">
-          View Permalink
+          Open shared page
         </a>
 
         <div style={{ marginTop: 10 }}>
           <button onClick={publish} disabled={isPublishing}>
-            {isPublishing ? "Updating..." : "Update Permalink"}
+            {isPublishing ? "Updating…" : "Update shared page"}
           </button>
         </div>
       </div>
     ) : (
       <div>
         <button onClick={publish} disabled={isPublishing}>
-          {isPublishing ? "Publishing..." : "Publish permalink"}
+          {isPublishing ? "Publishing…" : "Share link"}
         </button>
         {!error && (
           <p style={{ marginTop: 8, fontSize: 12, opacity: 0.8 }}>
-            Publishing creates/updates the saved flowchart and generates a public link.
+            Anyone with the link can see this STEM image.
           </p>
         )}
       </div>

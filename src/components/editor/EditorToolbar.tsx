@@ -1,29 +1,19 @@
 // .mode-tab styles for the Visual / Markdown switch live in this file.
 import "../../pages/styles/DiagramUpload.css";
-import { useEffect, useState } from "react";
-import SharingControl from "../SharingControl";
-import type { Sharing } from "../../lib/sharing";
 export type EditorMode = "visual" | "mermaid";
 type Props = {
+  /** The picture sits beside the diagram on wide screens; this button is for narrow ones. */
   hasImage: boolean;
-  /** Try-it: sharing is fixed at "anyone with the link" (not listed in Browse) and there is no source image. */
   guest?: boolean;
   onViewImage: () => void;
-  onReupload: () => void;
   onSave: () => void;
   isSaving: boolean;
   disableSave?: boolean;
 
-  flowchartId: string | null;
-  isPublished: boolean;
-
-  sharing: Sharing;
-  imagePublic: boolean;
-  publicPath: string | null;
-  onSharingSave: (next: { sharing: Sharing; imagePublic: boolean }) => Promise<void>;
-
- 
   isDirty: boolean;
+  /** The page readers get: the shared page when shared, otherwise the owner's own view. Null until saved. */
+  pagePath?: string | null;
+  pageLabel?: string;
   editorMode: EditorMode;
   onEditorModeChange: (mode: EditorMode) => void;
 };
@@ -35,36 +25,13 @@ export default function EditorToolbar({
   onSave,
   isSaving,
   disableSave,
-  flowchartId,
-  sharing,
-  imagePublic,
-  publicPath,
-  onSharingSave,
   isDirty,
+  pagePath = null,
+  pageLabel = "Open shared page",
   editorMode,
   onEditorModeChange,
 }: Props) {
-  // purely for small “Saved” feedback after save completes
-  const [justSaved, setJustSaved] = useState(false);
-
-  useEffect(() => {
-    // When we become clean (dirty -> false), show a short "Saved" state.
-    if (!isDirty && flowchartId) {
-      setJustSaved(true);
-      const t = window.setTimeout(() => setJustSaved(false), 1200);
-      return () => window.clearTimeout(t);
-    }
-    // If user edits again, remove "Saved" state immediately
-    if (isDirty) setJustSaved(false);
-  }, [isDirty, flowchartId]);
-
-  const saveLabel = isSaving
-    ? "Saving…"
-    : justSaved
-      ? "Saved"
-      : isDirty
-        ? "Save changes"
-        : "Save";
+  const saveLabel = isSaving ? "Saving…" : "Save";
 
   return (
     <div className="canvas-toolbar" role="region" aria-label="Canvas actions">
@@ -72,7 +39,7 @@ export default function EditorToolbar({
         {!guest && (
         <button
           type="button"
-          className="canvas-toolbar__btn"
+          className="canvas-toolbar__btn canvas-toolbar__btn--narrow-only"
           onClick={onViewImage}
           disabled={!hasImage}
           aria-disabled={!hasImage}
@@ -119,23 +86,12 @@ export default function EditorToolbar({
         className="canvas-toolbar__group"
         style={{ display: "flex", gap: 10, alignItems: "center" }}
       >
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <SharingControl
-            compact
-            sharing={sharing}
-            imagePublic={imagePublic}
-            hasImage={hasImage}
-            publicPath={publicPath}
-            onSave={onSharingSave}
-            showImageOption={false}
-            copyLabel="Copy permalink"
-            showOpenLink={false}
-            alwaysShowCopy
-            disabled={guest}
-          />
-
-          {isDirty ? <span className="status-chip status-chip--warn">Unsaved changes</span> : null}
-        </div>
+        {pagePath && (
+          <a className="canvas-toolbar__btn" href={pagePath} target="_blank" rel="noopener noreferrer">
+            {pageLabel}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
 
         <button
           type="button"

@@ -7,6 +7,7 @@ export const ROUTES = {
   LOGIN: "/login",
   DASHBOARD: "/dashboard",
   CREATE: "/create",
+  UPLOAD: "/upload",
   ACCOUNT: "/account",
   GRAFARI: "/grafari",
   BROWSE: "/browse"

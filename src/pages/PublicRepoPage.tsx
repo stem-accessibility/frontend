@@ -94,9 +94,6 @@ export default function PublicRepoPage() {
       <header className="repo-hero">
         <div className="repo-hero__inner">
           <h1 className="repo-hero__title">Public STEM images</h1>
-          <p className="repo-hero__subtitle">
-            Browse STEM images that their creators chose to share publicly.
-          </p>
 
           <div className="repo-controls" role="region" aria-label="Repository filters">
             <label className="repo-controls__search">
@@ -162,18 +159,17 @@ export default function PublicRepoPage() {
         ) : filtered.length === 0 ? (
           loaded && rows.length === 0 ? (
             <div className="repo-empty">
-              <div className="repo-empty__title">Nobody has shared a STEM image yet</div>
+              <div className="repo-empty__title">None available.</div>
               <div className="repo-empty__body">
-                <Link to="/try">Try it</Link> or <Link to="/create">create one</Link>, or <Link to="/about">learn how it works</Link>.
+                <Link to="/upload">Upload one</Link> or read <Link to="/about">about</Link>.
               </div>
             </div>
           ) : (
             <div className="repo-empty">
               <div className="repo-empty__title">
-                {query.trim() ? `No matches for “${query.trim()}”` : "No matches"}
+                No matches
               </div>
               <div className="repo-empty__body">
-                Try a different search or type.{" "}
                 {hasFilters && (
                   <button
                     type="button"

@@ -3,7 +3,6 @@
 // has, and neither is read as a flowchart.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
 // The views reach the API client, which would create a Supabase client; CI has no Supabase settings.
@@ -37,7 +36,7 @@ const chartData = {
 } as unknown as FlowchartData;
 
 describe("a saved chart", () => {
-  it("opens on its summary and offers table, visual chart, navigable chart and sound", async () => {
+  it("opens on its outline and offers the words, table, visual chart and sound", async () => {
     render(
       <RepresentationBrowser
         data={chartData}
@@ -45,11 +44,12 @@ describe("a saved chart", () => {
         summary="Sales rose from 3 in January to 5 in February."
         shortAlt="Bar chart of monthly sales"
         title="Sales"
+        initialView="summary"
       />
     );
     expect(screen.getByText(/Sales rose from 3/)).toBeTruthy();
     const options = screen.getAllByRole("option").map((o) => o.textContent);
-    expect(options).toEqual(["Summary", "Alt text", "Table", "Visual chart", "Navigable chart", "Sound"]);
+    expect(options).toEqual(["Navigable", "Alt text", "Long description", "Data table", "Visual chart", "Sound"]);
     // It is not read as a flowchart.
     expect(options).not.toContain("Navigable List");
     expect(options).not.toContain("Tactile");
@@ -73,7 +73,7 @@ describe("a saved chart", () => {
 });
 
 describe("a described image", () => {
-  it("offers only its summary and alt text", async () => {
+  it("shows its alt text and long description together, with no menu", async () => {
     render(
       <RepresentationBrowser
         data={{} as FlowchartData}
@@ -82,9 +82,8 @@ describe("a described image", () => {
         shortAlt="Red blood cell"
       />
     );
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Summary", "Alt text"]);
+    expect(screen.queryAllByRole("option")).toEqual([]);
     expect(screen.getByText(/red blood cell under a microscope/)).toBeTruthy();
-    await userEvent.selectOptions(screen.getByLabelText("Choose a representation:"), "alt");
     expect(screen.getByRole("heading", { name: "Alt text" })).toBeTruthy();
   });
 });
@@ -108,7 +107,7 @@ describe("the editor's view of a chart or described image", () => {
       </MemoryRouter>
     );
     expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
-    expect(screen.getByText(/can't be changed in the diagram editor yet/i)).toBeTruthy();
+    expect(screen.getByText(/can't be changed here yet/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to my images" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByRole("link", { name: "Open the shared page" }).getAttribute("href")).toBe("/p/abc");
   });

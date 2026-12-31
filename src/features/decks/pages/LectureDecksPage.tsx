@@ -25,7 +25,8 @@ const STAGE_TEXT: Record<LectureDeck["stage"], string> = {
 export default function LectureDecksPage() {
   const id = useId();
   const navigate = useNavigate();
-  const message = (useLocation().state as { message?: string } | null)?.message ?? "";
+  const state = useLocation().state as { message?: string; file?: File } | null;
+  const message = state?.message ?? "";
   // Arriving with a message (a deck was just deleted): start focus there, so it is read out and
   // focus doesn't sit on the page body.
   const messageRef = useRef<HTMLParagraphElement | null>(null);
@@ -34,7 +35,8 @@ export default function LectureDecksPage() {
   }, [message]);
   const [source, setSource] = useState<"file" | "link">("file");
   const [title, setTitle] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  // A PDF chosen on Upload is already selected here.
+  const [file, setFile] = useState<File | null>(state?.file ?? null);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -96,8 +98,7 @@ export default function LectureDecksPage() {
         </p>
       )}
       <p className="deck-hint">
-        Turn the logic circuits in a lecture&apos;s slides into accessible STEM images: find the circuits,
-        check the boxes around them, review what was read, and share one page with your students.
+        Looks at each slide and extracts the image types and content.
       </p>
 
       <section className="deck-panel" aria-labelledby={`${id}-add`}>
@@ -160,8 +161,8 @@ export default function LectureDecksPage() {
         </p>
         {aiReady === false && (
           <p className="deck-warning">
-            Finding and reading circuits isn&apos;t set up on this server. You can still add slides, draw
-            boxes and enter each circuit by hand.
+            Finding and reading images and diagrams isn&apos;t set up on this server. You can still add slides, draw
+            boxes and enter each diagram or image by hand.
           </p>
         )}
         <div className="deck-panel__row">

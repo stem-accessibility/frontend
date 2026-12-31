@@ -25,20 +25,20 @@ const AccessibleMarkdown: React.FC<Props> = ({
   // Math is swapped for tokens before Markdown runs and drawn by rehypeMath afterwards.
   const masked = useMemo(() => maskMath(content), [content]);
 
-  const figureDescription =
-    imageAlt ||
-    'Digital STEM image preview. A detailed description follows below.';
+  const figureDescription = imageAlt || '';
    return (
     <div>
       {flowchartData ? (
         <figure
           style={{ margin: '0 0 16px 0' }}
-          aria-labelledby="flowchart-caption"
+          aria-labelledby={figureDescription ? 'flowchart-caption' : undefined}
         >
           <FlowchartViewer flowchartData={flowchartData} hiddenFromAssistiveTech />
-          <figcaption id="flowchart-caption" style={{ marginTop: 8 }}>
-  {figureDescription} 
-</figcaption>
+          {figureDescription && (
+            <figcaption id="flowchart-caption" style={{ marginTop: 8 }}>
+              {figureDescription}
+            </figcaption>
+          )}
         </figure>
       ) : imageDataUrl ? (
         <figure style={{ margin: '0 0 16px 0' }}>
@@ -61,9 +61,10 @@ const AccessibleMarkdown: React.FC<Props> = ({
           ...safeMarkdownComponents,
           // Math ($…$, $$…$$) marked by rehypeMath, drawn by MathJax.
           span: MathSpan,
-          h1: ({ node, ...props }) => <h1 tabIndex={-1} id="summary-heading" {...props} />,
-          h2: ({ node, ...props }) => <h2 tabIndex={-1} {...props} />,
-          h3: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,
+          // The page already has its own h1 (the title), so the description's headings start one level down.
+          h1: ({ node, ...props }) => <h2 tabIndex={-1} id="summary-heading" {...props} />,
+          h2: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,
+          h3: ({ node, ...props }) => <h4 tabIndex={-1} {...props} />,
 
           ul: ({ node, ...props }) => <ul {...props} />,
           ol: ({ node, ...props }) => <ol {...props} />,
@@ -71,13 +72,16 @@ const AccessibleMarkdown: React.FC<Props> = ({
 
           p: ({ node, ...props }) => <p style={{ lineHeight: '1.6' }} {...props} />,
           strong: ({ node, ...props }) => <strong style={{ fontWeight: 600 }} {...props} />,
-          a: ({ node, ...props }) => (
+          a: ({ node, children, ...props }) => (
             <a
               {...props}
               style={{ color: '#0645ad' }}
               target="_blank"
               rel="noopener noreferrer"
-            />
+            >
+              {children}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           ),
 
           table: ({ node, ...props }) => (

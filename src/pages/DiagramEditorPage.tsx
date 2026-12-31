@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import "../pages/styles/DiagramEditorPage.css";
 import type { FlowchartData } from "../types/types";
 import { ReactFlowProvider } from "@xyflow/react";
@@ -10,6 +10,7 @@ import EditorToolbar, { type EditorMode } from "../components/editor/EditorToolb
 import AccessibilityPanel from "../components/editor/AccessibilityPanel";
 import ImageTypeSelect from "../components/editor/ImageTypeSelect";
 import ShareToolbar from "../components/access-reps/ShareToolbar";
+import SharingControl from "../components/SharingControl";
 import { jsonToMermaid } from "../services/utils";
 import { structuralSignature } from "../features/diagrams/structuralSignature";
 import { parseMermaidText, MARKDOWN_EXAMPLES } from "../features/diagrams/mermaidText";
@@ -45,8 +46,9 @@ type EditorProps = {
 };
 
 const DiagramEditorPage = ({ guest = false }: EditorProps) => {
-  const navigate = useNavigate();
   const { id: routeId } = useParams<{ id: string }>();
+  // Set by Upload when this image was just read from a picture.
+  const justRead = !!(useLocation().state as { justRead?: boolean } | null)?.justRead;
 
   const [activeFlowchartId, setActiveFlowchartId] = useState<string | null>(null);
   // A saved circuit opens in the circuit editor instead; none of this page's editing applies.
@@ -68,7 +70,18 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   const [showImage, setShowImage] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [_saveStatus, setSaveStatus] = useState("");
+  // What happened to the last save (or sharing change). Shown under the heading and announced.
+  const [saveStatus, setSaveStatusText] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
+  const setSaveStatus = (text: string, failed = false) => {
+    setSaveStatusText(text);
+    setSaveFailed(failed && text !== "");
+  };
+  // Set when a saved STEM image could not be opened. The editor then does not open at all: an empty
+  // editor on a saved id could be saved over the real one.
+  const [loadError, setLoadError] = useState("");
+  // When a saved image was made. (There is no "last saved" time yet: see tmp/bb-issues/updated-at-migration.md.)
+  const [createdAt, setCreatedAt] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [diagramType, setDiagramType] = useState<DiagramType>(() => {
@@ -99,7 +112,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   const [isDirty, setIsDirty] = useState(false);
 
 
-  const [isAccessibilityEditorOpen, setIsAccessibilityEditorOpen] = useState(false);
+  // Open on arrival from Upload, where the alt text still has to be checked or written.
+  const [isAccessibilityEditorOpen, setIsAccessibilityEditorOpen] = useState(justRead);
 
   const [editorMode, setEditorMode] = useState<EditorMode>(() => {
     const saved = localStorage.getItem("editorMode");
@@ -193,6 +207,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           title?: string | null;
           sharing?: string | null;
           image_public?: boolean;
+          created_at?: string | null;
         }>(`/get/${encodeURIComponent(routeId)}`);
         // Hand a circuit over before any flowchart state is set, so nothing here can autosave it.
         if (normalizeDiagramType(fc.flowchart_type) === "circuit") {
@@ -214,6 +229,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setDescEdited(!!incomingSummary.trim());
         setShortAlt(fc.short_alt ?? "");
         setTitle(fc.title ?? "");
+        setCreatedAt(fc.created_at ?? null);
         setDiagramType(normalizeDiagramType(fc.flowchart_type));
 
         try {
@@ -263,7 +279,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setIsDirty(false);
       } catch (e: any) {
         console.error(e);
-        setSaveStatus(e?.message || "Failed to load STEM image.");
+        setLoadError(e?.message || "We couldn’t open this STEM image.");
 
         const empty = createEmptyFlowchart();
         setFlowchartData(empty);
@@ -336,6 +352,19 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           setSharing(normalizeSharing(fc.sharing ?? "link"));
           setPublicSlug(fc.public_slug ?? null);
           setPublishedAt(fc.published_at ?? null);
+        } else if (localStorage.getItem("pendingType")) {
+          // Started from Create or Upload: the name and type chosen there, empty or from an example.
+          const md = pendingMarkdownRef.current;
+          const parsed = md ? parseMermaidText(md) : null;
+          setFlowchartData(parsed && !parsed.error ? parsed.data : createEmptyFlowchart());
+          setOriginalFlowchart(createEmptyFlowchart());
+          setTitle(localStorage.getItem("latestTitle") || "");
+          if (md) {
+            skipNextMermaidSyncRef.current = true;
+            setMermaidText(md);
+            localStorage.removeItem("pendingMarkdown");
+          }
+          setSharing("link");
         } else {
           const example = MARKDOWN_EXAMPLES.flowchart;
           const parsed = parseMermaidText(example);
@@ -353,7 +382,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setIsDirty(false);
       } catch (e: any) {
         console.error(e);
-        setSaveStatus(e?.message || "Could not load your try-it image.");
+        setLoadError(e?.message || "We couldn’t open your STEM image.");
         const empty = createEmptyFlowchart();
         setFlowchartData(empty);
         setOriginalFlowchart(empty);
@@ -819,7 +848,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
       setIsDirty(false);
       setOriginalFlowchart(flowchartData);
 
-      setSaveStatus(`Saved ${id}`);
+      setSaveStatus("Saved.");
       didSave = true;
 
       logResearchEvent({
@@ -846,7 +875,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           error_message: err?.message || String(err),
         },
       });
-      setSaveStatus(err?.message || "Save failed. Check console for details.");
+      setSaveStatus(err?.message || "Saving failed. Your changes are still here; try again.", true);
     } finally {
       setIsLoading(false);
     }
@@ -885,8 +914,31 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSavePending]);
 
-  const handleReUpload = () => navigate("/create");
+  const nodeCount = flowchartData?.nodes?.length ?? 0;
+  const edgeCount = flowchartData?.edges?.length ?? 0;
+  // One line for what is happening: a problem first, then saving, then what was read from the picture.
+  const statusText =
+    saveStatus ||
+    (isLoading ? "Saving…" : isDirty ? "Not saved yet." : !justRead && createdAt && !Number.isNaN(Date.parse(createdAt))
+      ? `Created ${new Date(createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}.`
+      : justRead && flowchartData
+      ? `Read ${nodeCount} ${nodeCount === 1 ? "step" : "steps"} and ${edgeCount} ${edgeCount === 1 ? "arrow" : "arrows"}${title ? ` from ${title}` : ""}. Check them against your picture.`
+      : "");
 
+  if (loadError)
+    return (
+      <div className="diagram-page">
+        <div className="diagram-shell">
+          <main className="diagram-main">
+            <h1>STEM image editor</h1>
+            <p role="alert" className="create-error">
+              {loadError}
+            </p>
+            <p>Nothing was changed. Reload the page to try again, or go back to your dashboard.</p>
+          </main>
+        </div>
+      </div>
+    );
   if (circuitRecord) return <CircuitEditor key={circuitRecord.flowchart_id} record={circuitRecord} />;
   if (fixedRecord) return <FixedShapeView record={fixedRecord.record} type={fixedRecord.type} />;
 
@@ -896,7 +948,13 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         <main className="diagram-main" aria-labelledby="diagram-editor-page-heading">
           <h1 id="diagram-editor-page-heading">STEM image editor</h1>
 
-          
+          {/* Announced when it changes: a failed save must not be silent. */}
+          <p
+            role={saveFailed ? "alert" : "status"}
+            className={saveFailed ? "create-error" : "create-hint"}
+          >
+            {statusText}
+          </p>
 
           <section
             aria-labelledby="editor-workspace-heading"
@@ -906,17 +964,18 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
               guest={guest}
               hasImage={!!imgContent}
               onViewImage={() => setShowImage(true)}
-              onReupload={handleReUpload}
               onSave={saveToDatabase}
               isSaving={isLoading}
               disableSave={!flowchartData}
-              flowchartId={activeFlowchartId}
-              isPublished={isPublished}
-              sharing={sharing}
-              imagePublic={imagePublic}
-              publicPath={isPublished && publicSlug ? `/p/${publicSlug}` : null}
-              onSharingSave={saveSharing}
               isDirty={isDirty}
+              pagePath={
+                isPublished && publicSlug && sharing !== "private"
+                  ? `/p/${encodeURIComponent(publicSlug)}`
+                  : activeFlowchartId && !guest
+                    ? `/flowchart/${encodeURIComponent(activeFlowchartId)}`
+                    : null
+              }
+              pageLabel={isPublished && publicSlug && sharing !== "private" ? "Open shared page" : "Share page"}
               editorMode={editorMode}
               onEditorModeChange={(nextMode) => {
                 logResearchEvent({
@@ -937,12 +996,17 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
 
             {typeProblems.length > 0 && (
               <div className="summary-warning" role="status">
-                <strong>This does not look like a {diagramType === "bt" ? "binary tree" : diagramType === "ll" ? "linked list" : diagramType === "2arr" ? "2D array" : diagramType}:</strong>
-                <ul>
-                  {typeProblems.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
+                <strong>This does not look like a {diagramType === "bt" ? "binary tree" : diagramType === "ll" ? "linked list" : diagramType === "2arr" ? "2D array" : diagramType}.</strong>{" "}
+                {typeProblems.length === 1 ? (
+                  typeProblems[0]
+                ) : (
+                  <ul>
+                    {typeProblems.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+                {" "}Change the image type under “Alt text and description”, or fix the diagram.
               </div>
             )}
 
@@ -961,31 +1025,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                   setIsDirty(true);
                 }}
               />
-              {imgContent && sharing !== "private" && (
-                <label className="image-share">
-                  <input
-                    type="checkbox"
-                    checked={imagePublic}
-                    onChange={(e) =>
-                      void saveSharing({ sharing, imagePublic: e.target.checked }).catch((err) =>
-                        setSaveStatus(err?.message || "Could not update sharing.")
-                      )
-                    }
-                  />
-                  <span>
-                    Show the source image on the shared page
-                    <span className="image-type__hint">
-                      {" "}
-                      — Check if you want to share the source image alongside the accessible version
-                      (and have the right to do so).
-                    </span>
-                  </span>
-                </label>
-              )}
               <AccessibilityEditorModal
-                inline
                 isOpen={isAccessibilityEditorOpen}
-                onClose={() => setIsAccessibilityEditorOpen(false)}
                 title={title}
                 onTitleChange={(next: string) => {
                   setTitle(next);
@@ -1012,8 +1053,6 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                 descEdited={descEdited}
                 summaryStale={summaryStale}
                 onRegenerate={describeWithoutAI}
-                imageDataUrl={imgContent}
-                flowchartData={flowchartData}
               />
             </AccessibilityPanel>
 
@@ -1029,9 +1068,27 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                     ? `${window.location.origin}/p/${encodeURIComponent(publicSlug)}`
                     : null
                 }
-              />
+              >
+                <SharingControl
+                  sharing={sharing}
+                  imagePublic={imagePublic}
+                  hasImage={!!imgContent}
+                  publicPath={isPublished && publicSlug ? `/p/${publicSlug}` : null}
+                  onSave={(next) =>
+                    saveSharing(next).catch((err) => {
+                      setSaveStatus(err?.message || "Could not update visibility.", true);
+                      throw err;
+                    })
+                  }
+                  copyLabel="Copy permalink"
+                  showOpenLink={false}
+                  alwaysShowCopy
+                  disabled={guest}
+                />
+              </ShareToolbar>
             )}
 
+            <div className={imgContent && !guest ? "editor-with-picture" : undefined}>
             <div
   className="react-flow-wrapper"
   aria-describedby={
@@ -1055,7 +1112,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
             editorMode={editorMode}
           />
         ) : (
-          <p className="page-loading">Initializing editor…</p>
+          <p className="page-loading" role="status">Loading the diagram…</p>
         )}
       </ReactFlowProvider>
     </div>
@@ -1078,25 +1135,23 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           rows={20}
           spellCheck={false}
           className="mermaid-editor-panel__textarea"
-          aria-describedby="markdown-help markdown-layout-note"
+          aria-describedby="markdown-help"
           placeholder={`flowchart TD
       A[Start] --> B[Next step]`}
         />
 
         <p id="markdown-help" className="markdown-split__help">
-          Write the STEM image as Mermaid text; the preview updates as you type.{" "}
-          <a
-            href="https://mermaid.js.org/syntax/flowchart.html"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          Write the STEM image as Mermaid text; the preview updates as you type. Typing replaces positions you
+          dragged.{" "}
+          <a href="https://mermaid.js.org/syntax/flowchart.html" target="_blank" rel="noopener noreferrer">
             Mermaid syntax<span className="sr-only"> (opens in a new tab)</span>
           </a>
-          . Arrays use <code>block-beta</code>.
-        </p>
-        <p id="markdown-layout-note" className="markdown-split__help">
-          Typing here lays the diagram out again, so positions you set by dragging in the Visual
-          editor are replaced. Switching tabs without typing keeps them.
+          {diagramType === "arr" || diagramType === "2arr" ? (
+            <>
+              . Arrays use <code>block-beta</code>
+            </>
+          ) : null}
+          .
         </p>
 
         <div className="mermaid-editor-panel__actions">
@@ -1118,9 +1173,9 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
             {markdownIssues.error}
           </p>
         )}
-        {markdownUnreadable && isDirty && !!activeFlowchartId && (
+        {markdownUnreadable && !markdownIssues.error && isDirty && !!activeFlowchartId && (
           <p className="markdown-split__help" role="status">
-            Not saved yet: some of this text can’t be read, so changes are held until it can.
+            Not saved until this text can be read.
           </p>
         )}
         {markdownIssues.warnings.length > 0 && (
@@ -1141,12 +1196,19 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         {flowchartData && flowchartData.nodes.length > 0 ? (
           <FlowchartViewer flowchartData={flowchartData} height={420} showMiniMap={false} />
         ) : (
-          <p className="markdown-split__empty">Nothing to show yet.</p>
+          <p className="markdown-split__empty">The preview appears when the text can be read.</p>
         )}
       </div>
     </div>
   )}
 </div>
+            {imgContent && !guest && (
+              <figure className="editor-picture">
+                <img src={imgContent} alt="The picture this STEM image was made from" />
+                <figcaption>Your picture</figcaption>
+              </figure>
+            )}
+            </div>
           </section>
         </main>
 

@@ -55,7 +55,7 @@ const LongDescViewer: React.FC = () => {
   if (loading) {
     return (
       <div style={{ maxWidth: 700, margin: '0 auto', padding: 20 }}>
-        <p>Loading long description…</p>
+        <p role="status">Loading long description…</p>
       </div>
     );
   }
@@ -63,8 +63,10 @@ const LongDescViewer: React.FC = () => {
   if (error) {
     return (
       <div style={{ maxWidth: 700, margin: '0 auto', padding: 20 }}>
-        <h1>Long Description</h1>
-        <p style={{ color: 'red' }}>{error}</p>
+        <div role="alert">
+          <h1>This long description is not available</h1>
+          <p>It may have been removed, or its owner may have stopped sharing it.</p>
+        </div>
       </div>
     );
   }
@@ -98,6 +100,9 @@ const LongDescViewer: React.FC = () => {
           />
         </div>
       )}
+
+      {/* The alt text, as text, for anyone who does not see the picture (and when there is none). */}
+      {data.alt_text && <p>{data.alt_text}</p>}
 
       {/* LONG TEXTUAL DESCRIPTION ONLY */}
       <section>

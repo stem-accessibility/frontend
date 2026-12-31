@@ -7,6 +7,17 @@ API contract name the matching backend release.
 ## [Unreleased]
 
 ### Added
+- Create: reading a picture now shows one reading view for every kind: the picture you chose, one status line
+  (announced, and the reason when it fails, as an alert), a seconds counter that is not announced, and what the
+  reading will make. It replaces the older plain status box.
+- Create: **Find it for me.** The Image type menu now starts on "Find it for me from a picture". Choose a
+  picture and press "Find the type": that button is the agreement to send the picture to an AI model (through
+  OpenRouter, zero data retention), and it is asked again for every picture. The page then goes on as if you
+  had chosen what it found: a flowchart, tree, binary tree or linked list goes to the image reader, a circuit
+  to the circuit reader, a chart to the chart reader, each with its own notice and its own button, so nothing
+  else is sent until you press it. Change the Image type if the guess is wrong. Other kinds of picture (a
+  photograph, a table, an equation, an illustration) are described, which is not automatic yet; the page says
+  so and links to the long description page. Choosing the type yourself works as before.
 - Charts and described images are now known image types, ready for the backend's `chart` and `described`
   rows (backend 0.x, PR #16). The shared page `/p/<slug>` shows a chart with Summary, Alt text, Table,
   Visual chart, Navigable chart and Sound, and a described image with Summary and Alt text. The Browse
@@ -15,6 +26,8 @@ API contract name the matching backend release.
 - Opening a chart or described image in the editor no longer fails to load as a flowchart: it shows the
   same views read-only, says it can't be changed in the diagram editor yet, and links back to My images
   and to the shared page. They can't be switched to or from another type.
+- Page titles: every route now has a descriptive document title, and a shared STEM image uses its own
+  title after loading. The home page keeps its existing title; unknown routes are titled "Page not found".
 - Not done yet: making and editing charts and described images through these rows (the chart tool still
   saves through `/charts`), and the single-image Create flow. Nothing makes one of these rows yet, so
   nobody sees them until the later steps land.

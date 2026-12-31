@@ -18,7 +18,7 @@ const AccessibleTable: React.FC<Props> = ({ json }) => {
   return (
     <div>
       {/* Nodes Table */}
-      <table className="styled-table" aria-label="Table of nodes">
+      <table className="styled-table">
         <caption>Nodes</caption>
         <thead>
           <tr>
@@ -39,7 +39,7 @@ const AccessibleTable: React.FC<Props> = ({ json }) => {
       <div style={{ height: '1rem' }}></div>
 
       {/* Edges Table */}
-      <table className="styled-table" aria-label="Table of edges">
+      <table className="styled-table">
         <caption>Edges</caption>
         <thead>
           <tr>

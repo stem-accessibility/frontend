@@ -23,12 +23,13 @@ import PublicDeckPage from "../features/decks/pages/PublicDeckPage";
 import Dashboard from "../pages/Dashboard";
 import AccountPage from "../pages/AccountPage";
 import CreatePage from "../pages/CreatePage";
+import UploadPage from "../pages/UploadPage";
 import SlideDeckUploadPage from "../features/decks/slide-decks-demo/SlideDeckUploadPage";
 import SlideDeckResultsPage from "../features/decks/slide-decks-demo/SlideDeckResultsPage";
 import LectureDecksPage from "../features/decks/pages/LectureDecksPage";
 import LectureDeckPage from "../features/decks/pages/LectureDeckPage";
 import DiagramEditorPage from "../pages/DiagramEditorPage";
-import TryPage from "../pages/TryPage";
+import TryPage from "../pages/NewEditorPage";
 import PermalinkContent from "../components/access-reps/PermalinkContent";
 import PermalinkJsonPage from "../components/access-reps/PermalinkJsonPage";
 
@@ -47,116 +48,102 @@ const RequireAuth = ({ children }: { children: React.ReactNode }) => (
 export default function AppRoutes() {
   return (
     <>
-    <RouteTitle />
-    <Routes>
-      {/* Public */}
-      <Route path="/" element={<Home />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/charts" element={<Charts />} />
-      <Route path="/charts/:slug" element={<ChartPermalinkPage />} />
-      <Route path="/guidance" element={<AltTextGuidancePage />} />
-      <Route path="/resources" element={<Resources />} />
-      <Route path="/login" element={<AuthPage />} />
-      <Route path="/auth/callback" element={<AuthCallback />} />
-      <Route path="/browse" element={<PublicRepoPage />} />
-      <Route path="/try" element={<TryPage />} />
-      <Route path="/examples" element={<Navigate to="/browse" replace />} />
+      <RouteTitle />
+      <Routes>
+        {/* Public */}
+        <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/charts" element={<Charts />} />
+        <Route path="/charts/:slug" element={<ChartPermalinkPage />} />
+        <Route path="/guidance" element={<AltTextGuidancePage />} />
+        <Route path="/resources" element={<Resources />} />
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/browse" element={<PublicRepoPage />} />
+        <Route path="/try" element={<Navigate to="/create" replace />} />
+        <Route path="/editor" element={<TryPage />} />
+        <Route path="/examples" element={<Navigate to="/browse" replace />} />
 
-      {/* Grafari (public for now) */}
-      <Route path="/grafari" element={<GrafariPlaygroundPage />} />
-      <Route path="/viz/:id" element={<VizResultsPage />} />
+        {/* Grafari (public for now) */}
+        <Route path="/grafari" element={<GrafariPlaygroundPage />} />
+        <Route path="/viz/:id" element={<VizResultsPage />} />
 
-      {/* Long description permalinks (public) */}
-      <Route path="/ld" element={<LD />} />
-      <Route path="/ld/:slug" element={<LongDescViewer />} />
+        {/* Long description permalinks (public) */}
+        <Route path="/ld" element={<LD />} />
+        <Route path="/ld/:slug" element={<LongDescViewer />} />
 
-      {/* Public published flowchart permalink */}
-      <Route path="/p/:public_slug" element={<PublicFlowchart />} />
-      <Route path="/p/:public_slug/json" element={<PublicFlowchartJsonPage />} />
+        {/* Public published flowchart permalink */}
+        <Route path="/p/:public_slug" element={<PublicFlowchart />} />
+        <Route path="/p/:public_slug/json" element={<PublicFlowchartJsonPage />} />
 
-      {/* A lecture deck's student page (public) */}
-      <Route path="/d/:slug" element={<PublicDeckPage />} />
+        {/* A lecture deck's student page (public) */}
+        <Route path="/d/:slug" element={<PublicDeckPage />} />
 
-      {/* Private (auth required) */}
-      <Route
-        path="/decks/new"
-        element={<RequireAuth><SlideDeckUploadPage /></RequireAuth>}
-      />
-      <Route
-        path="/decks/:deckId"
-        element={<RequireAuth><SlideDeckResultsPage /></RequireAuth>}
-      />
-      <Route
-        path="/lecture-decks"
-        element={<RequireAuth><LectureDecksPage /></RequireAuth>}
-      />
-      <Route path="/lecture-decks/new" element={<Navigate to="/lecture-decks" replace />} />
-      <Route
-        path="/lecture-decks/:deckId"
-        element={<RequireAuth><LectureDeckPage /></RequireAuth>}
-      />
-      <Route
-        path="/dashboard"
-        element={
-          <RequireAuth>
-            <Dashboard />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/account"
-        element={
-          <RequireAuth>
-            <AccountPage />
-          </RequireAuth>
-        }
-      />
-      <Route path="/upload" element={<Navigate to="/create" replace />} />
-      <Route path="/create/markdown" element={<Navigate to="/create" replace />} />
-      <Route
-        path="/create"
-        element={
-          <RequireAuth>
-            <CreatePage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/editor"
-        element={
-          <RequireAuth>
-            <DiagramEditorPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/editor/:id"
-        element={
-          <RequireAuth>
-            <DiagramEditorPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/flowchart/:id"
-        element={
-          <RequireAuth>
-            <PermalinkContent />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/flowchart/:id/json"
-        element={
-          <RequireAuth>
-            <PermalinkJsonPage />
-          </RequireAuth>
-        }
-      />
+        {/* Private (auth required) */}
+        <Route
+          path="/decks/new"
+          element={<RequireAuth><SlideDeckUploadPage /></RequireAuth>}
+        />
+        <Route
+          path="/decks/:deckId"
+          element={<RequireAuth><SlideDeckResultsPage /></RequireAuth>}
+        />
+        <Route
+          path="/lecture-decks"
+          element={<RequireAuth><LectureDecksPage /></RequireAuth>}
+        />
+        <Route path="/lecture-decks/new" element={<Navigate to="/lecture-decks" replace />} />
+        <Route
+          path="/lecture-decks/:deckId"
+          element={<RequireAuth><LectureDeckPage /></RequireAuth>}
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth>
+              <Dashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/account"
+          element={
+            <RequireAuth>
+              <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="/upload" element={<UploadPage />} />
+        <Route path="/create/markdown" element={<Navigate to="/create" replace />} />
+        <Route path="/create" element={<CreatePage />} />
+        <Route
+          path="/editor/:id"
+          element={
+            <RequireAuth>
+              <DiagramEditorPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/flowchart/:id"
+          element={
+            <RequireAuth>
+              <PermalinkContent />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/flowchart/:id/json"
+          element={
+            <RequireAuth>
+              <PermalinkJsonPage />
+            </RequireAuth>
+          }
+        />
 
-      {/* Catch-all */}
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        {/* Catch-all */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
     </>
   );
 }

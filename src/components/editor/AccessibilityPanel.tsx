@@ -46,7 +46,7 @@ export default function AccessibilityPanel({
           ? "accessibility-summary-bar accessibility-summary-bar--open"
           : "accessibility-summary-bar"
       }
-      aria-label="STEM image accessibility"
+      aria-label="Alt text and description"
     >
       <div className="accessibility-summary-bar__head">
         <h2 className="accessibility-summary-bar__title">
@@ -79,7 +79,7 @@ export default function AccessibilityPanel({
             <span aria-hidden="true" className="accessibility-summary-bar__chevron">
               {expanded ? "▾" : "▸"}
             </span>
-            Accessibility
+            Alt text and description
           </button>
         </h2>
 
@@ -87,7 +87,7 @@ export default function AccessibilityPanel({
           <div className="accessibility-summary-chip accessibility-summary-chip--text">
             <span className="accessibility-summary-chip__label">Title</span>
             <span className="accessibility-summary-chip__value">
-              {hasTitle ? glimpse(title, 40) : "Missing"}
+              {hasTitle ? glimpse(title, 40) : "None yet"}
             </span>
           </div>
 
@@ -97,14 +97,14 @@ export default function AccessibilityPanel({
           >
             <span className="accessibility-summary-chip__label">Alt text</span>
             <span className="accessibility-summary-chip__value">
-              {hasShortAlt ? glimpse(shortAlt, 400) : "Missing"}
+              {hasShortAlt ? glimpse(shortAlt, 400) : "None yet"}
             </span>
           </div>
 
           {summaryStale && (
             <div className="accessibility-summary-chip accessibility-summary-chip--warn">
               <span className="accessibility-summary-chip__value">
-                Needs refresh after edits
+                Changed since written. Rewrite from the diagram?
               </span>
             </div>
           )}

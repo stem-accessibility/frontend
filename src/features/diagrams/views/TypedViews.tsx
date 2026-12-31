@@ -65,10 +65,13 @@ function TreeNavigable({ tree }: { tree: IRTree }) {
 
   return (
     <div className="typed-scroll">
-      <p className="typed-hint">
-        Use the arrow keys to move between nodes: Up and Down move through the tree, Right opens a
-        node or moves to its first child, and Left moves to its parent.
-      </p>
+      <details className="typed-hint">
+        <summary>Keyboard help</summary>
+        <p>
+          Use the arrow keys to move between nodes: Up and Down move through the tree, Right opens a
+          node or moves to its first child, and Left moves to its parent.
+        </p>
+      </details>
       <div className="typed-tree" style={{ width, height }}>
         <svg width={width} height={height} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
           {tree.edges

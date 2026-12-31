@@ -101,8 +101,7 @@ export default function BrailleView({ data, title, shortAlt, summary, includeKey
   return (
     <div className="braille-view">
       <p>
-        A braille file (.brf) for a braille display, braille notetaker or embosser. It has {contents},
-        in uncontracted Unified English Braille, 40 cells by 25 lines per page.
+        A braille file (.brf) with {contents}, for a braille display, notetaker or embosser.
         {texs.length > 0 && " Math is in Nemeth Code."}
       </p>
       <div className="braille-view__actions">
@@ -117,8 +116,8 @@ export default function BrailleView({ data, title, shortAlt, summary, includeKey
         </span>
       </div>
       <p className="braille-view__note">
-        Made automatically and not yet checked by a braille transcriber. If something reads wrong,
-        please report it.
+        Made automatically and not yet checked by a braille transcriber. Uncontracted Unified English
+        Braille, 40 cells by 25 lines per page.
         {doc.unknown.length > 0 &&
           ` ${doc.unknown.length === 1 ? "One character" : `${doc.unknown.length} characters`} (${doc.unknown.join(" ")}) could not be shown in braille and appear as a full cell.`}
       </p>

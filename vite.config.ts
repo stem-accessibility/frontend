@@ -74,5 +74,11 @@ export default defineConfig({
     // `// @vitest-environment jsdom` comment at the top of the file.
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Placeholder Supabase settings, so any test that loads src/lib/api.ts (which creates the client when
+    // it loads) works on CI and on a fresh checkout. No test reaches the network: this address is not real.
+    env: {
+      VITE_SUPABASE_URL: 'http://localhost:0',
+      VITE_SUPABASE_ANON_KEY: 'test-anon-key',
+    },
   },
 })

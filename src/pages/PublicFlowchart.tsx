@@ -42,8 +42,7 @@ const PublicFlowchart: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Once loaded, the tab and screen readers name the STEM image itself.
-  useDocumentTitle(data?.title ? formatPageTitle(data.title) : null);
-
+  useDocumentTitle(data?.title?.trim() ? formatPageTitle(data.title.trim()) : null);
 
   const API_URL = import.meta.env.VITE_API_URL;
 
@@ -53,6 +52,7 @@ const PublicFlowchart: React.FC = () => {
     const run = async () => {
       try {
         setError(null);
+        setData(null);
         setImageDataUrl(null);
 
         // Fetch public flowchart
@@ -88,7 +88,12 @@ const PublicFlowchart: React.FC = () => {
   }, [public_slug, API_URL]);
 
   if (error) {
-    return <p role="alert" style={{ color: "red" }}>Error: {error}</p>;
+    return (
+      <div role="alert" style={{ maxWidth: "1100px", margin: "0 auto" }}>
+        <h1>This STEM image is not available</h1>
+        <p>It may have been removed, or its owner may have stopped sharing it.</p>
+      </div>
+    );
   }
 
   if (!data) {
@@ -108,9 +113,6 @@ const publishedLabel = formatDateTime(data.published_at);
         )}
       </div>
 
-      <div style={{ fontSize: 13, opacity: 0.8, alignSelf: "flex-end" }}>
-        <a href="/" style={{ textDecoration: "none" }}>STEM-Accessibility</a>
-      </div>
     </div>
 
       <RepresentationBrowser
@@ -121,6 +123,8 @@ const publishedLabel = formatDateTime(data.published_at);
         title={data.title}
         imageDataUrl={imageDataUrl}
         shareUrl={`${window.location.origin}${window.location.pathname}`}
+        copyLinkUrl={`${window.location.origin}${window.location.pathname}`}
+        developersPath={`${window.location.pathname.replace(/\/$/, "")}/json`}
         initialView={new URLSearchParams(window.location.search).get("view")}
         onViewChange={(next) => {
           const url = new URL(window.location.href);
@@ -129,17 +133,6 @@ const publishedLabel = formatDateTime(data.published_at);
         }}
       />
 
-      <div
-      style={{
-        marginTop: 36,
-        paddingTop: 14,
-        borderTop: "1px solid #eee",
-        fontSize: 12,
-        opacity: 0.75,
-      }}
-    >
-      Published via STEM-Accessibility. This page is a public rendering of a shared STEM image.
-    </div>
     </div>
   );
 };

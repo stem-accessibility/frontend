@@ -65,8 +65,7 @@ const CircuitTactile: React.FC<Props> = ({ circuit, title, shortAlt }) => {
     <section className="circuit-view tactile" aria-labelledby={`${id}-h`}>
       {heading}
       <p className="tactile__hint">
-        A raised-line version for swell paper: print the graphic and its key page on the coated side
-        with a laser printer at 100% (not “fit to page”), then pass each sheet through a fuser.
+        Print the graphic and its key page at 100% (not “fit to page”) on swell paper.
       </p>
 
       <div className="tactile__actions">

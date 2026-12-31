@@ -1,14 +1,8 @@
 // src/features/charts/pages/Charts.tsx
 import React, { useState, useEffect, Suspense } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import type { ParsedDataset, SonificationConfig, SonificationPresetId } from "../../../types/types";
-import { CsvUploadPanel } from "../components/CsvUploadPanel";
-import { chartFileKind } from "../components/chartFileKind";
-import {
-  ChartImageUploadPanel,
-  type ChartExtractionResult,
-} from "../components/ChartImageUploadPanel";
-import { ChartReadingView, type ReadPhase } from "../components/ChartReadingView";
+import { useChartPictureRead, type ChartExtractionResult } from "../components/useChartPictureRead";
 import { ColumnMappingPanel } from "../components/ColumnMappingPanel";
 import { SonificationPlayer } from "../components/SonificationPlayer";
 import { PermalinkBar } from "../components/PermalinkBar";
@@ -23,8 +17,6 @@ import { autoMapColumnsForPreset } from "../sonification/autoMap";
 import { buildChartView } from "../services/chartView";
 import { useAuth } from "../../../auth/AuthProvider";
 import { apiFetch } from "../../../lib/api";
-import type { LoadedSpec } from "../olli/vegaLiteSpec";
-import { ChartSpecPanel } from "../components/ChartSpecPanel";
 import { ChartOptionsPanel } from "../components/ChartOptionsPanel";
 import { PRESET_COLUMN_REQUIREMENTS } from "../sonification/presets";
 
@@ -36,64 +28,94 @@ const DEFAULT_CONFIG: SonificationConfig = {
   preset: "line",
 };
 
-export default function Charts() {
-  // /create passes the name the author chose; it becomes the chart's starting title.
-  const location = useLocation();
-  const navState = location.state as { title?: unknown; file?: unknown; choice?: unknown } | null;
-  const stateTitle = navState?.title;
-  const startingTitle = typeof stateTitle === "string" && stateTitle.trim() ? stateTitle.trim() : null;
-  // /create also hands over the CSV or chart picture the author chose. After a reload the browser
-  // may not keep it, in which case this is simply empty and the panels start blank.
-  const startFile = navState?.file instanceof File ? navState.file : null;
-  const startKind = startFile ? chartFileKind(startFile) : null;
-  // How the author said a picture may be read, from a button on /create. Anything else is ignored.
-  const startChoice = navState?.choice === "local" || navState?.choice === "ai" ? navState.choice : undefined;
+type Handoff = {
+  title: string | null;
+  file: File | null;
+  choice: "local" | "ai";
+  dataset: ParsedDataset | null;
+  preset: SonificationPresetId | null;
+};
 
-  const [dataset, setDataset] = useState<ParsedDataset | null>(null);
-  const [config, setConfig] = useState<SonificationConfig>({ ...DEFAULT_CONFIG, title: startingTitle });
-  const { user } = useAuth();
+/** Seconds since `active` last became true. Not announced: it is only for the eye. */
+function useElapsedSeconds(active: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    setSeconds(0);
+    const started = Date.now();
+    const id = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [active]);
+  return seconds;
+}
+
+function usePictureUrl(file: File | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file || typeof URL.createObjectURL !== "function") {
+      setUrl(null);
+      return;
+    }
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+  return url;
+}
+
+/**
+ * Visualizations: the table, chart, outline and sound for a chart, with a link to share it. It is reached
+ * from Upload (a picture, read here) or from Create (data already loaded). With neither, there is nothing to
+ * show, so it goes to Upload.
+ */
+export default function Charts() {
+  const navState = useLocation().state as
+    | { title?: unknown; file?: unknown; choice?: unknown; dataset?: unknown; preset?: unknown }
+    | null;
+  const title = typeof navState?.title === "string" && navState.title.trim() ? navState.title.trim() : null;
+  const file = navState?.file instanceof File ? navState.file : null;
+  const dataset =
+    navState?.dataset &&
+    typeof navState.dataset === "object" &&
+    Array.isArray((navState.dataset as ParsedDataset).columns) &&
+    Array.isArray((navState.dataset as ParsedDataset).rows)
+      ? (navState.dataset as ParsedDataset)
+      : null;
+  const preset =
+    typeof navState?.preset === "string" && navState.preset in SONIFICATION_PRESETS
+      ? (navState.preset as SonificationPresetId)
+      : null;
+  const choice = navState?.choice === "ai" ? "ai" : "local";
+
+  if (!file && !dataset) return <Navigate to="/upload" replace />;
+  return <Visualizations handoff={{ title, file, choice, dataset, preset }} />;
+}
+
+function Visualizations({ handoff }: { handoff: Handoff }) {
+  const { title: startingTitle, file, choice } = handoff;
+  const { user, isLoading: authLoading } = useAuth();
+
+  const initialPreset = handoff.preset ?? "line";
+  const [dataset, setDataset] = useState<ParsedDataset | null>(handoff.dataset);
+  const [config, setConfig] = useState<SonificationConfig>(() => ({
+    ...DEFAULT_CONFIG,
+    ...(handoff.dataset ? autoMapColumnsForPreset(handoff.dataset, initialPreset) : {}),
+    preset: initialPreset,
+    title: startingTitle,
+  }));
   // The shared link for the chart as it was when the author pressed "Create permalink".
   const [permalinkUrl, setPermalinkUrl] = useState<string | null>(null);
   const [isSavingPermalink, setIsSavingPermalink] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // A Vega-Lite specification the author uploaded; when set it describes the chart instead of the mapping.
-  const [spec, setSpec] = useState<(LoadedSpec & { fileName: string }) | null>(null);
-const [selectedPreset, setSelectedPreset] =
-    useState<SonificationPresetId>("line");
-   
-  // The picture being read, and how far along it is. Once a picture is on the go (or arrived from
-  // /create) the page leads with it, and the other ways in (example data, CSV, specification)
-  // move behind one disclosure.
-  const [readState, setReadState] = useState<{ phase: ReadPhase; file: File | null }>({
-    phase: "waiting",
-    file: startKind === "image" ? startFile : null,
-  });
-  const [focused, setFocused] = useState(startKind === "image");
-  const onReadState = React.useCallback((s: { phase: ReadPhase; file: File | null }) => {
-    setReadState(s);
-    if (s.phase !== "waiting") setFocused(true);
-  }, []);
-
-  // A link describes the chart as it was saved, so editing anything makes the old one stale.
-  useEffect(() => {
-    setPermalinkUrl(null);
-  }, [dataset, config, spec]);
-
-  useEffect(() => {
-  console.log("[Charts] Mounted");
-}, []);
-
-  // Set when the table came from a picture of a chart, so the page can say its values may be
-  // approximate. A CSV or an example replaces it.
+  // Set when the table came from a picture of a chart, so the page can say its values may be approximate.
   const [imageNote, setImageNote] = useState<string | null>(null);
 
-  const handleChartImageRead = (data: ParsedDataset, result: ChartExtractionResult) => {
+  const handleChartImageRead = (result: ChartExtractionResult, picked: File) => {
+    const data = { columns: result.dataset.columns, rows: result.dataset.rows, name: picked.name } as ParsedDataset;
     setDataset(data);
     setError(null);
-    setSpec(null);
-    const preset = result.config.preset as SonificationPresetId | null | undefined;
-    const known = preset && preset in SONIFICATION_PRESETS ? preset : null;
-    if (known) setSelectedPreset(known);
+    const named = result.config.preset as SonificationPresetId | null | undefined;
+    const known = named && named in SONIFICATION_PRESETS ? named : null;
     const use = known ?? config.preset;
     setConfig((prev) => ({
       ...prev,
@@ -111,69 +133,33 @@ const [selectedPreset, setSelectedPreset] =
     );
   };
 
-  const handleDatasetLoaded = (data: ParsedDataset) => {
-    setImageNote(null);
-    setDataset(data);
-    setError(null);
-    setSpec(null); // a specification was applied to the previous data
-    // Map columns for the current preset; the defaults name columns the file may not have.
-    // Titles and labels described the previous data, so they are cleared too.
-    setConfig((prev) => ({
-      ...prev,
-      ...autoMapColumnsForPreset(data, prev.preset),
-      title: startingTitle,
-      xLabel: null,
-      yLabel: null,
-      categoryOrder: "data",
-    }));
-  };
+  const read = useChartPictureRead({ file, choice, signedIn: !!user, authLoading, onExtracted: handleChartImageRead });
+  const seconds = useElapsedSeconds(read.phase === "reading" && !authLoading);
+  const pictureUrl = usePictureUrl(file);
 
-  const handleSpecLoaded = (loaded: LoadedSpec, fileName: string) => {
-    setSpec({ ...loaded, fileName });
-    setError(null);
-    // A specification that carries its own data replaces the table and sonification data.
-    if (loaded.dataset && !loaded.usedUploadedData) {
-      const data = loaded.dataset;
-      setDataset(data);
-      setImageNote(null);
-      setConfig((prev) => ({
-        ...prev,
-        ...autoMapColumnsForPreset(data, prev.preset),
-        title: startingTitle,
-        xLabel: null,
-        yLabel: null,
-        categoryOrder: "data",
-      }));
-    }
-  };
-
-  const handleConfigChange = (next: SonificationConfig) => {
-    setConfig(next);
-  };
+  // A link describes the chart as it was saved, so editing anything makes the old one stale.
+  useEffect(() => {
+    setPermalinkUrl(null);
+  }, [dataset, config]);
 
   const handlePermalinkCreate = async () => {
     if (!user) {
-      setError("Sign in to save a link to this chart.");
+      setError("Create an account to save a link to this chart.");
       return;
     }
     if (!dataset || !config.valueColumn) {
-      setError("Upload a CSV and choose a value column before creating a permalink.");
+      setError("There is no data to save yet.");
       return;
     }
-
     try {
       setIsSavingPermalink(true);
       setError(null);
-
       const saved = await apiFetch<{ public_url: string | null }>("/charts", {
         method: "POST",
         json: {
           dataset,
           config,
-          // The uploaded specification travels with the link so a visitor gets the same description.
-          ...(spec ? { spec: spec.source } : {}),
-          // Name it after the author's own title, else the specification's, else the file's.
-          title: chartTitle || spec?.title || undefined,
+          title: chartTitle || undefined,
           sharing: "link",
         },
       });
@@ -188,234 +174,129 @@ const [selectedPreset, setSelectedPreset] =
     }
   };
 
-  const view = React.useMemo(
-    () => (dataset ? buildChartView(dataset, config) : null),
-    [dataset, config]
-  );
-
+  const view = React.useMemo(() => (dataset ? buildChartView(dataset, config) : null), [dataset, config]);
   const req = PRESET_COLUMN_REQUIREMENTS[config.preset];
   const categoryField = view?.categoryField ?? null;
   const chartRows = view?.chartRows ?? [];
   const chartTitle = view?.title;
   const xLabel = view?.xLabel;
   const yLabel = view?.yLabel;
-  // An uploaded specification describes the chart instead of the column mapping.
-  const olliSpec = spec ? spec.olli : (view?.olliSpec ?? null);
-
-  const handlePresetSelect = (id: SonificationPresetId) => {
-    setSelectedPreset(id);
-    const preset = SONIFICATION_PRESETS[id];
-    const exampleDataset = preset.exampleDataset;
-    // If there's no uploaded dataset yet, load the example for this preset
-   if (!dataset) {
-    setDataset(exampleDataset);
-    setImageNote(null);
-
-    const autoConfig = autoMapColumnsForPreset(exampleDataset, id);
-    setConfig((prev) => ({
-      ...prev,
-      ...autoConfig,
-      preset: id,
-    }));
-    return;
-  }
-  const autoConfig = autoMapColumnsForPreset(dataset, id);
-  setConfig((prev) => ({
-    ...prev,
-    ...autoConfig,
-    preset: id,
-  }));
-};
-
-
-  const presetCard = (
-          <section className="card" style={{ marginBottom: "1rem" }}>
-        <h2>Chart type & preset</h2>
-        <p className="hint">
-          Choose a chart preset to see a built-in example. You can still upload
-          your own CSV at any time.
-        </p>
-
-        <div className="preset-grid">
-          {(
-            Object.keys(SONIFICATION_PRESETS) as SonificationPresetId[]
-          ).map((id) => {
-            const preset = SONIFICATION_PRESETS[id];
-            const isActive = id === selectedPreset;
-            return (
-              <button
-                key={id}
-                type="button"
-                className={isActive ? "preset-card preset-card--active" : "preset-card"}
-                aria-pressed={isActive}
-                onClick={() => handlePresetSelect(id)}
-              >
-                <span className="preset-card__label">{preset.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-       {selectedPreset && (
-  <div style={{ marginTop: "0.75rem" }}>
-    <button
-      type="button"
-      onClick={() => {
-        const preset = SONIFICATION_PRESETS[selectedPreset];
-        const exampleDataset = preset.exampleDataset;
-
-        setDataset(exampleDataset);
-        setImageNote(null);
-
-        const autoConfig = autoMapColumnsForPreset(exampleDataset, selectedPreset);
-        setConfig((prev) => ({
-          ...prev,
-          ...autoConfig,
-          preset: selectedPreset,
-        }));
-      }}
-    >
-      Use example data for {SONIFICATION_PRESETS[selectedPreset].label}
-    </button>
-  </div>
-)}
-
-      </section>
-  );
-
-  // The CSV and specification panels, and (when a picture leads) the presets, are other ways in.
-  const otherWays = (
-    <>
-      <CsvUploadPanel
-        onDatasetLoaded={handleDatasetLoaded}
-        initialFile={startKind === "csv" ? startFile : null}
-      />
-      <ChartSpecPanel
-        dataset={dataset}
-        activeName={spec?.fileName ?? null}
-        onLoaded={handleSpecLoaded}
-        onCleared={() => setSpec(null)}
-      />
-    </>
-  );
+  const olliSpec = view?.olliSpec ?? null;
+  const ready = !!dataset && !!config.valueColumn;
 
   return (
     // The app shell already provides the page's one <main>; a second one is a duplicate landmark.
     <div className="charts-page">
       <div className="charts-header">
-        <h1>Audio Charts with <a href="https://see-mike-out.github.io/erie-editor/paper/">Erie</a></h1>
-        <p>
-          Upload a CSV or a picture of a chart, map your columns, and generate an Erie-based
-          sonification with a shareable permalink.
-        </p>
+        <h1>Visualizations</h1>
       </div>
 
+      {/* One line says where the reading is. Only the words are announced, not the seconds counter. */}
+      {file && read.phase === "reading" && (
+        <p role="status" className="hint">
+          {authLoading ? (
+            "Checking sign-in."
+          ) : (
+            <>
+              Processing the chart.{" "}
+              <span aria-hidden="true" className="charts-reading__timer">
+                {seconds} s
+              </span>
+            </>
+          )}
+        </p>
+      )}
+      {file && read.phase === "done" && (
+        <p role="status" className="hint">
+          {read.text}
+        </p>
+      )}
+      {file && read.phase === "failed" && (
+        <div role="alert" className="error-banner">
+          <p>{read.text}</p>
+          {/* The message points to a CSV, so this is how to get there: Create's chart form, with the name kept. */}
+          <p>
+            <Link to="/create" state={{ chart: true, title: startingTitle ?? undefined }}>
+              Enter the data as a CSV file
+            </Link>
+          </p>
+        </div>
+      )}
+      {read.warnings.length > 0 && (
+        <ul className="charts-warnings">
+          {read.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
       {error && (
         <div role="alert" className="error-banner">
           {error}
         </div>
       )}
-      {!focused && presetCard}
 
       <section className="charts-layout">
-        {/* Left side: Upload + mapping */}
         <div className="charts-left">
-          {focused && (
-            <ChartReadingView
-              file={readState.file}
-              phase={readState.phase}
-              rows={dataset?.rows.length ?? 0}
-              columns={dataset?.columns.length ?? 0}
-              outputs={{
-                table: !!dataset && dataset.rows.length > 0,
-                visual: !spec && !!dataset && !!config.valueColumn,
-                navigable: !!olliSpec,
-                audio: !!dataset && !!config.valueColumn,
-              }}
-            />
+          {ready && dataset && (
+            <p>
+              {/* A misread value cannot be fixed on this page: the table goes back to Create to be corrected. */}
+              <Link to="/create" state={{ dataset, preset: config.preset, title: config.title ?? undefined }}>
+                Edit data
+              </Link>
+            </p>
           )}
 
-          <ChartImageUploadPanel
-            signedIn={!!user}
-            onExtracted={handleChartImageRead}
-            onReadState={onReadState}
-            initialFile={startKind === "image" ? startFile : null}
-            initialChoice={startKind === "image" ? startChoice : undefined}
-          />
-
-          {focused ? (
+          {ready && dataset && (
             <details className="charts-fold">
-              <summary>Use example data, a CSV or a specification instead</summary>
-              {presetCard}
-              {otherWays}
+              <summary>Adjust columns and labels</summary>
+              <ColumnMappingPanel dataset={dataset} config={config} onChange={setConfig} />
+              <ChartOptionsPanel
+                config={config}
+                onChange={setConfig}
+                showCategoryOrder={req.needsCategory}
+                xDefault={categoryField && dataset.columns.includes(categoryField) ? categoryField : "Row"}
+                yDefault={config.valueColumn ?? "Value"}
+              />
             </details>
-          ) : (
-            otherWays
           )}
 
-          {dataset && (
-            <ColumnMappingPanel
-              dataset={dataset}
-              config={config}
-              onChange={handleConfigChange}
-            />
-          )}
-
-          {dataset && !spec && (
-            <ChartOptionsPanel
-              config={config}
-              onChange={handleConfigChange}
-              showCategoryOrder={req.needsCategory}
-              xDefault={categoryField && dataset.columns.includes(categoryField) ? categoryField : "Row"}
-              yDefault={config.valueColumn ?? "Value"}
-            />
-          )}
-        </div>
-
-        {/* Right side: Sonification + permalink */}
-        <div className="charts-right">
-          <div id="chart-audio">
-            <SonificationPlayer
-              dataset={dataset}
-              config={config}
-              disabled={!dataset || !config.valueColumn}
-            />
-          </div>
-          {spec && (
-            <section className="card" aria-labelledby="visual-chart-spec-heading">
-              <h2 id="visual-chart-spec-heading">Visual chart</h2>
-              <p className="hint">
-                The chart is described from <strong>{spec.fileName}</strong>. A drawing of an uploaded
-                specification is not shown here; use the data table and navigable chart below.
-              </p>
+          {ready && dataset && config.valueColumn && (
+            <section className="card" aria-labelledby="visual-chart-heading">
+              <h2 id="visual-chart-heading">Visual chart</h2>
+              <VisualChart
+                rows={chartRows}
+                xField={config.categoryColumn || config.timeColumn || "__index"}
+                yField={config.valueColumn}
+                chartType={getChartTypeForPreset(config.preset)}
+                title={chartTitle}
+                xLabel={xLabel}
+                yLabel={yLabel}
+              />
             </section>
           )}
-          {!spec && dataset && config.valueColumn && (
-        <section className="card">
-            <div className="charts-card-header">
-          <h2 id="visual-chart-heading">Visual chart</h2>
-          
-    </div>
-    
 
-          <VisualChart
-            rows={chartRows}
-            xField={config.categoryColumn || config.timeColumn || "__index"}
-            yField={config.valueColumn} // now guaranteed non-null
-            chartType={getChartTypeForPreset(config.preset)}
-            title={chartTitle}
-            xLabel={xLabel}
-            yLabel={yLabel}
-          />
-          
-        </section>
-      )}
+          {ready && (
+            <div id="chart-audio">
+              <SonificationPlayer dataset={dataset} config={config} disabled={!ready} />
+            </div>
+          )}
+
+          {olliSpec && (
+            <section className="card" aria-labelledby="navigable-chart-heading">
+              <h2 id="navigable-chart-heading">Navigable chart</h2>
+              <p className="hint">
+                Use the arrow keys to move: Up and Down change level, Left and Right move between items. Press ? for
+                all keys and t to open the data as a table.
+              </p>
+              <Suspense fallback={<p role="status">Loading navigable chart…</p>}>
+                <OlliView spec={olliSpec} label="Navigable chart" />
+              </Suspense>
+            </section>
+          )}
 
           {dataset && dataset.rows.length > 0 && (
             <section className="card" aria-labelledby="chart-data-heading">
-              <div className="charts-card-header">
-                <h2 id="chart-data-heading">Data table</h2>
-              </div>
+              <h2 id="chart-data-heading">Data table</h2>
               {imageNote && <p className="hint">{imageNote}</p>}
               <ChartDataTable
                 dataset={dataset}
@@ -430,46 +311,40 @@ const [selectedPreset, setSelectedPreset] =
             </section>
           )}
 
-          {olliSpec && (
-            <section className="card" aria-labelledby="navigable-chart-heading">
-              <div className="charts-card-header">
-                <h2 id="navigable-chart-heading">Navigable chart</h2>
-              </div>
-              {spec && (
-                <p className="hint">
-                  Described from the uploaded specification <strong>{spec.fileName}</strong>.
-                </p>
-              )}
-              <p className="hint">
-                Explore the chart as a structured outline. Use the arrow keys to move: Up and
-                Down change level, Left and Right move between items. Press ? for all keys and
-                t to open the data as a table.
-              </p>
-              <Suspense fallback={<p role="status">Loading navigable chart…</p>}>
-                <OlliView spec={olliSpec} label="Navigable chart" />
-              </Suspense>
-            </section>
+          {ready && (
+            <PermalinkBar
+              permalinkUrl={permalinkUrl}
+              onCreatePermalink={handlePermalinkCreate}
+              isSaving={isSavingPermalink}
+              disabled={!user}
+              note={
+                !user ? (
+                  <p>
+                    Create an account to save a link.{" "}
+                    {/* A new tab, so the data and settings on this page are not lost. */}
+                    <a href="/login?mode=signup" target="_blank" rel="noopener noreferrer">
+                      Log in or sign up<span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                    , then come back here and create the link.
+                  </p>
+                ) : undefined
+              }
+            />
           )}
-
-          <PermalinkBar
-            permalinkUrl={permalinkUrl}
-            onCreatePermalink={handlePermalinkCreate}
-            isSaving={isSavingPermalink}
-            disabled={!dataset || !config.valueColumn || !user}
-            note={
-              !user ? (
-                <p>
-                  Sign in to save a link.{" "}
-                  {/* A new tab, so the data and settings on this page are not lost. */}
-                  <a href="/login?next=%2Fcharts" target="_blank" rel="noopener noreferrer">
-                    Sign in<span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                  , then come back here and create the link.
-                </p>
-              ) : undefined
-            }
-          />
         </div>
+
+        {pictureUrl && file && (
+          <div className="charts-right">
+            <figure>
+              <img
+                className="charts-reading__picture"
+                src={pictureUrl}
+                alt={`The chart picture you chose: ${file.name}`}
+              />
+              <figcaption>Original picture</figcaption>
+            </figure>
+          </div>
+        )}
       </section>
     </div>
   );

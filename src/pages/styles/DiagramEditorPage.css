@@ -1144,3 +1144,33 @@
 .canvas-toolbar { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .canvas-toolbar__group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .markdown-split__text, .markdown-split__preview, .mermaid-editor-panel__textarea { min-width: 0; max-width: 100%; }
+
+/* The picture sits beside the diagram on wide screens; on narrow ones the toolbar button opens it instead. */
+.editor-with-picture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  gap: 16px;
+  align-items: start;
+}
+.editor-picture {
+  margin: 0;
+}
+.editor-picture img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.2));
+}
+.canvas-toolbar__btn--narrow-only {
+  display: none;
+}
+@media (max-width: 900px) {
+  .editor-with-picture {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-picture {
+    display: none;
+  }
+  .canvas-toolbar__btn--narrow-only {
+    display: inline-block;
+  }
+}

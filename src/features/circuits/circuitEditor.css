@@ -74,3 +74,12 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Setup controls that most people never need sit in closed folds. */
+.circuit-fold {
+  margin: 16px 0;
+}
+.circuit-fold > summary {
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -43,6 +43,7 @@ export type PermalinkResponse = {
   title?: string | null;
   is_published?: boolean;
   public_slug?: string | null;
+  sharing?: string | null;
   // NEW (from /get)
   has_image?: boolean;
   image_mime?: string | null;

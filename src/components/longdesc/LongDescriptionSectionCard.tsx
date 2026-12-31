@@ -89,7 +89,6 @@ export default function LongDescriptionSectionCard({
         rows={
           sectionKey === "keyComponents" || sectionKey === "traversal" ? 5 : 4
         }
-        placeholder={`Write the ${title.toLowerCase()} section...`}
         disabled={!included}
       />
     </section>

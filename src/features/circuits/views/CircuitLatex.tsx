@@ -97,8 +97,7 @@ const CircuitLatex: React.FC<Props> = ({ circuit, title, shortAlt }) => {
     <section className="circuit-view" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`}>LaTeX (CircuiTikZ)</h2>
       <p className="circuit-hint">
-        The circuit as a LaTeX document using the CircuiTikZ package, for course notes, slides and
-        exams. It compiles on its own with pdflatex or tectonic.
+        The circuit as a LaTeX document using CircuiTikZ, for notes, slides and exams.
       </p>
       <figure className="circuit-figure">
         <CircuitPicture circuit={circuit} shortAlt={shortAlt} />

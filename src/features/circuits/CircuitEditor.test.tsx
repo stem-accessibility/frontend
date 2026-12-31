@@ -82,7 +82,7 @@ describe("CircuitEditor", () => {
     renderEditor();
     expect(screen.getByRole("heading", { level: 1, name: "Circuit editor" })).toBeTruthy();
     expect(screen.getByText("What we read")).toBeTruthy();
-    expect(isOff("Saved")).toBe(true);
+    expect(isOff("Save")).toBe(true);
   });
 
   it("changes the circuit in words and takes the new description when the text was not edited", async () => {
@@ -105,7 +105,7 @@ describe("CircuitEditor", () => {
     expect(netlist?.gates[1].type).toBe("AND");
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("Two gates: XOR and OR.");
     expect((screen.getByLabelText("Netlist") as HTMLTextAreaElement).value).toContain('"OR"');
-    expect(isOff("Save changes")).toBe(false);
+    expect(isOff("Save")).toBe(false);
   });
 
   it("keeps the person's own alt text after a change until they choose the new one", async () => {
@@ -137,7 +137,7 @@ describe("CircuitEditor", () => {
     );
     const user = userEvent.setup();
     renderEditor();
-    await user.click(screen.getByText("Show the netlist (JSON)"));
+    await user.click(screen.getByText("Edit the netlist"));
     const box = screen.getByLabelText("Netlist") as HTMLTextAreaElement;
     await user.clear(box);
     await user.type(box, "not json");
@@ -154,13 +154,13 @@ describe("CircuitEditor", () => {
     vi.mocked(previewCircuit).mockResolvedValue(withOrGate());
     const user = userEvent.setup();
     renderEditor();
-    await user.click(screen.getByText("Show the netlist (JSON)"));
+    await user.click(screen.getByText("Edit the netlist"));
     const box = screen.getByLabelText("Netlist") as HTMLTextAreaElement;
     await user.type(box, " ");
     await user.click(screen.getByRole("button", { name: "Check and preview" }));
     await screen.findByText(/now shows your netlist/);
 
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Saved.");
     const put = vi.mocked(apiFetch).mock.calls.find(([p]) => p === "/flowcharts/fc-1")!;
     const body = put[1] as {
@@ -184,7 +184,7 @@ describe("CircuitEditor", () => {
     const user = userEvent.setup();
     renderEditor();
     await user.type(screen.getByLabelText("Name"), "!");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Output S has no source")).toBeTruthy();
   });
@@ -204,7 +204,7 @@ describe("CircuitEditor", () => {
     vi.mocked(editCircuitInWords).mockResolvedValue(changed);
     const user = userEvent.setup();
     renderEditor();
-    await user.click(screen.getByText("Show the netlist (JSON)"));
+    await user.click(screen.getByText("Edit the netlist"));
     const box = screen.getByLabelText("Netlist") as HTMLTextAreaElement;
     const edited = JSON.parse(box.value);
     edited.title = "Edited by hand";
@@ -230,19 +230,19 @@ describe("CircuitEditor", () => {
 
     expect(isOff("Changing…")).toBe(true);
     expect(document.activeElement).toBe(make); // still focusable while it works
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(vi.mocked(apiFetch).mock.calls.some(([p]) => p === "/flowcharts/fc-1")).toBe(false);
 
     finish(changed);
     await screen.findByText(/Changed: “G2 is an OR gate”/);
-    expect(isOff("Save changes")).toBe(false);
+    expect(isOff("Save")).toBe(false);
   });
 
   it("says the description may be out of date after a hand edit of the netlist", async () => {
     vi.mocked(previewCircuit).mockResolvedValue(withOrGate());
     const user = userEvent.setup();
     renderEditor();
-    await user.click(screen.getByText("Show the netlist (JSON)"));
+    await user.click(screen.getByText("Edit the netlist"));
     await user.type(screen.getByLabelText("Netlist"), " ");
     await user.click(screen.getByRole("button", { name: "Check and preview" }));
     expect(await screen.findByText(/may still describe the old circuit/)).toBeTruthy();

@@ -28,7 +28,7 @@ type Props = {
   openLabel?: string;
   /** Where "Open" goes when nothing is shared yet (the owner's own view of the page). */
   ownerPath?: string;
-  /** Hide the visible "Who can see it" label (it stays available to screen readers). */
+  /** Hide the visible "Visibility" label (it stays available to screen readers). */
   hideLabel?: boolean;
 };
 
@@ -79,7 +79,7 @@ export default function SharingControl({
           className={hideLabel ? "sharing__label sr-only" : "sharing__label"}
           htmlFor={`${id}-select`}
         >
-          Who can see it
+          Visibility
         </label>
         <select
           id={`${id}-select`}
@@ -133,13 +133,12 @@ export default function SharingControl({
             type="button"
             className="sharing__copy"
             disabled
-            title="Choose who can see it, and save, to get a permalink."
             aria-describedby={`${id}-nolink`}
           >
             {copyLabel}
           </button>
-          <span id={`${id}-nolink`} className="sr-only">
-            Not available yet: this STEM image is private or not saved.
+          <span id={`${id}-nolink`} className="sharing__help">
+            Not available yet: save, and choose Visibility.
           </span>
         </div>
       )}
