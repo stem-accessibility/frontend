@@ -62,6 +62,14 @@ describe("My STEM images with lecture decks", () => {
     expect(thumbs[0].getAttribute("data-id")).toBe("early");
   });
 
+  it("without slide numbers the deck card shows its oldest image, since the list is newest first", async () => {
+    vi.mocked(apiFetch).mockResolvedValue([image("newer", "Lung", { deck_id: "d1" }), image("older", "Heart", { deck_id: "d1" })] as never);
+    vi.mocked(listDecks).mockResolvedValue([deck] as never);
+    show();
+    await screen.findByText("Week 3 slides");
+    expect(screen.getByTestId("thumb").getAttribute("data-id")).toBe("older");
+  });
+
   it("a search finds an image inside a deck by showing the deck with how many matches", async () => {
     vi.mocked(apiFetch).mockResolvedValue([image("a", "Alone"), image("b", "Heart", { deck_id: "d1" })] as never);
     vi.mocked(listDecks).mockResolvedValue([deck] as never);

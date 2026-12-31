@@ -97,7 +97,9 @@ export default function Dashboard() {
       const matches = q ? inside.filter((r) => matchesQuery(r, q)).length : 0;
       const titleHit = (d.title ?? "").toLowerCase().includes(q);
       if (q && !titleHit && matches === 0) continue;
-      const first = [...inside].sort((a, b) => (a.deck_page ?? 0) - (b.deck_page ?? 0))[0];
+      // The list comes newest first, so the oldest image is the last one. (When the server says which slide each
+      // came from, the earliest slide wins.)
+      const first = [...inside].reverse().sort((a, b) => (a.deck_page ?? 0) - (b.deck_page ?? 0))[0];
       deckItems.push({ kind: "deck", deck: d, matches, first });
     }
     return [...images, ...deckItems];
