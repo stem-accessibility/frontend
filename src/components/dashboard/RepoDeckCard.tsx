@@ -36,7 +36,7 @@ export default function RepoDeckCard({ deck }: { deck: RepoDeckRow }) {
           </div>
         </div>
         <p className="repo-card__summary">
-          {deck.images} {deck.images === 1 ? "image" : "images"}, each with alt text and its accessible versions.
+          {deck.images} {deck.images === 1 ? "figure" : "figures"}, each with alt text and its accessible versions.
         </p>
         <div className="repo-card__actions">
           <button className="action action--ghost" type="button" onClick={() => navigator.clipboard.writeText(publicUrl)}>

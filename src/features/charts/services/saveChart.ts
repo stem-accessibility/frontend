@@ -1,4 +1,4 @@
-// Saving a chart as a STEM image (a `flowchart` row of type "chart"): the first Save creates it, later
+// Saving a chart as a figure (a `flowchart` row of type "chart"): the first Save creates it, later
 // Saves update the same row. The old `charts` table is no longer written.
 import { apiFetch } from "../../../lib/api";
 import type { Sharing } from "../../../lib/sharing";
@@ -17,12 +17,12 @@ export function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("Failed to read the picture."));
+    reader.onerror = () => reject(new Error("Failed to read the image."));
     reader.readAsDataURL(file);
   });
 }
 
-/** Create the STEM image. The picture goes along only when the person chose to keep it. */
+/** Create the figure. The picture goes along only when the person chose to keep it. */
 export async function createChart(
   o: Body & { sharing: Sharing; picture: File | null; imagePublic: boolean }
 ): Promise<SavedChartRow> {

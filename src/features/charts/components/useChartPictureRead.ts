@@ -86,7 +86,7 @@ export function useChartPictureRead(opts: {
         const cols = result.dataset.columns.length;
         setState({
           phase: "done",
-          text: `Read ${rows} ${rows === 1 ? "row" : "rows"} and ${cols} ${cols === 1 ? "column" : "columns"}. Check them against your picture.`,
+          text: `Read ${rows} ${rows === 1 ? "row" : "rows"} and ${cols} ${cols === 1 ? "column" : "columns"}. Check them against your image.`,
           warnings: result.warnings,
         });
         onExtractedRef.current(result, file);

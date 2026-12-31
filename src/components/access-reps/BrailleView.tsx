@@ -17,7 +17,7 @@ type Props = {
 };
 
 /**
- * Braille view: a .brf file of the STEM image's text for braille displays, notetakers and
+ * Braille view: a .brf file of the figure's text for braille displays, notetakers and
  * embossers, plus a page-by-page preview for proofreading.
  */
 export default function BrailleView({ data, title, shortAlt, summary, includeKey, shareUrl }: Props) {

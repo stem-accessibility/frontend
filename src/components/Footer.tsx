@@ -49,7 +49,7 @@ const Footer: React.FC = () => {
         </div>
 
         <p className="site-footer__credit">
-          Tree, list, and array STEM images use code and designs from{" "}
+          Tree, list, and array figures use code and designs from{" "}
           <a
             href={ARBORETUM_URL}
             className="site-footer__link"

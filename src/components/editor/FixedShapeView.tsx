@@ -64,7 +64,7 @@ function ChartView({ record, type }: Props) {
             {" · "}
           </>
         )}
-        <Link to="/dashboard">Back to my images</Link>
+        <Link to="/dashboard">Back to my figures</Link>
         {publicPath ? (
           <>
             {" · "}
@@ -82,8 +82,8 @@ function ChartView({ record, type }: Props) {
         />
         {pictureUrl && (
           <figure className="editor-picture">
-            <img src={pictureUrl} alt={(record.short_alt ?? "").trim() || "The picture"} />
-            <figcaption>Your picture</figcaption>
+            <img src={pictureUrl} alt={(record.short_alt ?? "").trim() || "The image"} />
+            <figcaption>Your image</figcaption>
           </figure>
         )}
       </div>

@@ -1,4 +1,4 @@
-// A logic circuit as the backend stores it in a STEM image's json_data.circuit
+// A logic circuit as the backend stores it in a figure's json_data.circuit
 // (backend/circuits/schemas.py and backend/circuits/storage.py). The server rebuilds every field
 // but the netlist and the description from the netlist on each save, so the browser only ever
 // edits those two.
@@ -139,12 +139,12 @@ export type CircuitData = {
   meta: ConvertMeta;
 };
 
-/** What the circuit jobs return: the STEM image fields the create page and the editor fill in. */
+/** What the circuit jobs return: the figure fields the create page and the editor fill in. */
 export type CircuitResult = {
   json_data: { nodes: unknown[]; edges: unknown[]; circuit: CircuitData };
   title: string;
   short_alt: string;
-  /** The long description as Markdown sections, like every STEM image's summary. */
+  /** The long description as Markdown sections, like every figure's summary. */
   summary: string;
   long_description_sections: Record<string, { text: string; included: boolean }>;
   warnings: string[];

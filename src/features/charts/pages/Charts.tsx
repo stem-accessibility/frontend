@@ -138,7 +138,7 @@ function SavedChartPage({ rowId }: { rowId: string }) {
           {problem}
         </p>
         <p>
-          <Link to="/dashboard">Back to my images</Link>
+          <Link to="/dashboard">Back to my figures</Link>
         </p>
       </div>
     );
@@ -267,8 +267,8 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
     }));
     setImageNote(
       result.values_are_estimated
-        ? "These values were read from a picture of a chart and may be approximate. Check them against the original before relying on them."
-        : "These values were read from a picture of a chart. Check them against the original."
+        ? "These values were read from an image of a chart and may be approximate. Check them against the original before relying on them."
+        : "These values were read from an image of a chart. Check them against the original."
     );
   };
 
@@ -403,7 +403,7 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
                   dataset,
                   preset: config.preset,
                   title: config.title ?? undefined,
-                  // A saved chart stays the same STEM image when its data is corrected.
+                  // A saved chart stays the same figure when its data is corrected.
                   ...(savedRow ? { row: { id: savedRow.id, sharedPath: savedRow.sharedPath, sharing, imagePublic, hasImage: hasKeptPicture }, config } : {}),
                 }}
               >
@@ -533,9 +533,9 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
               <img
                 className="charts-reading__picture"
                 src={pictureUrl}
-                alt={`The chart picture you chose: ${file.name}`}
+                alt={`The chart image you chose: ${file.name}`}
               />
-              <figcaption>Original picture</figcaption>
+              <figcaption>Original image</figcaption>
             </figure>
           </div>
         )}

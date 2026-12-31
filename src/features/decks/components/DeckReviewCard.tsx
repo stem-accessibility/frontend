@@ -33,7 +33,7 @@ const STATUS_TEXT: Record<DeckDiagram["status"], string> = {
   processing: "Reading the circuit…",
   done: "Read. Check the words and the circuit.",
   error: "Reading failed.",
-  confirmed: "Saved as its own STEM image.",
+  confirmed: "Saved as its own figure.",
 };
 
 type Props = {
@@ -51,7 +51,7 @@ type Props = {
 };
 
 /** One box on a slide: what was read and the TA's corrections. Words save by themselves, and the box becomes its
- *  own STEM image as soon as the circuit is read and has a long description. */
+ *  own figure as soon as the circuit is read and has a long description. */
 export default function DeckReviewCard({ deckId, diagram, number, busy, onChanged, onRead, kindControl }: Props) {
   const id = useId();
   const [detail, setDetail] = useState<DeckDiagramDetail | null>(null);
@@ -193,7 +193,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
     try {
       const r = await confirmDiagram(deckId, d.diagram_id);
       setConfirmed(r.flowchart_id);
-      setStatus(r.created ? "Saved. It is now its own STEM image." : "Saved. Its STEM image is up to date.");
+      setStatus(r.created ? "Saved. It is now its own figure." : "Saved. Its figure is up to date.");
       onChanged(r.diagram);
       return true;
     } catch (e) {
@@ -206,7 +206,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
     }
   };
 
-  // Words save by themselves, and the box becomes its own STEM image as soon as the circuit is read and has a long
+  // Words save by themselves, and the box becomes its own figure as soon as the circuit is read and has a long
   // description. Runs a moment after typing stops, when focus leaves the card, and when the card goes.
   const savingRef = useRef(false);
   const failedKey = useRef("");

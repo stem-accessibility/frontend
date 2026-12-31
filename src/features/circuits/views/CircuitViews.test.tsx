@@ -138,7 +138,7 @@ describe("RepresentationBrowser with a circuit", () => {
     expect(screen.getByRole("heading", { name: "Each signal over time" })).toBeTruthy();
   });
 
-  it("shows the tactile graphic and key as images, with the key as text too", () => {
+  it("shows the tactile graphic and key as figures, with the key as text too", () => {
     show(half, "tactile");
     const imgs = screen.getAllByRole("img") as HTMLImageElement[];
     expect(imgs.length).toBe(2);
@@ -148,7 +148,7 @@ describe("RepresentationBrowser with a circuit", () => {
     expect(screen.getByRole("button", { name: "Download braille key (.brf)" })).toBeTruthy();
   });
 
-  it("explains why there is no LaTeX picture and still offers the code", () => {
+  it("explains why there is no LaTeX image and still offers the code", () => {
     show(half, "latex");
     // Saved without TeX, so the picture falls back to the tactile schematic.
     const img = screen.getByRole("img") as HTMLImageElement;

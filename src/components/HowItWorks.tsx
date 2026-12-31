@@ -14,8 +14,8 @@ const HowItWorks: React.FC = () => (
         </h2>
 
         <p className="home-section__lead">
-          A STEM image or slide deck, which is converted into descriptive text, and when
-          possible, structured data (which you can edit). The result is a permalink to an image and other accessible representations that students can pick among based on their preferences and needs.
+          A figure or slide deck, which is converted into descriptive text, and when
+          possible, structured data (which you can edit). The result is a permalink to an image and other accessible representations that students can pick among based on their preferences and needs — and download, annotate, or copy to edit for homework.
         </p>
       </header>
 
@@ -25,7 +25,7 @@ const HowItWorks: React.FC = () => (
         <li className="how-step">
           <div className="how-step__meta">
             <div className="how-step__kicker">Step 1</div>
-            <h3 className="how-step__title">Upload your original STEM image or slide deck</h3>
+            <h3 className="how-step__title">Upload your original figure or slide deck</h3>
             <p className="how-step__desc">
               We extract the data and generate accessible formats.
             </p>
@@ -39,7 +39,7 @@ const HowItWorks: React.FC = () => (
                 loading="lazy"
               />
             </div>
-            <figcaption className="how-step__caption">Original STEM image (image input)</figcaption>
+            <figcaption className="how-step__caption">Original figure (image input)</figcaption>
           </figure>
         </li>
 
@@ -79,7 +79,7 @@ const HowItWorks: React.FC = () => (
             <div className="how-step__kicker">Step 3</div>
             <h3 className="how-step__title">Publish a permalink</h3>
             <p className="how-step__desc">
-             You can choose to make it available publicly, only to people with the link, or keep it private.
+             You can choose to make it available publicly, only to people with the link, or keep it private. Students can explore the diagram in their preferred format, attach private study notes, download editable source or Word/LaTeX turn-in files, or make a copy to edit and compare with the original.
             </p>
 
             <Link

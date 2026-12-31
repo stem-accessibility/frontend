@@ -47,7 +47,7 @@ export const CircuitPicture: React.FC<{ circuit: CircuitData; shortAlt?: string 
   const v = circuit.tactile?.violations ?? [];
   return (
     <div className="circuit-no-picture">
-      <p>No picture could be drawn for this circuit:</p>
+      <p>No image could be drawn for this circuit:</p>
       <ul>
         <li>LaTeX picture: {r?.error || "not available."}</li>
         <li>Tactile graphic: {v.length ? v.join(" ") : "not available."}</li>

@@ -60,7 +60,7 @@ export default function PublicRepoPage() {
       } catch (e) {
         if (cancelled) return;
         setStatusKind("error");
-        setStatus(`Could not load public STEM images. ${getErrorMessage(e)}`);
+        setStatus(`Could not load public figures. ${getErrorMessage(e)}`);
       }
     }
 
@@ -99,14 +99,14 @@ export default function PublicRepoPage() {
   const loaded = statusKind === "idle";
   const hasFilters = query.trim() !== "" || typeFilter !== "all";
   const countText = loaded
-    ? `Showing ${shown.length + filteredDecks.length} of ${total} STEM ${total === 1 ? "image" : "images"}`
+    ? `Showing ${shown.length + filteredDecks.length} of ${total} ${total === 1 ? "figure" : "figures"}`
     : status;
 
   return (
     <main className="repo-page">
       <header className="repo-hero">
         <div className="repo-hero__inner">
-          <h1 className="repo-hero__title">Public STEM images</h1>
+          <h1 className="repo-hero__title">Public figures</h1>
 
           <div className="repo-controls" role="region" aria-label="Repository filters">
             <label className="repo-controls__search">
@@ -119,7 +119,7 @@ export default function PublicRepoPage() {
             </label>
 
             <label className="repo-controls__select">
-              <span className="sr-only">Filter by image type</span>
+              <span className="sr-only">Filter by figure type</span>
               <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                 {types.map((t) => (
                   <option key={t} value={t}>
@@ -144,18 +144,18 @@ export default function PublicRepoPage() {
         ref={gridRef}
         tabIndex={-1}
         className="repo-grid"
-        aria-label="Public STEM images"
+        aria-label="Public figures"
         aria-busy={statusKind === "info"}
       >
         {statusKind === "info" ? (
           // The live region above already announces "Loading…"; this is only the visible placeholder.
           <div className="repo-empty">
-            <div className="repo-empty__title">Loading public STEM images…</div>
+            <div className="repo-empty__title">Loading public figures…</div>
           </div>
         ) : statusKind === "error" ? (
           // The live region above announces the error; this offers a way forward.
           <div className="repo-empty">
-            <div className="repo-empty__title">Public STEM images could not be loaded</div>
+            <div className="repo-empty__title">Public figures could not be loaded</div>
             <div className="repo-empty__body">
               <button
                 type="button"

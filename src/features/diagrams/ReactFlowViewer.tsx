@@ -153,7 +153,7 @@ export function FlowchartViewer({
 
   if (!hiddenFromAssistiveTech) {
     return (
-      <div style={frameStyle} aria-label="Digital STEM image viewer">
+      <div style={frameStyle} aria-label="Digital figure viewer">
         {flow}
       </div>
     );

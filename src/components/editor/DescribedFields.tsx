@@ -139,7 +139,7 @@ export default function DescribedFields(p: Props) {
           }}
         />
         <p id={`${id}-alt-hint`} className="create-hint">
-          One or two sentences saying what the picture shows.
+          One or two sentences saying what the image shows.
         </p>
         {p.altError && (
           <p id={`${id}-alt-error`} className="create-error">
@@ -172,8 +172,8 @@ export default function DescribedFields(p: Props) {
       <div className="create-field">
         {!p.noteId && (
           <p id={`${id}-write-note`} className="create-hint">
-            "Write it for me" sends your picture to an AI model, through OpenRouter, which is set to use only providers that
-            keep no data (zero data retention). These providers are not FERPA approved. Do not use a picture with personal
+            "Write it for me" sends your image to an AI model, through OpenRouter, which is set to use only providers that
+            keep no data (zero data retention). These providers are not FERPA approved. Do not use an image with personal
             or confidential information.
           </p>
         )}
@@ -217,7 +217,7 @@ export default function DescribedFields(p: Props) {
           {writeState === "working"
             ? "Writing the description. This usually takes a few seconds."
             : writeState === "done"
-            ? `Written. Check it against your picture, then ${p.nextStep}.`
+            ? `Written. Check it against your image, then ${p.nextStep}.`
             : writeState === "kept"
             ? "Kept your long description."
             : p.saveStatus ?? ""}

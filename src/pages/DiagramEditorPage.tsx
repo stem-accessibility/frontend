@@ -32,6 +32,7 @@ import type { DiagramType } from "../imageTypes/diagramTypes";
 import { autoDescribe, checkDiagramType } from "../features/diagrams/autoDescription";
 import CircuitEditor, { type CircuitRecord } from "../features/circuits/CircuitEditor";
 import FixedShapeView, { type FixedShapeRecord } from "../components/editor/FixedShapeView";
+import CompareWithOriginal from "../features/diff/CompareWithOriginal";
 
 const createEmptyFlowchart = (): FlowchartData => ({ nodes: [], edges: [] });
 
@@ -77,7 +78,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     setSaveStatusText(text);
     setSaveFailed(failed && text !== "");
   };
-  // Set when a saved STEM image could not be opened. The editor then does not open at all: an empty
+  // Set when a saved figure could not be opened. The editor then does not open at all: an empty
   // editor on a saved id could be saved over the real one.
   const [loadError, setLoadError] = useState("");
   // When a saved image was made. (There is no "last saved" time yet: see tmp/bb-issues/updated-at-migration.md.)
@@ -107,6 +108,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   });
   const [imagePublic, setImagePublic] = useState(false);
   const [publicSlug, setPublicSlug] = useState<string | null>(null);
+  const [clonedFromSlug, setClonedFromSlug] = useState<string | null>(null);
   const [_publishedAt, setPublishedAt] = useState<string | null>(null);
 
   const [isDirty, setIsDirty] = useState(false);
@@ -258,6 +260,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setImagePublic(!!fc.image_public);
         setIsPublished(!!fc.is_published);
         setPublicSlug(fc.public_slug ?? null);
+        setClonedFromSlug((fc as { cloned_from_slug?: string | null }).cloned_from_slug ?? null);
         setPublishedAt(fc.published_at ?? null);
 
         localStorage.setItem("activeFlowchartId", fc.flowchart_id);
@@ -279,7 +282,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setIsDirty(false);
       } catch (e: any) {
         console.error(e);
-        setLoadError(e?.message || "We couldn’t open this STEM image.");
+        setLoadError(e?.message || "We couldn’t open this figure.");
 
         const empty = createEmptyFlowchart();
         setFlowchartData(empty);
@@ -382,7 +385,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setIsDirty(false);
       } catch (e: any) {
         console.error(e);
-        setLoadError(e?.message || "We couldn’t open your STEM image.");
+        setLoadError(e?.message || "We couldn’t open your figure.");
         const empty = createEmptyFlowchart();
         setFlowchartData(empty);
         setOriginalFlowchart(empty);
@@ -693,7 +696,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flowchartData, diagramType, title, altEdited, descEdited]);
 
-  /** Change who can see this STEM image. Before the first save it is applied on creation. */
+  /** Change who can see this figure. Before the first save it is applied on creation. */
   const saveSharing = async (next: { sharing: Sharing; imagePublic: boolean }) => {
     const id = activeFlowchartId || localStorage.getItem("activeFlowchartId");
     if (!id || id === "undefined") {
@@ -922,7 +925,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     (isLoading ? "Saving…" : isDirty ? "Not saved yet." : !justRead && createdAt && !Number.isNaN(Date.parse(createdAt))
       ? `Created ${new Date(createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}.`
       : justRead && flowchartData
-      ? `Read ${nodeCount} ${nodeCount === 1 ? "step" : "steps"} and ${edgeCount} ${edgeCount === 1 ? "arrow" : "arrows"}${title ? ` from ${title}` : ""}. Check them against your picture.`
+      ? `Read ${nodeCount} ${nodeCount === 1 ? "step" : "steps"} and ${edgeCount} ${edgeCount === 1 ? "arrow" : "arrows"}${title ? ` from ${title}` : ""}. Check them against your image.`
       : "");
 
   if (loadError)
@@ -930,7 +933,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
       <div className="diagram-page">
         <div className="diagram-shell">
           <main className="diagram-main">
-            <h1>STEM image editor</h1>
+            <h1>Figure editor</h1>
             <p role="alert" className="create-error">
               {loadError}
             </p>
@@ -946,7 +949,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     <div className="diagram-page">
       <div className="diagram-shell">
         <main className="diagram-main" aria-labelledby="diagram-editor-page-heading">
-          <h1 id="diagram-editor-page-heading">STEM image editor</h1>
+          <h1 id="diagram-editor-page-heading">Figure editor</h1>
 
           {/* Announced when it changes: a failed save must not be silent. */}
           <p
@@ -1088,6 +1091,21 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
               </ShareToolbar>
             )}
 
+            {clonedFromSlug && flowchartData && (
+              <div style={{ marginBottom: 12 }}>
+                <CompareWithOriginal
+                  clonedFromSlug={clonedFromSlug}
+                  current={{
+                    type: diagramType,
+                    title,
+                    shortAlt,
+                    summary,
+                    data: flowchartData,
+                  }}
+                />
+              </div>
+            )}
+
             <div className={imgContent && !guest ? "editor-with-picture" : undefined}>
             <div
   className="react-flow-wrapper"
@@ -1112,7 +1130,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
             editorMode={editorMode}
           />
         ) : (
-          <p className="page-loading" role="status">Loading the diagram…</p>
+          <p className="page-loading" role="status">Loading the figure…</p>
         )}
       </ReactFlowProvider>
     </div>
@@ -1141,7 +1159,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         />
 
         <p id="markdown-help" className="markdown-split__help">
-          Write the STEM image as Mermaid text; the preview updates as you type. Typing replaces positions you
+          Write the figure as Mermaid text; the preview updates as you type. Typing replaces positions you
           dragged.{" "}
           <a href="https://mermaid.js.org/syntax/flowchart.html" target="_blank" rel="noopener noreferrer">
             Mermaid syntax<span className="sr-only"> (opens in a new tab)</span>
@@ -1204,8 +1222,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
 </div>
             {imgContent && !guest && (
               <figure className="editor-picture">
-                <img src={imgContent} alt="The picture this STEM image was made from" />
-                <figcaption>Your picture</figcaption>
+                <img src={imgContent} alt="The image this figure was made from" />
+                <figcaption>Your image</figcaption>
               </figure>
             )}
             </div>
@@ -1236,7 +1254,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                 </button>
               </div>
               <div className="image-overlay__body">
-                <img src={imgContent} alt="Uploaded STEM image" />
+                <img src={imgContent} alt="Uploaded image" />
               </div>
             </div>
           </div>

@@ -39,13 +39,13 @@ const PublicFlowchartJsonPage: React.FC = () => {
       try {
         setError(null);
         const res = await fetch(`${API_URL}/p/${encodeURIComponent(public_slug)}`);
-        if (!res.ok) throw new Error("STEM image not found");
+        if (!res.ok) throw new Error("Figure not found");
         const payload: PublicFlowchartResponse = await res.json();
         if ((payload as any).error) throw new Error((payload as any).error);
         setData(payload);
       } catch (e: any) {
         console.error(e);
-        setError(e?.message || "Failed to load published STEM image JSON");
+        setError(e?.message || "Failed to load published figure JSON");
       }
     })();
   }, [public_slug, API_URL]);
@@ -60,8 +60,8 @@ const PublicFlowchartJsonPage: React.FC = () => {
 
   return (
     <FlowchartJsonViewer
-      title={`JSON of ${data.title || "this STEM image"}`}
-      backLabel="Back to the STEM image"
+      title={`JSON of ${data.title || "this figure"}`}
+      backLabel="Back to the figure"
       backTo={`/p/${public_slug}`}
       jsonValue={jsonValue}
       defaultFileBase={fileBase(data.title, public_slug)}

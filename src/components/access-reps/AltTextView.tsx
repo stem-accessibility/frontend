@@ -44,7 +44,7 @@ const AltTextView: React.FC<Props> = ({ shortAlt, editPath }) => {
               No alt text yet. <Link to={editPath}>Open it in the editor</Link> to write it.
             </>
           ) : (
-            "The owner has not written alt text for this STEM image."
+            "The owner has not written alt text for this figure."
           )}
         </p>
       )}

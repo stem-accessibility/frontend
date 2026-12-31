@@ -1,7 +1,7 @@
 // Talking to the backend's lecture deck routes (see the backend's docs/lecture-decks.md).
 //
 // A TA adds a lecture's slides, finds the circuits on them (one job per slide), fixes the boxes,
-// reads each box (one job per box), reviews and confirms each circuit as its own STEM image, and
+// reads each box (one job per box), reviews and confirms each circuit as its own figure, and
 // shares one page with students. Only the owner can use these routes, except the student page.
 
 import { ApiError, apiFetch, apiUpload, publicFetch } from "../../../lib/api";
@@ -249,7 +249,7 @@ export function updateDiagram(
 
 export type ConfirmResult = { diagram: DeckDiagram; flowchart_id: string; created: boolean };
 
-/** Save a reviewed circuit as its own STEM image. */
+/** Save a reviewed circuit as its own figure. */
 export function confirmDiagram(deckId: string, diagramId: string): Promise<ConfirmResult> {
   return apiFetch<ConfirmResult>(`${diagramPath(deckId, diagramId)}/confirm`, { method: "POST" });
 }

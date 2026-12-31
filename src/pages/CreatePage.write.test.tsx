@@ -62,8 +62,8 @@ function renderCreate() {
 
 async function ready(user: ReturnType<typeof userEvent.setup>, withPicture = true) {
   await user.type(screen.getByLabelText("Name"), "Red blood cell");
-  await user.selectOptions(screen.getByLabelText("Image type"), "described");
-  if (withPicture) await user.upload(screen.getByLabelText("Picture file"), png());
+  await user.selectOptions(screen.getByLabelText("Figure type"), "described");
+  if (withPicture) await user.upload(screen.getByLabelText("Image file"), png());
 }
 
 const writeButton = () => screen.getByRole("button", { name: "Write it for me" });
@@ -82,26 +82,26 @@ afterEach(() => {
 });
 
 describe("Write it for me", () => {
-  it("is explained by a sentence about where the picture goes, which describes the button", async () => {
+  it("is explained by a sentence about where the image goes, which describes the button", async () => {
     const user = userEvent.setup();
     renderCreate();
     await ready(user);
     const note = document.getElementById(writeButton().getAttribute("aria-describedby")!)!;
-    expect(note.textContent).toMatch(/sends your picture to an AI model[\s\S]*zero data retention[\s\S]*not FERPA approved/);
+    expect(note.textContent).toMatch(/sends your image to an AI model[\s\S]*zero data retention[\s\S]*not FERPA approved/);
     expect(apiUpload).not.toHaveBeenCalled(); // nothing is sent until it is pressed
   });
 
-  it("asks for a picture first, focusing the picture button, and sends nothing", async () => {
+  it("asks for an image first, focusing the image button, and sends nothing", async () => {
     const user = userEvent.setup();
     renderCreate();
     await ready(user, false);
     await user.click(writeButton());
-    expect(screen.getByText("Choose a picture first.")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose a picture" }));
+    expect(screen.getByText("Choose an image first.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose an image" }));
     expect(apiUpload).not.toHaveBeenCalled();
   });
 
-  it("sends the picture with the agreement, fills both fields, says so once, and moves to Alt text", async () => {
+  it("sends the image with the agreement, fills both fields, says so once, and moves to Alt text", async () => {
     vi.mocked(pollJob).mockResolvedValue(WRITTEN as never);
     const user = userEvent.setup();
     renderCreate();
@@ -113,7 +113,7 @@ describe("Write it for me", () => {
     expect(path).toBe("/jobs/describe-image");
     expect(form.get("allow_llm")).toBe("true");
     expect((form.get("file") as File).name).toBe("cell.png");
-    expect(screen.getByRole("status").textContent).toBe("Written. Check it against your picture, then Save.");
+    expect(screen.getByRole("status").textContent).toBe("Written. Check it against your image, then Save.");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Alt text")));
     // It only fills the form: nothing is saved.
     expect(vi.mocked(apiUpload)).toHaveBeenCalledTimes(1);
@@ -195,12 +195,12 @@ describe("Write it for me", () => {
   });
 
   it("a job that fails says why too (for example the hourly limit)", async () => {
-    vi.mocked(pollJob).mockRejectedValue(new Error("The AI model could not describe this picture: nope"));
+    vi.mocked(pollJob).mockRejectedValue(new Error("The AI model could not describe this image: nope"));
     const user = userEvent.setup();
     renderCreate();
     await ready(user);
     await user.click(writeButton());
-    expect((await screen.findByRole("alert")).textContent).toMatch(/could not describe this picture/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not describe this image/);
   });
 
   it("without an account it leads to sign up with its own reason", async () => {

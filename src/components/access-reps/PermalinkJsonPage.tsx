@@ -33,7 +33,7 @@ const PermalinkJsonPage: React.FC = () => {
         setData(payload);
       } catch (e: any) {
         console.error(e);
-        setError(e?.message || "Failed to load STEM image JSON");
+        setError(e?.message || "Failed to load figure JSON");
       }
     })();
   }, [id]);
@@ -49,10 +49,10 @@ const PermalinkJsonPage: React.FC = () => {
 
   return (
     <FlowchartJsonViewer
-      title="STEM image JSON"
-      primaryIdLabel="STEM image ID"
+      title="Figure JSON"
+      primaryIdLabel="Figure ID"
       primaryIdValue={id}
-      backLabel="Back to STEM image"
+      backLabel="Back to figure"
       backTo={`/flowchart/${id}`}
       jsonValue={jsonValue}
       defaultFileBase={`flowchart-${id}`}

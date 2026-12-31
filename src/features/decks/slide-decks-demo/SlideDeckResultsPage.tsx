@@ -40,16 +40,16 @@ function DiagramCard({ deckId, item }: { deckId: string; item: DeckDiagram }) {
   }
 
   const status = {
-    queued: "Waiting for the image reader",
-    processing: "Reading diagram",
+    queued: "Waiting for the figure reader",
+    processing: "Reading figure",
     awaiting_description: "Saving descriptions",
     ready: "Ready",
-    failed: "Could not read this diagram",
+    failed: "Could not read this figure",
   }[item.status];
   return (
     <article className="deck-card">
       {image ? (
-        <img src={image} alt={`Extracted image: ${item.title}`} />
+        <img src={image} alt={`Extracted figure: ${item.title}`} />
       ) : (
         <p>{imageError ? "Preview unavailable." : "Loading preview…"}</p>
       )}
@@ -76,7 +76,7 @@ function DiagramCard({ deckId, item }: { deckId: string; item: DeckDiagram }) {
         </div>
       )}
       {item.status === "ready" && !item.public_path && (
-        <p>The diagram is private or was removed.</p>
+        <p>The figure is private or was removed.</p>
       )}
       <p role="status">{copyMessage}</p>
     </article>
@@ -205,7 +205,7 @@ export default function SlideDeckResultsPage() {
                   : " Processing finished."}
           </p>
           <p>
-            AI crops and descriptions can contain errors. Review each diagram
+            AI crops and descriptions can contain errors. Review each figure
             before sharing.
           </p>
           <div className="deck-actions">
@@ -232,13 +232,13 @@ export default function SlideDeckResultsPage() {
             >
               <h2 id={`slide-${index}`}>Slide {index + 1}</h2>
               {page.status === "pending" && (
-                <p>Waiting for diagram detection.</p>
+                <p>Waiting for figure detection.</p>
               )}
               {page.status === "failed" && (
                 <p className="deck-error">{page.error}</p>
               )}
               {page.status === "done" && page.count === 0 && (
-                <p>No diagrams detected.</p>
+                <p>No figures detected.</p>
               )}
               <div className="deck-grid">
                 {deck.items

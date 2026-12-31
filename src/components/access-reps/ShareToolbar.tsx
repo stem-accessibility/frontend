@@ -52,7 +52,7 @@ const escapeHtmlText = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
- * Export: copy and download the accessible text of a STEM image in HTML, Markdown, or text, plus
+ * Export: copy and download the accessible text of a figure in HTML, Markdown, or text, plus
  * embed code and a QR code for the shared page. Lives in the editor, under Accessibility.
  */
 export default function ShareToolbar({ title, shortAlt, summary, json, diagramType, publicUrl, children }: Props) {

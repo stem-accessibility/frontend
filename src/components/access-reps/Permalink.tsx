@@ -33,7 +33,7 @@ const Permalink: React.FC<PermalinkProps> = ({ json, summary, flowchartId }) => 
 
     if (isPublishing) return;
     if (!activeId) {
-  setError("Save this STEM image first, then publish a permalink.");
+  setError("Save this figure first, then publish a permalink.");
   return;
 }
 
@@ -129,7 +129,7 @@ const Permalink: React.FC<PermalinkProps> = ({ json, summary, flowchartId }) => 
         </button>
         {!error && (
           <p style={{ marginTop: 8, fontSize: 12, opacity: 0.8 }}>
-            Anyone with the link can see this STEM image.
+            Anyone with the link can see this figure.
           </p>
         )}
       </div>

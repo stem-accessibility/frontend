@@ -70,13 +70,13 @@ describe("Visualizations page", () => {
     expect(screen.getByText("upload page")).toBeTruthy();
   });
 
-  it("reads a picture at once with the choice made on Upload: local never allows the AI model", async () => {
+  it("reads an image at once with the choice made on Upload: local never allows the AI model", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
     vi.mocked(apiFetch).mockResolvedValue(result());
     renderPage({ file: picture(), choice: "local", title: "Sales" });
     expect(screen.getByRole("heading", { name: "Visualizations" })).toBeTruthy();
     expect((await screen.findByRole("status")).textContent).toMatch(/Processing the chart/);
-    await waitFor(() => expect(screen.getByText(/Read 3 rows and 2 columns\. Check them against your picture\./)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Read 3 rows and 2 columns\. Check them against your image\./)).toBeTruthy());
     const [path, form] = vi.mocked(apiUpload).mock.calls[0] as [string, FormData];
     expect(path).toBe("/jobs/extract-chart");
     expect(form.get("allow_llm")).toBe("false");
@@ -130,7 +130,7 @@ describe("Visualizations page", () => {
     expect((vi.mocked(apiUpload).mock.calls[0] as [string, FormData])[1].get("allow_llm")).toBe("true");
   });
 
-  it("shows results in order, the original picture, and the warnings, and asks nothing about how to read", async () => {
+  it("shows results in order, the original image, and the warnings, and asks nothing about how to read", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
     vi.mocked(apiFetch).mockResolvedValue(result());
     renderPage({ file: picture(), choice: "local" });
@@ -173,7 +173,7 @@ describe("Visualizations page", () => {
     expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 
-  describe("saving as a STEM image", () => {
+  describe("saving as a figure", () => {
     const row = { flowchart_id: "c1", is_published: true, public_slug: "abc123" };
 
     it("Save creates a chart row with the visibility chosen on Upload, then shows its shared page", async () => {
@@ -193,7 +193,7 @@ describe("Visualizations page", () => {
       expect(screen.getByRole("button", { name: "Update shared page" })).toBeTruthy();
     });
 
-    it("keeps the original picture only when chosen on Upload", async () => {
+    it("keeps the original image only when chosen on Upload", async () => {
       vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
       vi.mocked(apiFetch).mockResolvedValueOnce(result()).mockResolvedValue(row);
       const user = userEvent.setup();
@@ -219,7 +219,7 @@ describe("Visualizations page", () => {
       expect(vi.mocked(apiFetch).mock.calls.filter((c) => c[0] === "/flowcharts").length).toBe(1);
     });
 
-    it("invalidates chart and diagram thumbnail caches after updating", async () => {
+    it("invalidates chart and figure thumbnail caches after updating", async () => {
       vi.mocked(apiFetch).mockResolvedValue(row);
       chartCache.set("c1", [1, 2]);
       graphCache.set("c1", null);
@@ -343,7 +343,7 @@ describe("Visualizations page", () => {
       expect(screen.queryByRole("link", { name: /\/p\/abc123/ })).toBeNull();
     });
 
-    it("a chart opened with ?row= shows the visibility it was saved with, and offers the picture only if one was kept", async () => {
+    it("a chart opened with ?row= shows the visibility it was saved with, and offers the image only if one was kept", async () => {
       const config = { timeColumn: "time", valueColumn: "value", preset: "line", title: "S" };
       vi.mocked(apiFetch).mockResolvedValue({
         flowchart_id: "c9",

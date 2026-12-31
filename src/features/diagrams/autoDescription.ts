@@ -193,7 +193,7 @@ function describeFlowchart(data: FlowchartData, title: string): AutoDescription 
       : "",
     !splits.length ? "There are no decisions, so the steps run in a single line." : "",
     loops ? "Some arrows lead back to an earlier step, so parts of the process repeat." : "",
-    parts > 1 ? `The diagram is in ${parts} separate, unconnected parts.` : "",
+    parts > 1 ? `The figure is in ${parts} separate, unconnected parts.` : "",
   ];
 
   // key components

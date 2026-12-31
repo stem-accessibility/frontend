@@ -21,7 +21,8 @@ import {
   type LectureDeckDetail,
 } from "../services/lectureDecks";
 import type { Sharing } from "../../../lib/sharing";
-import { FIGURE_KINDS, isDescribed, isReadable, isReadIntoData, isStructured, kindLabel } from "../services/figureKinds";
+import KindControl from "../components/KindControl";
+import { isDescribed, isReadable, isReadIntoData, isStructured, kindLabel } from "../services/figureKinds";
 import DeckDescribedCard from "../components/DeckDescribedCard";
 import "../components/lectureDecks.css";
 import "../../../components/access-reps/styles/AccessibleTable.css";
@@ -140,7 +141,7 @@ export default function LectureDeckPage() {
     await reload().catch(() => undefined);
     setStatus(
       `Done. Found ${found} ${found === 1 ? "figure" : "figures"}.` +
-        (setAside ? ` ${setAside} decorative ${setAside === 1 ? "picture was" : "pictures were"} set aside.` : "") +
+        (setAside ? ` ${setAside} decorative ${setAside === 1 ? "image was" : "images were"} set aside.` : "") +
         (failed.length ? ` Couldn't look at ${failed.length === 1 ? "slide" : "slides"} ${failed.sort((a, b) => a - b).join(", ")}; draw those boxes by hand.` : "")
     );
   };
@@ -300,22 +301,18 @@ export default function LectureDeckPage() {
         same.map((x) => ({ diagram_id: x.diagram_id, box: x.box, kind: x.diagram_id === d.diagram_id ? kind : x.kind, skipped: x.skipped }))
       );
       setDeck((cur) => (cur ? { ...cur, diagrams: [...cur.diagrams.filter((x) => x.page !== d.page), ...r.diagrams] } : cur));
-      setKindMsg(`Slide ${d.page}: changed to ${kindLabel(kind)}. It starts over: read it again if it is a diagram, and check the words.`);
+      setKindMsg(`Slide ${d.page}: changed to ${kindLabel(kind)}. It starts over: read it again if it is a figure, and check the words.`);
     } catch (e) {
       setKindMsg(`The kind was not changed: ${circuitProblems(e).join(" ")}`);
     }
   };
   const kindControl = (d: DeckDiagram) => (
-    <label className="deck-field deck-field--inline">
-      <span>Kind of figure</span>
-      <select value={d.kind} onChange={(e) => void changeKind(d, e.target.value)}>
-        {FIGURE_KINDS.map((k) => (
-          <option key={k.value} value={k.value}>
-            {k.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <KindControl
+      key={`${d.diagram_id}-${d.kind}`}
+      kind={d.kind}
+      hasWork={d.has_result || d.status === "confirmed" || !!(d.short_alt ?? "").trim()}
+      onChange={(k) => void changeKind(d, k)}
+    />
   );
 
   const onDiagramChanged = (changed: DeckDiagram) =>
@@ -407,7 +404,7 @@ export default function LectureDeckPage() {
     try {
       const r = await deleteDeck(deckId);
       navigate("/lecture-decks", {
-        state: { message: `Deleted. ${r.diagrams_kept_private} confirmed images stay in your STEM images, now private.` },
+        state: { message: `Deleted. ${r.diagrams_kept_private} confirmed figures stay in your figures, now private.` },
       });
     } catch (e) {
       setError(circuitProblems(e).join(" "));
@@ -451,9 +448,16 @@ export default function LectureDeckPage() {
   const noAlt = confirmed.filter((d) => isDescribed(d.kind) && !(d.short_alt ?? "").trim());
   // Boxes that students will not see, because they are not images yet.
   const pending = deck.diagrams.filter((d) => !d.skipped && d.status !== "confirmed");
+  // Review jumps between the slides that still have something to do, so slides with no figures, or with every
+  // figure already accessible, are not stepped through one by one. (The Slide menu still reaches any slide.)
+  const pendingPages = [...new Set(pending.map((d) => d.page))].sort((a, b) => a - b);
+  const nextPending = pendingPages.find((p) => p > reviewPage);
+  const prevPending = [...pendingPages].reverse().find((p) => p < reviewPage);
   const checkFirst = async (which: DeckDiagram | undefined = unchecked[0] ?? noAlt[0]) => {
     const first = which;
     if (!first) return;
+    // Review shows one slide at a time: go to the box's slide first.
+    setReviewPage(first.page);
     await goTo("review");
     setTimeout(() => {
       const h = document.getElementById(`box-${first.diagram_id}`);
@@ -646,16 +650,16 @@ export default function LectureDeckPage() {
           {deck.diagrams.some((d) => !d.skipped && (isDescribed(d.kind) || isReadIntoData(d.kind))) && (
             <>
               <p id={`${id}-ai-note`} className="deck-hint">
-                Write it for me and Write all send the picture in a box to an AI model. Do not use slides with personal
+                Write it for me and Write all send the image in a box to an AI model. Do not use slides with personal
                 or confidential information.
               </p>
               <details className="deck-more">
-                <summary>Where the pictures go</summary>
+                <summary>Where the images go</summary>
                 <p>
-                  The picture goes through OpenRouter, which is set to use only providers that keep no data (zero data
+                  The image goes through OpenRouter, which is set to use only providers that keep no data (zero data
                   retention).
                   {deck.diagrams.some((d) => !d.skipped && isStructured(d.kind)) &&
-                    " Reading a flowchart, tree or linked list also sends its picture to Google Cloud Vision to read its text. Google Cloud Vision is separate and is not covered by that setting."}{" "}
+                    " Reading a flowchart, tree or linked list also sends its image to Google Cloud Vision to read its text. Google Cloud Vision is separate and is not covered by that setting."}{" "}
                   These providers are not FERPA approved.
                 </p>
               </details>
@@ -675,12 +679,14 @@ export default function LectureDeckPage() {
                 })}
               </select>
             </label>
-            <button type="button" className="btn btn--outline" disabled={reviewPage <= 1} onClick={() => goReview(reviewPage - 1)}>
-              Previous slide
-            </button>
-            {reviewPage < deck.slides.length && (
-              <button type="button" className="btn btn--outline" onClick={() => goReview(reviewPage + 1)}>
-                Next slide
+            {prevPending !== undefined && (
+              <button type="button" className="btn btn--outline" onClick={() => goReview(prevPending)}>
+                Previous slide that is not accessible yet
+              </button>
+            )}
+            {nextPending !== undefined && (
+              <button type="button" className="btn btn--outline" onClick={() => goReview(nextPending)}>
+                Next slide that is not accessible yet
               </button>
             )}
           </div>
@@ -753,12 +759,12 @@ export default function LectureDeckPage() {
               </div>
             ))}
           <div className="deck-panel__row">
-            {reviewPage < deck.slides.length && (
-              <button type="button" className="btn" onClick={() => goReview(reviewPage + 1)}>
-                Next slide
+            {nextPending !== undefined && (
+              <button type="button" className="btn" onClick={() => goReview(nextPending)}>
+                Next slide that is not accessible yet
               </button>
             )}
-            <button type="button" className={reviewPage < deck.slides.length ? "btn btn--outline" : "btn"} onClick={() => void goTo("overview")}>
+            <button type="button" className={nextPending !== undefined ? "btn btn--outline" : "btn"} onClick={() => void goTo("overview")}>
               Next: share
             </button>
           </div>
@@ -782,7 +788,7 @@ export default function LectureDeckPage() {
               openLabel="Open the accessible page"
             />
             {confirmed.length === 0 && (
-              <p className="deck-warning">No images are ready yet, so the accessible page would be empty.</p>
+              <p className="deck-warning">No figures are ready yet, so the accessible page would be empty.</p>
             )}
             {pending.length > 0 && (
               <p className="deck-warning" role="note">
@@ -797,7 +803,7 @@ export default function LectureDeckPage() {
             )}
             {noAlt.length > 0 && (
               <p className="deck-warning" role="note">
-                {noAlt.length} of {confirmed.length} {confirmed.length === 1 ? "image has" : "images have"} no alt text now, so
+                {noAlt.length} of {confirmed.length} {confirmed.length === 1 ? "figure has" : "figures have"} no alt text now, so
                 students who use a screen reader will not know what {noAlt.length === 1 ? "it shows" : "they show"}.{" "}
                 <button type="button" className="btn btn--outline" onClick={() => void checkFirst()}>
                   Go to the first one
@@ -806,7 +812,7 @@ export default function LectureDeckPage() {
             )}
             {unchecked.length > 0 && (
               <p className="deck-warning" role="note">
-                {unchecked.length} of {confirmed.length} {confirmed.length === 1 ? "image still uses" : "images still use"} the
+                {unchecked.length} of {confirmed.length} {confirmed.length === 1 ? "figure still uses" : "figures still use"} the
                 model&apos;s drafted alt text. Check {unchecked.length === 1 ? "it" : "them"} against the slide.{" "}
                 <button type="button" className="btn btn--outline" onClick={() => void checkFirst()}>
                   Go to the first one
@@ -815,7 +821,7 @@ export default function LectureDeckPage() {
             )}
             {confirmed.length > 0 && (
               <>
-                <h4>Confirmed images or diagrams</h4>
+                <h4>Confirmed figures</h4>
                 <ul>
                   {confirmed.map((d) => (
                     <li key={d.diagram_id}>
@@ -870,7 +876,7 @@ export default function LectureDeckPage() {
                 <p>
                   Delete the deck, its slides and its boxes? The accessible page stops working. The{" "}
                   {confirmed.length} confirmed {confirmed.length === 1 ? "circuit stays" : "circuits stay"} in
-                  your STEM images and {confirmed.length === 1 ? "becomes" : "become"} private.
+                  your figures and {confirmed.length === 1 ? "becomes" : "become"} private.
                 </p>
                 <div className="deck-panel__row">
                   <button type="button" className="btn" onClick={remove}>

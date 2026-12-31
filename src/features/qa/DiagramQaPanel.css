@@ -1,0 +1,100 @@
+.diagram-qa {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid #d4d4d8;
+  text-align: left;
+}
+
+.diagram-qa h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+
+.diagram-qa__hint {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+.diagram-qa__suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diagram-qa__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+
+.diagram-qa__field {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diagram-qa__field label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.diagram-qa__field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.diagram-qa__error {
+  color: #991b1b;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+.diagram-qa__status {
+  font-size: 0.9rem;
+  color: #1f2937;
+  margin: 6px 0;
+}
+
+.diagram-qa__history {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diagram-qa__item {
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fafafa;
+}
+
+.diagram-qa__question {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.diagram-qa__answer {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diagram-qa__source {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #374151;
+}

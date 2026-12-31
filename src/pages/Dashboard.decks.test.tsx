@@ -35,21 +35,21 @@ function show() {
   );
 }
 
-describe("My STEM images with lecture decks", () => {
-  it("shows one card for the deck and none for its images, with a link to the deck and its accessible page", async () => {
+describe("My figures with lecture decks", () => {
+  it("shows one card for the deck and none for its figures, with a link to the deck and its accessible page", async () => {
     vi.mocked(apiFetch).mockResolvedValue([image("a", "Alone"), image("b", "Heart", { deck_id: "d1" }), image("c", "Lung", { deck_id: "d1" })] as never);
     vi.mocked(listDecks).mockResolvedValue([deck] as never);
     const { container } = show();
     expect(await screen.findByRole("heading", { level: 2, name: "Week 3 slides" })).toBeTruthy();
     expect(screen.getByText("Alone")).toBeTruthy();
     expect(screen.queryByText("Heart")).toBeNull();
-    expect(screen.getByText("12 slides, 3 images")).toBeTruthy();
+    expect(screen.getByText("12 slides, 3 figures")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open the deck/ }).getAttribute("href")).toBe("/lecture-decks/d1");
     expect(screen.getByRole("link", { name: /Accessible page/ }).getAttribute("href")).toBe("/d/wk3");
     expect((await axe.run(container)).violations.map((v) => v.id)).toEqual([]);
   });
 
-  it("the deck card shows the picture of its first image, by slide", async () => {
+  it("the deck card shows the image of its first figure, by slide", async () => {
     vi.mocked(apiFetch).mockResolvedValue([
       image("late", "Lung", { deck_id: "d1", deck_page: 7 }),
       image("early", "Heart", { deck_id: "d1", deck_page: 2 }),
@@ -62,7 +62,7 @@ describe("My STEM images with lecture decks", () => {
     expect(thumbs[0].getAttribute("data-id")).toBe("early");
   });
 
-  it("without slide numbers the deck card shows its oldest image, since the list is newest first", async () => {
+  it("without slide numbers the deck card shows its oldest figure, since the list is newest first", async () => {
     vi.mocked(apiFetch).mockResolvedValue([image("newer", "Lung", { deck_id: "d1" }), image("older", "Heart", { deck_id: "d1" })] as never);
     vi.mocked(listDecks).mockResolvedValue([deck] as never);
     show();
@@ -70,7 +70,7 @@ describe("My STEM images with lecture decks", () => {
     expect(screen.getByTestId("thumb").getAttribute("data-id")).toBe("older");
   });
 
-  it("a search finds an image inside a deck by showing the deck with how many matches", async () => {
+  it("a search finds a figure inside a deck by showing the deck with how many matches", async () => {
     vi.mocked(apiFetch).mockResolvedValue([image("a", "Alone"), image("b", "Heart", { deck_id: "d1" })] as never);
     vi.mocked(listDecks).mockResolvedValue([deck] as never);
     show();
@@ -80,7 +80,7 @@ describe("My STEM images with lecture decks", () => {
     expect(screen.queryByText("Alone")).toBeNull();
   });
 
-  it("if the decks cannot be loaded, the images are shown rather than hidden", async () => {
+  it("if the decks cannot be loaded, the figures are shown rather than hidden", async () => {
     vi.mocked(apiFetch).mockResolvedValue([image("b", "Heart", { deck_id: "d1" })] as never);
     vi.mocked(listDecks).mockRejectedValue(new Error("nope"));
     show();

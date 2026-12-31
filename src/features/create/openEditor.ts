@@ -1,5 +1,5 @@
 // Starting the editor with nothing read: the name, type and visibility the person chose are handed
-// over, and the editor opens on an empty STEM image of that type. Used by Create, and by Upload when
+// over, and the editor opens on an empty figure of that type. Used by Create, and by Upload when
 // only local models may be used and the type has no local reader.
 import type { DiagramType } from "../../imageTypes/diagramTypes";
 import type { Sharing } from "../../lib/sharing";

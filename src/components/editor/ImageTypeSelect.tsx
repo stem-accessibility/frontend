@@ -17,16 +17,16 @@ export default function ImageTypeSelect({ value, onChange }: Props) {
   if (value === "circuit") {
     return (
       <div className="image-type">
-        <span className="image-type__label">Image type</span>
+        <span className="image-type__label">Figure type</span>
         <span className="image-type__select">Logic circuit</span>
-        <span className="image-type__hint">A circuit stays a circuit. To make another kind of image, create a new one.</span>
+        <span className="image-type__hint">A circuit stays a circuit. To make another kind of figure, create a new one.</span>
       </div>
     );
   }
   return (
     <div className="image-type">
       <label className="image-type__label" htmlFor={`${id}-select`}>
-        Image type
+        Figure type
       </label>
       <select
         id={`${id}-select`}

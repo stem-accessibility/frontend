@@ -50,7 +50,7 @@ const QRCodeGenerator: React.FC<QRCodeGeneratorProps> = ({ permalink }) => {
       <div className="ld-qr-content">
         <h3 className="ld-qr-title">QR Code</h3>
         <p className="ld-qr-text">
-          Scan to open this STEM image. Print it next to the picture.
+          Scan to open this figure. Print it next to the image.
         </p>
         <button
           type="button"

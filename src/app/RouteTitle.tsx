@@ -4,7 +4,7 @@ import { pageTitleFor } from "./pageTitles";
 
 /**
  * Gives every route its own document title. Rendered once, before <Routes>, so a page that sets a
- * more specific title (for example a shared STEM image's own title) with useDocumentTitle wins.
+ * more specific title (for example a shared figure's own title) with useDocumentTitle wins.
  */
 export default function RouteTitle() {
   const { pathname } = useLocation();

@@ -34,7 +34,7 @@ export const FINDABLE_ACCEPT = FINDABLE_MIME.join(",");
 
 /** Why this file cannot be looked at, in words for the person, or "" when it can. */
 export function finderFileProblem(file: File): string {
-  return FINDABLE_MIME.includes(file.type) ? "" : `${file.name} is not a PNG, JPEG or WebP picture. Choose one of those.`;
+  return FINDABLE_MIME.includes(file.type) ? "" : `${file.name} is not a PNG, JPEG or WebP image. Choose one of those.`;
 }
 
 /**

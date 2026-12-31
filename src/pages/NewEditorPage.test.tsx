@@ -13,7 +13,7 @@ import NewEditorPage from "./NewEditorPage";
 afterEach(cleanup);
 
 describe("NewEditorPage signed out", () => {
-  it("says the image is kept in this browser and shared by link, and never that it is public", () => {
+  it("says the figure is kept in this browser and shared by link, and never that it is public", () => {
     const { container } = render(<MemoryRouter><NewEditorPage /></MemoryRouter>);
     const text = container.textContent ?? "";
     expect(text).toMatch(/kept in this browser and shared by link/i);

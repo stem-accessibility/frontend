@@ -20,7 +20,7 @@ describe("autoDescribe", () => {
     expect(r.shortAlt.toLowerCase()).toContain("binary tree");
   });
 
-  it("handles an empty diagram without throwing", () => {
+  it("handles an empty figure without throwing", () => {
     const r = autoDescribe("flowchart", { nodes: [], edges: [] }, "");
     expect(r.shortAlt).toMatch(/empty/i);
   });
