@@ -22,6 +22,9 @@ export const isReadable = (kind: string): boolean => kind === "circuit";
 /** Read into shapes and links by the same reader as the Upload page. */
 export const isStructured = (kind: string): boolean => ["flowchart", "tree", "bt", "ll"].includes(kind);
 
+/** Read into data by a model and then described: shapes and links, or a chart's table. */
+export const isReadIntoData = (kind: string): boolean => isStructured(kind) || kind === "chart";
+
 /** Described, not read: pictures, tables, equations and other diagrams get alt text and a long description. */
 export const isDescribed = (kind: string): boolean =>
   ["table", "equation", "other_diagram", "illustration", "photograph"].includes(kind);

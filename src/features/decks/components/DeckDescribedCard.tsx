@@ -18,6 +18,7 @@ import {
   type DeckDiagram,
   type DeckDiagramDetail,
 } from "../services/lectureDecks";
+import ChartDataTable from "../../charts/components/ChartDataTable";
 import { isStructured, kindLabel } from "../services/figureKinds";
 import "./lectureDecks.css";
 
@@ -45,6 +46,8 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export default function DeckDescribedCard({ deckId, diagram, number, noteId, busy, onChanged, onRead }: Props) {
   const id = useId();
   const structured = isStructured(diagram.kind);
+  const isChart = diagram.kind === "chart";
+  const reads = structured || isChart;
   const [detail, setDetail] = useState<DeckDiagramDetail | null>(null);
   const [title, setTitle] = useState("");
   const [alt, setAlt] = useState("");
@@ -73,6 +76,9 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
   const graph = detail?.result?.json_data as { nodes?: unknown[]; edges?: unknown[] } | undefined;
   const nodes = Array.isArray(graph?.nodes) ? graph!.nodes!.length : 0;
   const edges = Array.isArray(graph?.edges) ? graph!.edges!.length : 0;
+  const table = isChart ? (detail?.result?.json_data as unknown as { dataset?: { columns?: string[]; rows?: Record<string, string | number | null>[] }; config?: { preset?: string | null } } | undefined) : undefined;
+  const columns = table?.dataset?.columns ?? [];
+  const rows = table?.dataset?.rows ?? [];
   const reading = !!busy || diagram.status === "processing" || working === "read";
 
   const version = `${diagram.status}|${diagram.has_result}|${diagram.has_crop}|${diagram.attempts}`;
@@ -123,10 +129,10 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
     if (!onRead) return;
     setWorking("read");
     setProblems([]);
-    setStatus("Reading the shapes and links. This usually takes under a minute…");
+    setStatus(isChart ? "Reading the chart. This usually takes under a minute…" : "Reading the shapes and links. This usually takes under a minute…");
     try {
       await onRead(d);
-      setStatus("Read. Check the shapes and links count and the words below.");
+      setStatus(isChart ? "Read. Check the table and the words below." : "Read. Check the shapes and links count and the words below.");
     } catch (e) {
       setStatus("");
       setProblems([`Reading failed: ${problem(e)}`]);
@@ -189,6 +195,14 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
 
   const confirmed = diagram.status === "confirmed";
   const heading = `Slide ${diagram.page}, box ${number}: ${kindLabel(diagram.kind)}${diagram.what ? `, ${diagram.what}` : ""}`;
+  const preset = table?.config?.preset;
+  const chartText = reading
+    ? "Reading the chart…"
+    : diagram.status === "error" && !rows.length
+      ? `Reading failed. ${diagram.error ?? ""}`.trim()
+      : rows.length
+        ? `Read: ${preset ? `a ${preset} chart` : "a chart"} with ${count(rows.length, "row", "rows")} and ${count(columns.length, "column", "columns")}. Check the table and the words, then confirm.`
+        : "Read the box to find the chart's data, then check the table and the words and confirm.";
   const readText = reading
     ? "Reading the shapes and links…"
     : diagram.status === "error" && !nodes
@@ -198,8 +212,10 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
         : "Read the box to find its shapes and links, then check the words and confirm.";
   const statusText = confirmed
     ? "Confirmed: saved as its own STEM image."
-    : structured
-      ? readText
+    : isChart
+      ? chartText
+      : structured
+        ? readText
       : "Write the alt text and description, check them against the slide, then confirm.";
 
   return (
@@ -224,22 +240,39 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
           <p className="deck-hint">Getting the picture…</p>
         )}
         <div className="deck-card__fields">
-          {structured && !confirmed && (
+          {reads && !confirmed && (
             <div className="deck-card__actions">
               <button
                 type="button"
-                className={nodes ? "btn btn--outline" : "btn"}
+                className={nodes || rows.length ? "btn btn--outline" : "btn"}
                 onClick={() => void read()}
                 aria-disabled={reading || !!working || diagram.attempts_left <= 0 || undefined}
                 aria-describedby={`${id}-tries`}
               >
-                {nodes || diagram.status === "error" ? "Read again" : "Read this box"}
+                {nodes || rows.length || diagram.status === "error" ? "Read again" : "Read this box"}
               </button>
               <span id={`${id}-tries`} className="deck-hint">
                 {diagram.attempts_left > 0
                   ? `${count(diagram.attempts_left, "read", "reads")} left for this box.`
                   : "No reads left for this box. Move or redraw the box to start again."}
               </span>
+            </div>
+          )}
+          {isChart && rows.length > 0 && (
+            <div>
+              {detail?.result?.values_are_estimated && (
+                <p className="deck-warning" role="note">
+                  The values are estimates read from the picture. Check them against the chart.
+                </p>
+              )}
+              {(detail?.result?.warnings ?? []).length > 0 && (
+                <ul className="deck-hint">
+                  {detail!.result!.warnings!.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              )}
+              <ChartDataTable dataset={{ columns, rows } as never} caption="What was read from the chart" />
             </div>
           )}
           <label className="deck-field">
@@ -295,8 +328,8 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
               {confirmed ? "Update its STEM image" : "Confirm"}
             </button>
             {confirmedId && (
-              <Link to={`/${structured ? "editor" : "flowchart"}/${encodeURIComponent(confirmedId)}`}>
-                {structured ? "Open it in the editor to fix shapes and links" : "Open it"}
+              <Link to={isChart ? `/charts?row=${encodeURIComponent(confirmedId)}` : `/${structured ? "editor" : "flowchart"}/${encodeURIComponent(confirmedId)}`}>
+                {isChart ? "Open it in Visualizations to fix the data" : structured ? "Open it in the editor to fix shapes and links" : "Open it"}
               </Link>
             )}
           </div>
