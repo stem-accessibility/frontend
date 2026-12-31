@@ -22,14 +22,13 @@ const Hero: React.FC = () => {
         </h1>
 
         <p className="hero__subtitle">
-          Generate accessible representations of STEM images such as flowcharts, trees, lists, and arrays.
+         Generate accessible representations of STEM images such as flowcharts, trees, lists, and arrays.
         </p>
 
 
         <ul className="hero__bullets" aria-label="Key capabilities">
-          <li>Turn existing STEM images into structured data with associated, accessible representations</li>
-          <li>Lets people explore STEM images through text, keyboard navigation, and touch</li>
-          <li>Share one link that works across different access needs</li>
+          <li>Educators: Turn existing STEM images into structured data with associated, accessible representations. Share one link that works across different access needs</li>
+          <li>Students: Explore STEM images through audio, text, keyboard navigation, and touch</li>
         </ul>
 
         <div className="hero__actions">

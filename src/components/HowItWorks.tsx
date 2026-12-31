@@ -14,9 +14,8 @@ const HowItWorks: React.FC = () => (
         </h2>
 
         <p className="home-section__lead">
-          Upload lets you upload a STEM image or slide deck, which is converted into descriptive text, and when
-          possible, structured data (which you can edit). Create lets you create structured data from scratch. In
-          either case, you are given a permalink to an image and other accessible representations.
+          A STEM image or slide deck, which is converted into descriptive text, and when
+          possible, structured data (which you can edit). The result is a permalink to an image and other accessible representations that students can pick among based on their preferences and needs.
         </p>
       </header>
 
@@ -87,7 +86,7 @@ const HowItWorks: React.FC = () => (
               className="how-step__link"
               to={FLOWCHART_REPS_URL}
             >
-              View example representations
+              View examples.
             </Link>
           </div>
 
