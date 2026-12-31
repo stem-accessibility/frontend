@@ -132,7 +132,8 @@ export default function SharingControl({
           <button
             type="button"
             className="sharing__copy"
-            disabled
+            // aria-disabled, not disabled, so a keyboard user can still reach it and hear why it does nothing.
+            aria-disabled="true"
             aria-describedby={`${id}-nolink`}
           >
             {copyLabel}

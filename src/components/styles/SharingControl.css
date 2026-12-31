@@ -30,5 +30,6 @@
 .sharing--compact .sharing__links { flex-wrap: nowrap; }
 .sharing--compact .sharing__link { white-space: nowrap; }
 .sharing--compact .sharing__msg { margin: 0; white-space: nowrap; }
-.sharing__copy[disabled] { opacity: 0.5; cursor: not-allowed; }
+.sharing__copy[disabled],
+.sharing__copy[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .sharing__open { text-decoration: none; display: inline-block; }
