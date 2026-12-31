@@ -15,9 +15,8 @@ const CircuitConnections: React.FC<Props> = ({ ir }) => {
     <section className="circuit-view" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`}>Connections</h2>
       <p className="circuit-hint">
-        Every part of the circuit and what it connects to. Gate pins are numbered from 1, top to
-        bottom; block pins (multiplexers, flip-flops, registers and so on) use their names, such as D
-        or CLK. Fed back means the wire loops back from later in the circuit.
+        Gate pins are numbered from 1, top to bottom. “Fed back” means the wire loops back from later in
+        the circuit.
       </p>
       {graph.parts.length === 0 ? (
         <p>No connection data.</p>

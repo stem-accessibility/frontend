@@ -133,3 +133,9 @@
     font-size: 1rem;
   }
 }
+
+.about__list {
+  margin: 0 0 12px 0;
+  padding-left: 1.25em;
+  line-height: 1.6;
+}

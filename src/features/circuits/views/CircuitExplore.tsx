@@ -107,11 +107,16 @@ const CircuitExplore: React.FC<Props> = ({ ir }) => {
     <section className="circuit-view" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`}>Explore the circuit</h2>
       <p className="circuit-hint" id={`${id}-hint`}>
-        Move through the circuit one part at a time. Tab to the list of parts, then use Up and Down
-        arrows for the previous or next part, Left arrow to follow the first input back, Right arrow to
-        follow the first output forward, Home and End for the first and last part. The chosen
-        part&apos;s connections are links after the list, then buttons to jump to any part.
+        Use the arrow keys in the list of parts to follow the wires; Left goes back, Right goes forward.
       </p>
+      <details className="circuit-fold">
+        <summary>Keyboard help</summary>
+        <p className="circuit-hint">
+          Tab to the list of parts. Up and Down move to the previous or next part, Left follows the first
+          input back, Right follows the first output forward, and Home and End go to the first and last
+          part. The chosen part&apos;s connections are links after the list.
+        </p>
+      </details>
 
       <ul
         className="circuit-explore"
