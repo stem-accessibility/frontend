@@ -263,7 +263,9 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
       ? chartText
       : structured
         ? readText
-      : "Check the words against the slide.";
+      : alt.trim()
+        ? "Check the words against the slide."
+        : "Not a STEM image yet: it needs alt text.";
 
   return (
     <article className="deck-card" aria-labelledby={`box-${diagram.diagram_id}`}>

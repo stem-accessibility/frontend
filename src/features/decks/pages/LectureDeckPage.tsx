@@ -147,6 +147,12 @@ export default function LectureDeckPage() {
 
   // --- step 2: boxes -----------------------------------------------------------------------------
   const [page, setPage] = useState(1);
+  // Review goes one slide at a time.
+  const [reviewPage, setReviewPage] = useState(1);
+  const goReview = (n: number) => {
+    setReviewPage(n);
+    setTimeout(() => document.getElementById(`${id}-review-slide`)?.focus(), 0);
+  };
   const [boxes, setBoxes] = useState<EditBox[]>([]);
   const [boxesDirty, setBoxesDirtyState] = useState(false);
   const boxesDirtyRef = useRef(false);
@@ -411,8 +417,10 @@ export default function LectureDeckPage() {
   });
   // Only a picture, table or equation needs alt text written; a read diagram or circuit is described from its structure.
   const noAlt = confirmed.filter((d) => isDescribed(d.kind) && !(d.short_alt ?? "").trim());
-  const checkFirst = async () => {
-    const first = unchecked[0] ?? noAlt[0];
+  // Boxes that students will not see, because they are not images yet.
+  const pending = deck.diagrams.filter((d) => !d.skipped && d.status !== "confirmed");
+  const checkFirst = async (which: DeckDiagram | undefined = unchecked[0] ?? noAlt[0]) => {
+    const first = which;
     if (!first) return;
     await goTo("review");
     setTimeout(() => {
@@ -453,7 +461,8 @@ export default function LectureDeckPage() {
         </ol>
       </nav>
 
-      <h2 ref={headingRef} tabIndex={-1}>
+      {/* The step buttons above already name the step, so the heading is only for screen readers and for focus. */}
+      <h2 ref={headingRef} tabIndex={-1} className="sr-only">
         {STEPS.find((s) => s.stage === stage)?.label.replace(/^\d\. /, "")}
       </h2>
       <p role="status" className="deck-live">
@@ -467,21 +476,24 @@ export default function LectureDeckPage() {
 
       {stage === "finding" && (
         <section className="deck-panel" aria-label="Find the figures">
-          <p className="deck-hint">
-            The AI model puts a box around each figure on each slide. You check them in the next step.
-          </p>
-          <div className="deck-panel__row">
-            <button
-              type="button"
-              className="btn"
-              disabled={finding.size > 0}
-              onClick={() => find(deck.slides.filter((s) => s.status === "new" || s.status === "error").map((s) => s.page))}
-            >
-              Find figures on the slides not looked at yet
-            </button>
-            <button type="button" className="btn btn--outline" onClick={() => void goTo("boxes")}>
-              Skip: I&apos;ll draw the boxes
-            </button>
+          <div className="deck-choices">
+            <div className="deck-choice" role="group" aria-label="Find figures with AI">
+              <p className="deck-hint">The AI model puts a box around each figure on each slide. You check them in the next step.</p>
+              <button
+                type="button"
+                className="btn"
+                disabled={finding.size > 0 || !deck.slides.some((s) => s.status === "new" || s.status === "error")}
+                onClick={() => find(deck.slides.filter((s) => s.status === "new" || s.status === "error").map((s) => s.page))}
+              >
+                Find figures with AI
+              </button>
+            </div>
+            <div className="deck-choice" role="group" aria-label="Find figures manually">
+              <p className="deck-hint">Draw the boxes yourself on each slide in the next step.</p>
+              <button type="button" className="btn btn--outline" onClick={() => void goTo("boxes")}>
+                Find figures manually
+              </button>
+            </div>
           </div>
           <table className="styled-table">
             <caption>Slides</caption>
@@ -620,10 +632,41 @@ export default function LectureDeckPage() {
               </details>
             </>
           )}
-          {[...bySlide.entries()]
-            .sort(([a], [b]) => a - b)
+          <div className="deck-panel__row">
+            <label className="deck-field deck-field--inline">
+              <span>Slide</span>
+              <select value={reviewPage} onChange={(e) => goReview(Number(e.target.value))}>
+                {deck.slides.map((s) => {
+                  const n = (bySlide.get(s.page) ?? []).filter((d) => !d.skipped).length;
+                  return (
+                    <option key={s.page} value={s.page}>
+                      Slide {s.page}: {n} {n === 1 ? "box" : "boxes"}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+            <button type="button" className="btn btn--outline" disabled={reviewPage <= 1} onClick={() => goReview(reviewPage - 1)}>
+              Previous slide
+            </button>
+            <button
+              type="button"
+              className="btn btn--outline"
+              disabled={reviewPage >= deck.slides.length}
+              onClick={() => goReview(reviewPage + 1)}
+            >
+              Next slide
+            </button>
+          </div>
+          {(bySlide.get(reviewPage) ?? []).filter((d) => !d.skipped).length === 0 && (
+            <p className="deck-hint">No boxes on slide {reviewPage}.</p>
+          )}
+          {[[reviewPage, bySlide.get(reviewPage) ?? []] as [number, DeckDiagram[]]]
             .map(([p, list]) => (
-              <div key={p} className="deck-panel">
+              <div key={p} className="deck-review-slide">
+                <h3 id={`${id}-review-slide`} tabIndex={-1}>
+                  Slide {p}
+                </h3>
                 {list.some((d) => !d.skipped && (isDescribed(d.kind) || isReadIntoData(d.kind)) && d.status !== "confirmed") && (
                   <div className="deck-panel__row">
                     <button
@@ -676,8 +719,13 @@ export default function LectureDeckPage() {
                 )}
               </div>
             ))}
-          <div>
-            <button type="button" className="btn" onClick={() => void goTo("overview")}>
+          <div className="deck-panel__row">
+            {reviewPage < deck.slides.length && (
+              <button type="button" className="btn" onClick={() => goReview(reviewPage + 1)}>
+                Next slide
+              </button>
+            )}
+            <button type="button" className={reviewPage < deck.slides.length ? "btn btn--outline" : "btn"} onClick={() => void goTo("overview")}>
               Next: share
             </button>
           </div>
@@ -702,6 +750,17 @@ export default function LectureDeckPage() {
             />
             {confirmed.length === 0 && (
               <p className="deck-warning">No images are ready yet, so the student page would be empty.</p>
+            )}
+            {pending.length > 0 && (
+              <p className="deck-warning" role="note">
+                {pending.length} {pending.length === 1 ? "box is" : "boxes are"} not a STEM image yet, so students will not
+                see {pending.length === 1 ? "it" : "them"} (on {pending.length === 1 ? "slide" : "slides"}{" "}
+                {[...new Set(pending.map((d) => d.page))].sort((x, y) => x - y).join(", ")}). Each card says what it still
+                needs.{" "}
+                <button type="button" className="btn btn--outline" onClick={() => void checkFirst(pending[0])}>
+                  Go to the first box that is not an image yet
+                </button>
+              </p>
             )}
             {noAlt.length > 0 && (
               <p className="deck-warning" role="note">
