@@ -107,7 +107,8 @@ describe("the editor's view of a chart or described image", () => {
       </MemoryRouter>
     );
     expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
-    expect(screen.getByText(/can't be changed here yet/i)).toBeTruthy();
+    expect(screen.getByText(/Open it in Visualizations/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Edit chart" }).getAttribute("href")).toBe("/charts?row=1");
     expect(screen.getByRole("link", { name: "Back to my images" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByRole("link", { name: "Open the shared page" }).getAttribute("href")).toBe("/p/abc");
   });

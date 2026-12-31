@@ -2,6 +2,7 @@
 // Visualizations: a picture from Upload is read here, or data from Create is shown. With neither it goes to Upload.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import axe from "axe-core";
 
@@ -17,14 +18,15 @@ vi.mock("../components/VisualChart", () => ({ default: () => null }));
 
 import { apiFetch, apiUpload } from "../../../lib/api";
 import { guestFetch } from "../../../lib/guest";
+import { chartCache, graphCache, thumbCache } from "../../../components/dashboard/thumbCache";
 import Charts from "./Charts";
 
 const picture = () => new File([new Uint8Array([137, 80, 78, 71])], "stacked.png", { type: "image/png" });
 const dataset = { name: "mine.csv", columns: ["time", "value"], rows: [{ time: 0, value: 1 }, { time: 1, value: 3 }] };
 
-function renderPage(state?: unknown) {
+function renderPage(state?: unknown, search = "") {
   return render(
-    <MemoryRouter initialEntries={[{ pathname: "/charts", state }]}>
+    <MemoryRouter initialEntries={[{ pathname: "/charts", search, state }]}>
       <Routes>
         <Route path="/charts" element={<Charts />} />
         <Route path="/upload" element={<p>upload page</p>} />
@@ -58,6 +60,9 @@ describe("Visualizations page", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    chartCache.clear();
+    graphCache.clear();
+    thumbCache.clear();
   });
 
   it("with nothing to show, goes to Upload", () => {
@@ -133,7 +138,7 @@ describe("Visualizations page", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings.indexOf("Visual chart")).toBeLessThan(headings.indexOf("Sonified version"));
     expect(headings.indexOf("Sonified version")).toBeLessThan(headings.indexOf("Data table"));
-    expect(headings.indexOf("Data table")).toBeLessThan(headings.indexOf("Permalink"));
+    expect(headings.indexOf("Data table")).toBeLessThan(headings.indexOf("Save"));
     expect(screen.getByRole("img", { name: /stacked\.png/ })).toBeTruthy();
     expect(screen.getByText("The legend was hard to read.")).toBeTruthy();
     expect(screen.queryByText(/How should this chart be read/)).toBeNull();
@@ -166,5 +171,147 @@ describe("Visualizations page", () => {
     const { container } = renderPage({ dataset, preset: "line", title: "Mine" });
     await screen.findByRole("heading", { name: "Data table" });
     expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  });
+
+  describe("saving as a STEM image", () => {
+    const row = { flowchart_id: "c1", is_published: true, public_slug: "abc123" };
+
+    it("Save creates a chart row with the visibility chosen on Upload, then shows its shared page", async () => {
+      vi.mocked(apiFetch).mockResolvedValue(row);
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine", sharing: "public" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      const [path, init] = vi.mocked(apiFetch).mock.calls[0] as [string, { method: string; json: Record<string, unknown> }];
+      expect(path).toBe("/flowcharts");
+      expect(init.method).toBe("POST");
+      expect(init.json.flowchart_type).toBe("chart");
+      expect(init.json.sharing).toBe("public");
+      expect(init.json.image_data_url).toBeUndefined();
+      expect((init.json.json_data as { dataset: unknown }).dataset).toBeTruthy();
+      const link = await screen.findByRole("link", { name: /\/p\/abc123$/ });
+      expect(link.getAttribute("href")).toContain("/p/abc123");
+      expect(screen.getByRole("button", { name: "Update shared page" })).toBeTruthy();
+    });
+
+    it("keeps the original picture only when chosen on Upload", async () => {
+      vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
+      vi.mocked(apiFetch).mockResolvedValueOnce(result()).mockResolvedValue(row);
+      const user = userEvent.setup();
+      renderPage({ file: picture(), choice: "local", sharing: "link", keepImage: true, imagePublic: true });
+      await screen.findByText(/Read 3 rows/);
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      const [, init] = vi.mocked(apiFetch).mock.calls.at(-1) as [string, { json: Record<string, unknown> }];
+      expect(String(init.json.image_data_url)).toMatch(/^data:image\/png/);
+      expect(init.json.image_public).toBe(true);
+    });
+
+    it("a second Save updates the same row", async () => {
+      vi.mocked(apiFetch).mockResolvedValue(row);
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      await user.click(await screen.findByRole("button", { name: "Update shared page" }));
+      const [path, init] = vi.mocked(apiFetch).mock.calls[1] as [string, { method: string }];
+      expect(path).toBe("/flowcharts/c1");
+      expect(init.method).toBe("PUT");
+    });
+
+    it("invalidates chart and diagram thumbnail caches after updating", async () => {
+      vi.mocked(apiFetch).mockResolvedValue(row);
+      chartCache.set("c1", [1, 2]);
+      graphCache.set("c1", null);
+      thumbCache.set("p:abc123", "old");
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      await user.click(await screen.findByRole("button", { name: "Update shared page" }));
+      expect(chartCache.has("c1")).toBe(false);
+      expect(graphCache.has("c1")).toBe(false);
+      expect(thumbCache.has("c1")).toBe(false);
+      expect(thumbCache.has("p:abc123")).toBe(false);
+    });
+
+    it("says so when it was changed after saving", async () => {
+      vi.mocked(apiFetch).mockResolvedValue(row);
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      await screen.findByText("Saved.");
+      await user.click(screen.getByText("Adjust columns and labels"));
+      await user.type(screen.getByLabelText(/Chart title/i), "x");
+      expect(await screen.findByText(/Changed since saved/)).toBeTruthy();
+    });
+
+    it("a failed save shows the server's message as an alert", async () => {
+      vi.mocked(apiFetch).mockRejectedValue(new Error("400 BAD REQUEST: The chart can't be saved: no rows"));
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      await screen.findByText("The chart can't be saved: no rows");
+      expect(screen.getByText("The chart can't be saved: no rows").getAttribute("role")).toBe("alert");
+    });
+
+    it("without an account Save explains instead of calling the server", async () => {
+      auth.state.user = null;
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      expect((await screen.findByText("Create an account to save this chart.", { selector: "[role=alert]" })).textContent).toBeTruthy();
+      expect(apiFetch).not.toHaveBeenCalled();
+    });
+
+    it("?row= opens a saved chart for editing, and Save updates that row", async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce({
+        flowchart_id: "c9",
+        flowchart_type: "chart",
+        title: "Saved one",
+        sharing: "link",
+        is_published: true,
+        public_slug: "zzz",
+        json_data: { dataset, config: { timeColumn: "time", valueColumn: "value", preset: "line", title: "Saved one" } },
+      });
+      vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "c9", is_published: true, public_slug: "zzz" });
+      const user = userEvent.setup();
+      renderPage(undefined, "?row=c9");
+      expect(await screen.findByRole("heading", { name: "Data table" })).toBeTruthy();
+      expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe("/get/c9");
+      await user.click(screen.getByRole("button", { name: "Update shared page" }));
+      expect(vi.mocked(apiFetch).mock.calls[1][0]).toBe("/flowcharts/c9");
+    });
+
+    it("Edit data from a saved chart carries the row, and coming back it is still that chart, marked changed", async () => {
+      const config = { timeColumn: "time", valueColumn: "value", preset: "line" };
+      vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "c9", is_published: true, public_slug: "zzz" });
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine", row: { id: "c9", sharedPath: "/p/zzz" }, config });
+      expect(await screen.findByText(/Changed since saved/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Update shared page" }));
+      expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe("/flowcharts/c9");
+      expect((vi.mocked(apiFetch).mock.calls[0][1] as { method: string }).method).toBe("PUT");
+    });
+
+    it("keeps the saved chart identity when edited data renames the value column", async () => {
+      const renamed = {
+        name: "renamed.csv",
+        columns: ["year", "amount"],
+        rows: [{ year: 2025, amount: 10 }, { year: 2026, amount: 20 }],
+      };
+      const config = { timeColumn: "time", valueColumn: "value", preset: "line" as const };
+      vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "c9", is_published: true, public_slug: "zzz" });
+      const user = userEvent.setup();
+      renderPage({ dataset: renamed, preset: "line", title: "Mine", row: { id: "c9", sharedPath: "/p/zzz" }, config });
+      expect(await screen.findByText(/Changed since saved/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Update shared page" }));
+      expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe("/flowcharts/c9");
+      const init = vi.mocked(apiFetch).mock.calls[0][1] as { json: { json_data: { config: { valueColumn: string; timeColumn: string } } } };
+      expect(init.json.json_data.config.valueColumn).toBe("amount");
+      expect(init.json.json_data.config.timeColumn).toBe("year");
+    });
+
+    it("?row= for something that is not a chart says so", async () => {
+      vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "x", flowchart_type: "flowchart", json_data: {} });
+      renderPage(undefined, "?row=x");
+      expect((await screen.findByRole("alert")).textContent).toMatch(/not a chart/);
+    });
   });
 });

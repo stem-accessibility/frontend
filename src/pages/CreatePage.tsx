@@ -27,7 +27,7 @@ export default function CreatePage() {
   const id = useId();
   const navigate = useNavigate();
   // "Edit data" on Visualizations brings the table back here to correct it.
-  const handoff = useLocation().state as { dataset?: ParsedDataset; title?: string; preset?: SonificationPresetId; chart?: boolean; described?: boolean; file?: unknown } | null;
+  const handoff = useLocation().state as { dataset?: ParsedDataset; title?: string; preset?: SonificationPresetId; chart?: boolean; described?: boolean; file?: unknown; row?: unknown; config?: unknown } | null;
   const fromCharts = !!handoff?.dataset && Array.isArray(handoff.dataset.rows);
   const { user, isLoading: authLoading } = useAuth();
   // Without an account a few choices lead to the login page; one STEM image is kept in this browser.
@@ -118,7 +118,14 @@ export default function CreatePage() {
       event_data: { source_page: "CreatePage", has_name: hasName, from_example: !!preset },
     });
     navigate("/charts", {
-      state: { dataset, ...(preset ? { preset } : {}), ...(hasName ? { title: name.trim() } : {}) },
+      state: {
+        dataset,
+        sharing,
+        ...(preset ? { preset } : {}),
+        ...(hasName ? { title: name.trim() } : {}),
+        // Correcting a saved chart's data: carry which one it is, so it is updated rather than copied.
+        ...(fromCharts && handoff?.row ? { row: handoff.row, config: handoff.config } : {}),
+      },
     });
   }
 
