@@ -38,8 +38,8 @@ const PermalinkJsonPage: React.FC = () => {
     })();
   }, [id]);
 
-  if (error) return <p>Error loading JSON: {error}</p>;
-  if (!id || !data) return <p>Loading JSON...</p>;
+  if (error) return <p role="alert">We couldn’t open the JSON: {error}</p>;
+  if (!id || !data) return <p role="status">Loading JSON…</p>;
 
   const origin = window.location.origin;
   const contentUrl = `${origin}/flowchart/${id}`;

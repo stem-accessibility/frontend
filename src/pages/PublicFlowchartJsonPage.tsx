@@ -49,8 +49,8 @@ const PublicFlowchartJsonPage: React.FC = () => {
     })();
   }, [public_slug, API_URL]);
 
-  if (error) return <p>Error loading JSON: {error}</p>;
-  if (!public_slug || !data) return <p>Loading JSON...</p>;
+  if (error) return <p role="alert">We couldn’t open the JSON: {error}</p>;
+  if (!public_slug || !data) return <p role="status">Loading JSON…</p>;
 
   const origin = window.location.origin;
   const contentUrl = `${origin}/p/${public_slug}`;

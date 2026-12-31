@@ -83,7 +83,7 @@ const PublicFlowchart: React.FC = () => {
   }, [public_slug, API_URL]);
 
   if (error) {
-    return <p role="alert" style={{ color: "red" }}>Error: {error}</p>;
+    return <p role="alert" style={{ color: "#b00020" }}>We couldn’t open this STEM image: {error}</p>;
   }
 
   if (!data) {

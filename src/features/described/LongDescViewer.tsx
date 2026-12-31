@@ -55,7 +55,7 @@ const LongDescViewer: React.FC = () => {
   if (loading) {
     return (
       <div style={{ maxWidth: 700, margin: '0 auto', padding: 20 }}>
-        <p>Loading long description…</p>
+        <p role="status">Loading long description…</p>
       </div>
     );
   }
@@ -64,7 +64,7 @@ const LongDescViewer: React.FC = () => {
     return (
       <div style={{ maxWidth: 700, margin: '0 auto', padding: 20 }}>
         <h1>Long Description</h1>
-        <p style={{ color: 'red' }}>{error}</p>
+        <p role="alert" style={{ color: '#b00020' }}>{error}</p>
       </div>
     );
   }

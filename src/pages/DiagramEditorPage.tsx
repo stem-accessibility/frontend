@@ -68,7 +68,16 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   const [showImage, setShowImage] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [_saveStatus, setSaveStatus] = useState("");
+  // What happened to the last save (or sharing change). Shown under the heading and announced.
+  const [saveStatus, setSaveStatusText] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
+  const setSaveStatus = (text: string, failed = false) => {
+    setSaveStatusText(text);
+    setSaveFailed(failed && text !== "");
+  };
+  // Set when a saved STEM image could not be opened. The editor then does not open at all: an empty
+  // editor on a saved id could be saved over the real one.
+  const [loadError, setLoadError] = useState("");
 
   const [title, setTitle] = useState("");
   const [diagramType, setDiagramType] = useState<DiagramType>(() => {
@@ -263,7 +272,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setIsDirty(false);
       } catch (e: any) {
         console.error(e);
-        setSaveStatus(e?.message || "Failed to load STEM image.");
+        setLoadError(e?.message || "We couldn’t open this STEM image.");
 
         const empty = createEmptyFlowchart();
         setFlowchartData(empty);
@@ -353,7 +362,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         setIsDirty(false);
       } catch (e: any) {
         console.error(e);
-        setSaveStatus(e?.message || "Could not load your try-it image.");
+        setLoadError(e?.message || "We couldn’t open your STEM image.");
         const empty = createEmptyFlowchart();
         setFlowchartData(empty);
         setOriginalFlowchart(empty);
@@ -819,7 +828,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
       setIsDirty(false);
       setOriginalFlowchart(flowchartData);
 
-      setSaveStatus(`Saved ${id}`);
+      setSaveStatus("Saved.");
       didSave = true;
 
       logResearchEvent({
@@ -846,7 +855,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
           error_message: err?.message || String(err),
         },
       });
-      setSaveStatus(err?.message || "Save failed. Check console for details.");
+      setSaveStatus(err?.message || "Saving failed. Your changes are still here; try again.", true);
     } finally {
       setIsLoading(false);
     }
@@ -887,6 +896,20 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
 
   const handleReUpload = () => navigate("/upload");
 
+  if (loadError)
+    return (
+      <div className="diagram-page">
+        <div className="diagram-shell">
+          <main className="diagram-main">
+            <h1>STEM image editor</h1>
+            <p role="alert" className="create-error">
+              {loadError}
+            </p>
+            <p>Nothing was changed. Reload the page to try again, or go back to your dashboard.</p>
+          </main>
+        </div>
+      </div>
+    );
   if (circuitRecord) return <CircuitEditor key={circuitRecord.flowchart_id} record={circuitRecord} />;
   if (fixedRecord) return <FixedShapeView record={fixedRecord.record} type={fixedRecord.type} />;
 
@@ -896,7 +919,13 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
         <main className="diagram-main" aria-labelledby="diagram-editor-page-heading">
           <h1 id="diagram-editor-page-heading">STEM image editor</h1>
 
-          
+          {/* Announced when it changes: a failed save must not be silent. */}
+          <p
+            role={saveFailed ? "alert" : "status"}
+            className={saveFailed ? "create-error" : "create-hint"}
+          >
+            {saveStatus}
+          </p>
 
           <section
             aria-labelledby="editor-workspace-heading"
@@ -968,7 +997,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                     checked={imagePublic}
                     onChange={(e) =>
                       void saveSharing({ sharing, imagePublic: e.target.checked }).catch((err) =>
-                        setSaveStatus(err?.message || "Could not update sharing.")
+                        setSaveStatus(err?.message || "Could not update who can see this STEM image.", true)
                       )
                     }
                   />

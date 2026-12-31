@@ -35,8 +35,8 @@ const PermalinkContent: React.FC = () => {
     run();
   }, [id]);
 
-  if (error) return <p>Error loading permalink content: {error}</p>;
-  if (!data) return <p>Loading permalink content...</p>;
+  if (error) return <p role="alert">We couldn’t open this STEM image: {error}</p>;
+  if (!data) return <p role="status">Loading STEM image…</p>;
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto' }}>

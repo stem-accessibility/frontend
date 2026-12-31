@@ -63,9 +63,10 @@ const AccessibleMarkdown: React.FC<Props> = ({
           ...safeMarkdownComponents,
           // Math ($…$, $$…$$) marked by rehypeMath, drawn by MathJax.
           span: MathSpan,
-          h1: ({ node, ...props }) => <h1 tabIndex={-1} id="summary-heading" {...props} />,
-          h2: ({ node, ...props }) => <h2 tabIndex={-1} {...props} />,
-          h3: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,
+          // The page already has its own h1 (the title), so the description's headings start one level down.
+          h1: ({ node, ...props }) => <h2 tabIndex={-1} id="summary-heading" {...props} />,
+          h2: ({ node, ...props }) => <h3 tabIndex={-1} {...props} />,
+          h3: ({ node, ...props }) => <h4 tabIndex={-1} {...props} />,
 
           ul: ({ node, ...props }) => <ul {...props} />,
           ol: ({ node, ...props }) => <ol {...props} />,
