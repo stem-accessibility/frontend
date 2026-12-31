@@ -37,6 +37,21 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * What to show for an error whose body is not JSON. A crashed server or a gateway answers with a whole
+ * HTML page, which must never reach the screen; a short plain-text message is kept. The raw body stays on
+ * `ApiError.payload` for anyone who needs it.
+ */
+function plainDetail(status: number, body: string): string {
+  const text = body.trim();
+  if (text && text.length <= 300 && !/[<>]/.test(text)) return text;
+  if (status === 502 || status === 503 || status === 504) {
+    return "The server is busy or restarting. Please try again in a minute.";
+  }
+  if (status >= 500) return "The server ran into a problem. Please try again in a minute, and tell us if it keeps happening.";
+  return "The request could not be completed.";
+}
+
 async function parseResponse<T>(res: Response): Promise<T> {
   const contentType = res.headers.get("content-type") || "";
   const isJson = contentType.includes("application/json");
@@ -47,7 +62,7 @@ async function parseResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const detail =
       typeof payload === "string"
-        ? payload
+        ? plainDetail(res.status, payload)
         : payload?.error || payload?.detail || JSON.stringify(payload);
     throw new ApiError(res.status, `${res.status} ${res.statusText}: ${detail}`, payload);
   }
