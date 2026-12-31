@@ -146,13 +146,8 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
 
   return (
     <section className="card" aria-labelledby={headingId} ref={sectionRef}>
-      <h2 id={headingId}>Sonification</h2>
-      {description && (
-        <>
-          <h3>What you will hear</h3>
-          <p>{description}</p>
-        </>
-      )}
+      <h2 id={headingId}>Sonified version</h2>
+      {description && <p>{description}</p>}
       <div className="sonification__controls">
         {/* aria-disabled (not disabled) keeps keyboard focus on a button when its state changes. */}
         <button
@@ -170,8 +165,7 @@ export function SonificationPlayer({ dataset, config, disabled, playbackLimitMs:
       </div>
       {/* Read with the Play button (aria-describedby), so Tab users hear how to stop it. */}
       <p className="hint" id={hintId}>
-        Audio is generated in your browser using Erie. To stop it, use the Stop button, press
-        Escape, or move to another control.
+        Press Escape to stop audio (or use the stop button).
       </p>
       <div className="hint" role="status">
         {status}

@@ -123,6 +123,11 @@ describe("Upload: the two choices", () => {
     expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
   });
 
+  it("arriving on the page puts focus on Upload a single image", () => {
+    renderUpload();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Upload a single image" }));
+  });
+
   it("each button opens a file chooser, by mouse and by keyboard, and sends nothing", async () => {
     const user = userEvent.setup();
     renderUpload();

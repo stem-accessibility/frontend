@@ -5,6 +5,9 @@ import type { DiagramType } from "../imageTypes/diagramTypes";
 import { DEFAULT_SHARING, SHARING_OPTIONS, type Sharing } from "../lib/sharing";
 import { logResearchEvent } from "../lib/logResearchEvent";
 import { startMarkdown, startVisual } from "../features/create/openEditor";
+import { CsvUploadPanel } from "../features/charts/components/CsvUploadPanel";
+import { SONIFICATION_PRESETS } from "../features/charts/sonification/sonificationPresets";
+import type { ParsedDataset, SonificationPresetId } from "../types/types";
 import "./styles/CreatePage.css";
 
 /**
@@ -19,6 +22,10 @@ export default function CreatePage() {
   const [sharing, setSharing] = useState<Sharing>(DEFAULT_SHARING);
   const [nameMissing, setNameMissing] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  // A chart starts from data: a CSV file, or an example. Both are shown on the Visualizations page.
+  const [dataset, setDataset] = useState<ParsedDataset | null>(null);
+  const [preset, setPreset] = useState<SonificationPresetId | "">("");
+  const [dataMissing, setDataMissing] = useState(false);
 
   const isChart = type === "chart";
   const hasName = name.trim().length > 0;
@@ -35,17 +42,23 @@ export default function CreatePage() {
   }
 
   function openChart() {
+    if (!dataset) {
+      setDataMissing(true);
+      return;
+    }
     logResearchEvent({
       event_type: "Create_Chart",
       editor_mode: "chart",
       success: true,
-      event_data: { source_page: "CreatePage", has_name: hasName },
+      event_data: { source_page: "CreatePage", has_name: hasName, from_example: !!preset },
     });
-    navigate("/charts", { state: hasName ? { title: name.trim() } : undefined });
+    navigate("/charts", {
+      state: { dataset, ...(preset ? { preset } : {}), ...(hasName ? { title: name.trim() } : {}) },
+    });
   }
 
   const typeHint = isChart
-    ? "A chart or graph. The chart tool opens, where you can enter its data."
+    ? "A chart or graph, from a CSV file or an example."
     : DIAGRAM_TYPES.find((t) => t.value === type)?.hint;
 
   return (
@@ -107,6 +120,41 @@ export default function CreatePage() {
             </p>
           </div>
 
+          {isChart && (
+            <>
+              <CsvUploadPanel
+                onDatasetLoaded={(data) => {
+                  setDataset(data);
+                  setPreset("");
+                  setDataMissing(false);
+                }}
+              />
+              <fieldset className="create-fieldset">
+                <legend className="create-label">Or start from an example</legend>
+                {(Object.keys(SONIFICATION_PRESETS) as SonificationPresetId[]).map((pid) => (
+                  <label key={pid} className="create-radio">
+                    <input
+                      type="radio"
+                      name={`${id}-example`}
+                      checked={preset === pid}
+                      onChange={() => {
+                        setPreset(pid);
+                        setDataset(SONIFICATION_PRESETS[pid].exampleDataset);
+                        setDataMissing(false);
+                      }}
+                    />
+                    <span className="create-radio__label">{SONIFICATION_PRESETS[pid].label}</span>
+                  </label>
+                ))}
+              </fieldset>
+              {dataMissing && (
+                <p role="alert" className="create-error">
+                  Choose a CSV file or an example first.
+                </p>
+              )}
+            </>
+          )}
+
           {!isChart && (
             <fieldset className="create-fieldset">
               <legend className="create-label">Visibility</legend>
@@ -129,7 +177,7 @@ export default function CreatePage() {
           <div className="create-actions" role="group" aria-label="How to start">
             {isChart ? (
               <button type="button" className="btn" onClick={openChart}>
-                Open chart tool
+                Show the chart
               </button>
             ) : (
               <>

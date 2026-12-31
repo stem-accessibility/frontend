@@ -68,7 +68,7 @@ describe("SonificationPlayer", () => {
 
   it("shows the written description", () => {
     render(<SonificationPlayer dataset={dataset} config={config} />);
-    expect(screen.getByRole("heading", { name: "What you will hear" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sonified version" })).toBeTruthy();
     expect(screen.getByText(/Then you will hear 2 short notes/)).toBeTruthy();
   });
 
@@ -76,7 +76,7 @@ describe("SonificationPlayer", () => {
     render(<SonificationPlayer dataset={dataset} config={config} />);
     const button = screen.getByRole("button", { name: "Play sonification" });
     const hint = document.getElementById(button.getAttribute("aria-describedby") ?? "");
-    expect(hint?.textContent).toMatch(/Stop button, press\s+Escape, or move to another control/);
+    expect(hint?.textContent).toMatch(/Press Escape to stop audio \(or use the stop button\)/);
   });
 
   it("is usable again after X, even when playback never settles (speech that failed)", async () => {

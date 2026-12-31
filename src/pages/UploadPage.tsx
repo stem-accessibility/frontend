@@ -65,6 +65,7 @@ export default function UploadPage() {
   const [described, setDescribed] = useState<{ what: string } | null>(null);
   const [readingType, setReadingType] = useState<FoundType | null>(null);
 
+  const singleButton = useRef<HTMLButtonElement>(null);
   const singleInput = useRef<HTMLInputElement>(null);
   const deckInput = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -77,6 +78,12 @@ export default function UploadPage() {
     const left = new AbortController();
     leftRef.current = left;
     return () => left.abort();
+  }, []);
+
+  // Arriving here from "Upload" in the header: the page has changed but focus would stay behind in the
+  // header, so it goes to the first thing to do.
+  useEffect(() => {
+    singleButton.current?.focus();
   }, []);
 
   // Circuits are read by an AI model, and only when this server can: ask once.
@@ -252,6 +259,7 @@ export default function UploadPage() {
 
         <div className="create-actions" role="group" aria-label="What to upload">
           <button
+            ref={singleButton}
             type="button"
             className="btn"
             aria-describedby={`${id}-single-help`}

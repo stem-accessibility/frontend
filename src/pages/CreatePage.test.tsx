@@ -93,12 +93,16 @@ describe("Create", () => {
     expect(screen.queryByText(/at \/editor/)).toBeNull();
   });
 
-  it("a chart opens the chart tool, with or without a name", async () => {
+  it("a chart needs data: a CSV or an example. An example opens Visualizations with it", async () => {
     const user = userEvent.setup();
     renderCreate();
     await user.selectOptions(screen.getByLabelText("Image type"), "chart");
     expect(screen.queryByRole("button", { name: "Markdown editor" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Open chart tool" }));
+    await user.click(screen.getByRole("button", { name: "Show the chart" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Choose a CSV file or an example/);
+    const first = screen.getAllByRole("radio", { name: /\(/ })[0];
+    await user.click(first);
+    await user.click(screen.getByRole("button", { name: "Show the chart" }));
     expect(await screen.findByText(/at \/charts/)).toBeTruthy();
   });
 

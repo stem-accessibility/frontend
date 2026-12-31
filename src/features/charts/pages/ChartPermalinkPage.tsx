@@ -78,7 +78,7 @@ export default function ChartPermalinkPage() {
           sharing it.
         </p>
         <p>
-          <Link to="/charts">Make your own chart</Link>
+          <Link to="/create">Make your own chart</Link>
         </p>
       </main>
     );
@@ -95,7 +95,7 @@ export default function ChartPermalinkPage() {
       <div className="charts-header">
         <h1>{heading}</h1>
         <p>
-          A shared chart. <Link to="/charts">Make your own chart</Link>
+          A shared chart. <Link to="/create">Make your own chart</Link>
         </p>
       </div>
 
