@@ -106,6 +106,44 @@ export async function readFlowchartPicture(o: ReadOptions & { type: DiagramType 
   return { id: created.flowchart_id };
 }
 
+/** A plain picture with the words the person wrote for it: nothing is read, nothing is sent to a model. */
+export async function saveDescribedImage(o: {
+  file: File;
+  name: string;
+  altText: string;
+  longDescription: string;
+  sharing: Sharing;
+  imagePublic: boolean;
+  signal?: AbortSignal;
+}): Promise<ReadDone> {
+  const imageDataUrl = await readAsDataUrl(o.file);
+  const created = await apiFetch<{ flowchart_id: string }>("/flowcharts", {
+    method: "POST",
+    json: {
+      // A described image has no data of its own: only the title, alt text, long description and picture.
+      json_data: {},
+      title: o.name.trim(),
+      short_alt: o.altText.trim(),
+      summary: o.longDescription.trim(),
+      flowchart_type: "described",
+      sharing: o.sharing,
+      image_data_url: imageDataUrl,
+      image_mime: o.file.type,
+      image_public: o.imagePublic,
+    },
+    signal: o.signal,
+  });
+  logResearchEvent({
+    event_type: "Create_Described",
+    editor_mode: "image",
+    flowchart_id: created.flowchart_id,
+    success: true,
+    event_data: { source_page: "CreatePage", file_type: o.file.type, file_size_bytes: o.file.size, sharing: o.sharing },
+  });
+  clearLatestDiagramCache();
+  return { id: created.flowchart_id };
+}
+
 /** A logic circuit, read from the picture by the AI model. */
 export async function readCircuitPicture(o: ReadOptions): Promise<ReadDone> {
   const { file, name, sharing, keepImage, imagePublic, signal, onStatus } = o;

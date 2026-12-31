@@ -7,6 +7,8 @@ import { logResearchEvent } from "../lib/logResearchEvent";
 import { useAuth } from "../auth/AuthProvider";
 import { guestFetch } from "../lib/guest";
 import { startMarkdown, startVisual } from "../features/create/openEditor";
+import { saveDescribedImage } from "../features/create/readers";
+import { FINDABLE_ACCEPT, finderFileProblem } from "../features/create/classify";
 import GuestImageNotice from "../features/create/GuestImageNotice";
 import Papa from "papaparse";
 import { datasetFromGrid } from "../features/charts/services/csvParse";
@@ -23,7 +25,7 @@ export default function CreatePage() {
   const id = useId();
   const navigate = useNavigate();
   // "Edit data" on Visualizations brings the table back here to correct it.
-  const handoff = useLocation().state as { dataset?: ParsedDataset; title?: string; preset?: SonificationPresetId } | null;
+  const handoff = useLocation().state as { dataset?: ParsedDataset; title?: string; preset?: SonificationPresetId; chart?: boolean; described?: boolean; file?: unknown } | null;
   const fromCharts = !!handoff?.dataset && Array.isArray(handoff.dataset.rows);
   const { user, isLoading: authLoading } = useAuth();
   // Without an account a few choices lead to the login page; one STEM image is kept in this browser.
@@ -40,8 +42,11 @@ export default function CreatePage() {
       cancelled = true;
     };
   }, [guest]);
-  const [name, setName] = useState(fromCharts ? handoff?.title ?? "" : "");
-  const [type, setType] = useState<DiagramType | "chart">(fromCharts ? "chart" : "flowchart");
+  const toChart = fromCharts || !!handoff?.chart;
+  // Upload hands over a picture it could not read, to be described by the person.
+  const toDescribed = !!handoff?.described;
+  const [name, setName] = useState(toChart || toDescribed ? handoff?.title ?? "" : "");
+  const [type, setType] = useState<DiagramType | "chart" | "described">(toChart ? "chart" : toDescribed ? "described" : "flowchart");
   const [sharing, setSharing] = useState<Sharing>(DEFAULT_SHARING);
   const [nameMissing, setNameMissing] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -50,6 +55,27 @@ export default function CreatePage() {
   const [preset, setPreset] = useState<SonificationPresetId | "">(fromCharts ? handoff?.preset ?? "" : "");
   const [dataMissing, setDataMissing] = useState(false);
 
+  // A plain picture: the person uploads it and writes its alt text and long description. Nothing is read.
+  const isDescribed = type === "described";
+  const [picture, setPicture] = useState<File | null>(toDescribed && handoff?.file instanceof File ? handoff.file : null);
+  const [altText, setAltText] = useState("");
+  const [longText, setLongText] = useState("");
+  const [showPicture, setShowPicture] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [describedError, setDescribedError] = useState<{ field: "picture" | "alt" | "save"; message: string } | null>(null);
+  const pictureInput = useRef<HTMLInputElement>(null);
+  const [pictureUrl, setPictureUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!picture || typeof URL.createObjectURL !== "function") {
+      setPictureUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(picture);
+    setPictureUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [picture]);
+  const pictureButton = useRef<HTMLButtonElement>(null);
+  const altRef = useRef<HTMLTextAreaElement>(null);
   const isChart = type === "chart";
   const hasName = name.trim().length > 0;
   const types = DIAGRAM_TYPES.filter((t) => supportsTextEditing(t.value));
@@ -85,13 +111,57 @@ export default function CreatePage() {
     });
   }
 
-  const typeHint = isChart
+  async function saveDescribed() {
+    if (saving) return;
+    if (guest) {
+      navigate(`/login?mode=signup&next=${encodeURIComponent("/create")}&reason=described`);
+      return;
+    }
+    if (!hasName) {
+      setNameMissing(true);
+      nameRef.current?.focus();
+      return;
+    }
+    if (!picture) {
+      setDescribedError({ field: "picture", message: "Choose a picture." });
+      pictureButton.current?.focus();
+      return;
+    }
+    if (!altText.trim()) {
+      setDescribedError({ field: "alt", message: "Write the alt text: a short description of the picture." });
+      altRef.current?.focus();
+      return;
+    }
+    setDescribedError(null);
+    setSaving(true);
+    try {
+      const done = await saveDescribedImage({
+        file: picture,
+        name,
+        altText,
+        longDescription: longText,
+        sharing,
+        imagePublic: showPicture && sharing !== "private",
+      });
+      navigate(`/flowchart/${encodeURIComponent(done.id)}`);
+    } catch (e) {
+      setDescribedError({
+        field: "save",
+        message: `We couldn’t save it: ${e instanceof Error && e.message ? e.message.replace(/^\d{3}[^:]*:\s*/, "") : "try again"}`,
+      });
+      setSaving(false);
+    }
+  }
+
+  const typeHint = isDescribed
+    ? "A picture with alt text and a long description, such as a photograph or an illustration."
+    : isChart
     ? "A chart or graph, from a CSV file or an example."
     : DIAGRAM_TYPES.find((t) => t.value === type)?.hint;
 
   return (
     <div className="create-page">
-      <div className="create-shell">
+      <div className={isDescribed ? "create-shell create-shell--wide" : "create-shell"}>
         <h1 className="create-title">Create</h1>
         {guest && guestHasImage && <GuestImageNotice next="/create" />}
         <p className="create-subtitle">
@@ -134,7 +204,11 @@ export default function CreatePage() {
               id={`${id}-type`}
               className="create-select"
               value={type}
-              onChange={(e) => setType(e.target.value === "chart" ? "chart" : normalizeDiagramType(e.target.value))}
+              onChange={(e) =>
+                setType(
+                  e.target.value === "chart" ? "chart" : e.target.value === "described" ? "described" : normalizeDiagramType(e.target.value)
+                )
+              }
               aria-describedby={`${id}-type-hint`}
             >
               {types.map((t) => (
@@ -143,11 +217,113 @@ export default function CreatePage() {
                 </option>
               ))}
               <option value="chart">Chart</option>
+              <option value="described">Described image</option>
             </select>
             <p id={`${id}-type-hint`} className="create-hint">
               {typeHint}
             </p>
           </div>
+
+          {isDescribed && (
+            <div className="create-described">
+              <div className="create-described__fields">
+              <div className="create-field">
+                <span className="create-label" id={`${id}-picture-label`}>
+                  Picture
+                </span>
+                <div>
+                  <button
+                    ref={pictureButton}
+                    type="button"
+                    className="btn btn--outline"
+                    aria-describedby={`${id}-picture-name${describedError?.field === "picture" ? ` ${id}-picture-error` : ""}`}
+                    aria-invalid={describedError?.field === "picture" ? true : undefined}
+                    onClick={() => pictureInput.current?.click()}
+                  >
+                    {picture ? "Choose a different picture" : "Choose a picture"}
+                  </button>{" "}
+                  <span id={`${id}-picture-name`}>{picture ? picture.name : "No picture chosen."}</span>
+                </div>
+                <input
+                  ref={pictureInput}
+                  type="file"
+                  hidden
+                  aria-label="Picture file"
+                  accept={FINDABLE_ACCEPT}
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0] ?? null;
+                    e.target.value = "";
+                    if (!picked) return;
+                    const problem = finderFileProblem(picked);
+                    if (problem) {
+                      setDescribedError({ field: "picture", message: problem });
+                      return;
+                    }
+                    setPicture(picked);
+                    setDescribedError(null);
+                  }}
+                />
+                {describedError?.field === "picture" && (
+                  <p id={`${id}-picture-error`} className="create-error">
+                    {describedError.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="create-field">
+                <label className="create-label" htmlFor={`${id}-alt`}>
+                  Alt text
+                </label>
+                <textarea
+                  id={`${id}-alt`}
+                  ref={altRef}
+                  className="create-input"
+                  rows={3}
+                  value={altText}
+                  aria-required="true"
+                  aria-invalid={describedError?.field === "alt" ? true : undefined}
+                  aria-describedby={`${id}-alt-hint${describedError?.field === "alt" ? ` ${id}-alt-error` : ""}`}
+                  onChange={(e) => {
+                    setAltText(e.target.value);
+                    if (describedError?.field === "alt") setDescribedError(null);
+                  }}
+                />
+                <p id={`${id}-alt-hint`} className="create-hint">
+                  One or two sentences saying what the picture shows.
+                </p>
+                {describedError?.field === "alt" && (
+                  <p id={`${id}-alt-error`} className="create-error">
+                    {describedError.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="create-field">
+                <label className="create-label" htmlFor={`${id}-long`}>
+                  Long description (optional)
+                </label>
+                <textarea
+                  id={`${id}-long`}
+                  className="create-input"
+                  rows={8}
+                  value={longText}
+                  onChange={(e) => setLongText(e.target.value)}
+                  aria-describedby={`${id}-long-hint`}
+                />
+                <p id={`${id}-long-hint`} className="create-hint">
+                  The full explanation, in Markdown. Write math between dollar signs, for example $a^2 + b^2 = c^2$.
+                </p>
+              </div>
+              </div>
+              {/* The picture stays in view while the alt text is written. */}
+              {pictureUrl && (
+                <figure className="create-described__picture">
+                  <img src={pictureUrl} alt="The picture you chose, for you to describe" />
+                  <figcaption>{picture?.name}</figcaption>
+                </figure>
+              )}
+            </div>
+          )}
 
           {isChart && (
             <>
@@ -231,8 +407,36 @@ export default function CreatePage() {
             </fieldset>
           )}
 
+          {isDescribed && (
+            <label className="create-radio">
+              <input
+                type="checkbox"
+                checked={showPicture && sharing !== "private"}
+                aria-disabled={sharing === "private" ? "true" : undefined}
+                aria-describedby={`${id}-show-why`}
+                onChange={(e) => sharing !== "private" && setShowPicture(e.target.checked)}
+              />
+              <span className="create-radio__label">Show the picture on the shared page</span>
+              <span id={`${id}-show-why`} className="create-radio__help">
+                {sharing === "private"
+                  ? "Only available when the STEM image is public or has a link."
+                  : "Choose this only if you have the right to share the picture."}
+              </span>
+            </label>
+          )}
+
+          {describedError?.field === "save" && (
+            <p role="alert" className="create-error">
+              {describedError.message}
+            </p>
+          )}
+
           <div className="create-actions" role="group" aria-label="How to start">
-            {isChart ? (
+            {isDescribed ? (
+              <button type="button" className="btn" onClick={() => void saveDescribed()} aria-disabled={saving || undefined}>
+                {saving ? "Saving…" : "Save"}
+              </button>
+            ) : isChart ? (
               <button type="button" className="btn" onClick={openChart}>
                 Show the chart
               </button>

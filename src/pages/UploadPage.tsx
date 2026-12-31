@@ -577,8 +577,12 @@ export default function UploadPage() {
             {described && (
               <p className="create-hint" role="status">
                 <strong>{described.chosen ? "Described image." : "Found: Described image."}</strong> {described.what ? `${described.what}. ` : ""}Pictures like this are
-                described, not read, and describing them automatically is not available yet. You can write a description on{" "}
-                <Link to="/ld">the long description page</Link>.
+                described, not read, and describing them automatically is not available yet.{" "}
+                {/* The picture and name go with the person, so nothing has to be chosen again. */}
+                <Link to="/create" state={{ described: true, file, title: name.trim() || undefined }}>
+                  Write the alt text and description yourself
+                </Link>
+                .
               </p>
             )}
             <ReadingView file={file} busy={busy} status={status} error={statusIsError} makes={makes} />

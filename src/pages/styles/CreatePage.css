@@ -91,3 +91,14 @@
 .md-note { font-size: 0.9rem; color: var(--muted, #555); margin: 0; }
 .md-warn { font-size: 0.9rem; margin: 0; padding-left: 18px; }
 .md-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* A plain picture: the picture stays beside the alt text on wide screens, stacked on narrow ones. */
+.create-shell--wide { max-width: 1100px; }
+.create-described { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.create-described__fields { display: grid; gap: 20px; min-width: 0; }
+.create-described__picture { margin: 0; }
+.create-described__picture img { max-width: 100%; max-height: 70vh; height: auto; border: 1px solid var(--border, rgba(0, 0, 0, 0.2)); }
+@media (min-width: 900px) {
+  .create-described { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .create-described__picture { position: sticky; top: 16px; }
+}

@@ -26,6 +26,7 @@ const NEEDS_ACCOUNT: Record<string, string> = {
   type: "Finding the type automatically uses an AI model, which needs an account.",
   circuit: "Circuits need an account.",
   more: "A second STEM image needs an account.",
+  described: "Saving a picture with its description needs an account.",
 };
 
 export default function AuthPage() {

@@ -97,13 +97,15 @@ describe("Visualizations page", () => {
     expect(fold.querySelector("summary")?.textContent).toBe("Adjust columns and labels");
   });
 
-  it("a failed read says the reason once, as an alert, with no extra links or buttons", async () => {
+  it("a failed read says the reason once, as an alert, with one link to enter the data instead", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
     vi.mocked(apiFetch).mockResolvedValue({ status: "failed", result: null, error: "The built-in chart reader is not available right now." });
     renderPage({ file: picture(), choice: "local" });
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("The built-in chart reader is not available right now.");
+    expect(alert.textContent).toContain("The built-in chart reader is not available right now.");
     expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+    // The one link: to the CSV form, which the message itself points to.
+    expect(screen.getByRole("link", { name: "Enter the data as a CSV file" }).getAttribute("href")).toBe("/create");
     expect(screen.queryByText(/not made|waiting for the reading/)).toBeNull();
   });
 

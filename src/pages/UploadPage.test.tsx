@@ -334,14 +334,14 @@ describe("Upload: one press", () => {
     expect(localStorage.getItem("latestTitle")).toBe("My figure");
   });
 
-  it("another kind of picture is described: it says so and links to the long description page", async () => {
+  it("another kind of picture is described: it says so and links to Create with the picture and name", async () => {
     modelSays("photograph", "a lab bench");
     const user = userEvent.setup();
     renderUpload();
     await fill(user, { ai: "ok" });
     await user.click(uploadButton());
     await screen.findByText(/Found: Described image/);
-    expect(screen.getByRole("link", { name: "the long description page" }).getAttribute("href")).toBe("/ld");
+    expect(screen.getByRole("link", { name: "Write the alt text and description yourself" }).getAttribute("href")).toBe("/create");
   });
 
   it("shows one status line while it works, announced once", async () => {

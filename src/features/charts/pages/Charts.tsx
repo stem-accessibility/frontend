@@ -206,9 +206,15 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
         </p>
       )}
       {file && read.phase === "failed" && (
-        <p role="alert" className="error-banner">
-          {read.text}
-        </p>
+        <div role="alert" className="error-banner">
+          <p>{read.text}</p>
+          {/* The message points to a CSV, so this is how to get there: Create's chart form, with the name kept. */}
+          <p>
+            <Link to="/create" state={{ chart: true, title: startingTitle ?? undefined }}>
+              Enter the data as a CSV file
+            </Link>
+          </p>
+        </div>
       )}
       {read.warnings.length > 0 && (
         <ul className="charts-warnings">
