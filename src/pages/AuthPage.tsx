@@ -23,10 +23,11 @@ const NEEDS_ACCOUNT: Record<string, string> = {
   visibility: "Choosing who can see your STEM image needs an account.",
   original: "Keeping your original picture needs an account.",
   ai: "Using an AI model needs an account.",
-  type: "Finding the type automatically uses an AI model, which needs an account.",
+  type: "Finding the type uses an AI model, which needs an account.",
   circuit: "Circuits need an account.",
   more: "A second STEM image needs an account.",
   described: "Saving a picture with its description needs an account.",
+  describe: "Describing images uses an AI model, which needs an account.",
 };
 
 export default function AuthPage() {

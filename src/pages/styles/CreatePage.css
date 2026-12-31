@@ -102,3 +102,5 @@
   .create-described { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .create-described__picture { position: sticky; top: 16px; }
 }
+.create-replace { border: 1px solid var(--border, rgba(0, 0, 0, 0.2)); padding: 12px; }
+.create-replace > p { margin: 0 0 8px; font-weight: 700; }

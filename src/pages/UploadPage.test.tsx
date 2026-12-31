@@ -341,7 +341,7 @@ describe("Upload: one press", () => {
     await fill(user, { ai: "ok" });
     await user.click(uploadButton());
     await screen.findByText(/Found: Described image/);
-    expect(screen.getByRole("link", { name: "Write the alt text and description yourself" }).getAttribute("href")).toBe("/create");
+    expect(screen.getByRole("link", { name: "Write the alt text and description" }).getAttribute("href")).toBe("/create");
   });
 
   it("shows one status line while it works, announced once", async () => {
