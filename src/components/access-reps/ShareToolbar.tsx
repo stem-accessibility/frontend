@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QRCodeSVG } from "qrcode.react";
 import QRCodeGenerator from "./QRCode";
@@ -33,6 +33,8 @@ type Props = {
   diagramType?: DiagramType;
   /** Absolute address of the shared page; enables the embed code and QR code. */
   publicUrl?: string | null;
+  /** Controls shown first inside the fold (who can see it, the link). */
+  children?: ReactNode;
 };
 
 const FORMATS: { value: Format; label: string; hint: string }[] = [
@@ -42,7 +44,7 @@ const FORMATS: { value: Format; label: string; hint: string }[] = [
   {
     value: "braille",
     label: "Braille (.brf)",
-    hint: "Uncontracted Unified English Braille for braille displays, notetakers and embossers. Copy gives Unicode braille; Download gives a .brf file with the title, alt text, long description and tactile key.",
+    hint: "Uncontracted Unified English Braille. Copy gives Unicode braille; Download gives a .brf file.",
   },
 ];
 
@@ -53,7 +55,7 @@ const escapeHtmlText = (s: string) =>
  * Export: copy and download the accessible text of a STEM image in HTML, Markdown, or text, plus
  * embed code and a QR code for the shared page. Lives in the editor, under Accessibility.
  */
-export default function ShareToolbar({ title, shortAlt, summary, json, diagramType, publicUrl }: Props) {
+export default function ShareToolbar({ title, shortAlt, summary, json, diagramType, publicUrl, children }: Props) {
   const id = useId();
   const [format, setFormat] = useState<Format>("text");
   const [status, setStatus] = useState("");
@@ -122,7 +124,7 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
         say("Your browser can't copy images, so the QR code was downloaded.");
       }
     } catch {
-      fail("Could not copy the QR code. Open Export and use Download QR Code.");
+      fail("Could not copy the QR code. Open “QR code for the shared page” below and download it there.");
     }
   }
 
@@ -187,7 +189,7 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
           ? "accessibility-summary-bar accessibility-summary-bar--open share-toolbar"
           : "accessibility-summary-bar share-toolbar"
       }
-      aria-label="Export"
+      aria-label="Share and export"
     >
       <div className="accessibility-summary-bar__head">
         <h2 className="accessibility-summary-bar__title">
@@ -201,38 +203,14 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
             <span aria-hidden="true" className="accessibility-summary-bar__chevron">
               {open ? "▾" : "▸"}
             </span>
-            Export
+            Share and export
           </button>
         </h2>
 
-        <div className="accessibility-summary-bar__stats share-toolbar__chips">
-          <button
-            type="button"
-            className="accessibility-summary-chip share-chip"
-            disabled={!shortAlt.trim()}
-            onClick={() => copy(altFor(format), "alt text")}
-          >
-            Copy alt text
-          </button>
-          <button
-            type="button"
-            className="accessibility-summary-chip share-chip"
-            disabled={!publicUrl}
-            title={publicUrl ? undefined : "Share this STEM image to get a QR code."}
-            onClick={copyQr}
-          >
-            Copy QR code
-          </button>
-          <span className="share-toolbar__status" role="status" aria-live="polite">
-            {status}
-          </span>
-          <span className="share-toolbar__status share-toolbar__status--error" role="alert">
-            {error}
-          </span>
-        </div>
       </div>
 
       <div id={bodyId} className="accessibility-summary-bar__body share-toolbar__body" hidden={!open}>
+      {children}
       <div className="share-toolbar__row">
         <fieldset className="share-toolbar__formats">
           <legend>Export as</legend>
@@ -255,6 +233,14 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
           <button
             type="button"
             className="btn btn--outline"
+            disabled={!shortAlt.trim()}
+            onClick={() => copy(altFor(format), "alt text")}
+          >
+            Copy alt text
+          </button>
+          <button
+            type="button"
+            className="btn btn--outline"
             disabled={!summary.trim()}
             onClick={() => copy(descriptionFor(format), "long description")}
           >
@@ -268,6 +254,15 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
           >
             {busy ? "Preparing…" : "Download"}
           </button>
+          {publicUrl && (
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={copyQr}
+            >
+              Copy QR code
+            </button>
+          )}
           {publicUrl && (
             <button
               type="button"
@@ -292,8 +287,19 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
 
       <p id={`${id}-hint`} className="share-toolbar__hint">
         {hint}
-        {publicUrl ? " Embed code shows your image with its alt text and a link to the shared page; replace YOUR_IMAGE_URL with where the image is hosted." : ""}
       </p>
+
+      {/* Visible reason (a tooltip cannot be reached by keyboard). */}
+      {!publicUrl && (
+        <p className="share-toolbar__hint">The QR code and embed code need a shared link: save, and choose Visibility.</p>
+      )}
+
+      <span className="share-toolbar__status" role="status" aria-live="polite">
+        {status}
+      </span>
+      <span className="share-toolbar__status share-toolbar__status--error" role="alert">
+        {error}
+      </span>
 
       {publicUrl && (
         <details className="share-toolbar__qr">

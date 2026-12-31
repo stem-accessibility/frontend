@@ -32,6 +32,7 @@ export type CircuitRecord = {
   short_alt?: string | null;
   title?: string | null;
   has_image: boolean;
+  created_at?: string | null;
   sharing?: string | null;
   image_public?: boolean;
   is_published?: boolean;
@@ -53,6 +54,8 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
   const location = useLocation();
   const readerWarnings = ((location.state as { circuitWarnings?: unknown } | null)?.circuitWarnings ??
     []) as string[];
+  // Set by Upload when this circuit was just read from a picture.
+  const justRead = !!(location.state as { justRead?: boolean } | null)?.justRead;
   const flowchartId = record.flowchart_id;
 
   const [data, setData] = useState<FlowchartData>(record.json_data);
@@ -301,23 +304,19 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
           <h1 id={`${id}-h`}>Circuit editor</h1>
 
           <div className="circuit-editor__bar" role="region" aria-label="Circuit actions">
-            <SharingControl
-              compact
-              sharing={sharing}
-              imagePublic={imagePublic}
-              hasImage={record.has_image}
-              publicPath={publicPath}
-              onSave={saveSharing}
-              copyLabel="Copy permalink"
-              showOpenLink={false}
-              alwaysShowCopy
-            />
-            {dirty && <span className="status-chip status-chip--warn">Unsaved changes</span>}
             <button type="button" className="btn" onClick={save} aria-disabled={busy || !dirty}>
-              {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
+              {saving ? "Saving…" : "Save"}
             </button>
+            {/* One status line: the result of the last save, or what is waiting to be saved, or what was read. */}
             <span role="status" className="circuit-editor__status">
-              {saveStatus}
+              {saveStatus ||
+                (dirty
+                  ? "Not saved yet."
+                  : justRead
+                    ? `Read a circuit with ${circuit.netlist.gates.length} ${circuit.netlist.gates.length === 1 ? "gate" : "gates"}, ${circuit.netlist.inputs.length} ${circuit.netlist.inputs.length === 1 ? "input" : "inputs"} and ${circuit.netlist.outputs.length} ${circuit.netlist.outputs.length === 1 ? "output" : "outputs"}. Check it against your picture.`
+                    : record.created_at && !Number.isNaN(Date.parse(record.created_at))
+                      ? `Created ${new Date(record.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}.`
+                      : "")}
             </span>
           </div>
           {saveErrors.length > 0 && (
@@ -333,10 +332,6 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
 
           <section aria-labelledby={`${id}-check`}>
             <h2 id={`${id}-check`}>Check the circuit</h2>
-            <p className="circuit-hint">
-              The AI model can misread a wire, a gate or a label. Compare what we read with your picture,
-              and correct it below before you share it.
-            </p>
             {readerWarnings.length + v.warnings.length + v.errors.length + notes.length > 0 && (
               <div className="summary-warning" role="status">
                 <strong>Worth checking:</strong>
@@ -361,8 +356,8 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
             </div>
           </section>
 
-          <section aria-labelledby={`${id}-words`}>
-            <h2 id={`${id}-words`}>Change the circuit in words</h2>
+          <details className="circuit-fold">
+            <summary>Change the circuit in words</summary>
             <div className="create-field">
               <label htmlFor={`${id}-instruction`} className="create-label">
                 What should change?
@@ -377,8 +372,8 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                 onChange={(e) => setInstruction(e.target.value)}
               />
               <p id={`${id}-instruction-help`} className="circuit-hint">
-                For example “G2 is an OR gate, not an AND gate” or “the second input of G3 comes from B”.
-                The instruction and the circuit (not your picture) are sent to the AI model.
+                For example “G2 is an OR gate, not an AND gate”. The instruction and the circuit, not your
+                picture, are sent to the AI model.
               </p>
             </div>
             <button type="button" className="btn" onClick={change} aria-disabled={busy || !instruction.trim()}>
@@ -402,16 +397,12 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                 ))}
               </ul>
             )}
-          </section>
+          </details>
 
-          <section aria-labelledby={`${id}-netlist`}>
-            <h2 id={`${id}-netlist`}>Edit the netlist</h2>
-            <details>
-              <summary>Show the netlist (JSON)</summary>
+          <details className="circuit-fold">
+              <summary>Edit the netlist</summary>
               <p className="circuit-hint" id={`${id}-netlist-help`}>
-                The circuit as data: its inputs, each gate or block with the signals into it, and the
-                outputs. Every view is rebuilt from this. Gate types: AND, OR, NOT, NAND, NOR, XOR, XNOR,
-                BUF, and blocks such as MUX, DFF and REG.
+                The circuit as data. Every view is rebuilt from this.
               </p>
               <label htmlFor={`${id}-netlist-text`} className="create-label">
                 Netlist
@@ -433,9 +424,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                 {checking ? "Checking…" : "Check and preview"}
               </button>
               {netlistChanged && (
-                <p className="circuit-hint">
-                  Your netlist changes aren&apos;t in the preview yet. Save keeps the circuit the preview shows.
-                </p>
+                <p className="circuit-hint">The preview doesn’t show your changes until you check them.</p>
               )}
               <p role="status">{checkStatus}</p>
               {problems.length > 0 && (
@@ -448,16 +437,14 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                   </ul>
                 </div>
               )}
-            </details>
-          </section>
+          </details>
 
           <section aria-labelledby={`${id}-text`}>
-            <h2 id={`${id}-text`}>Name, alt text and long description</h2>
+            <h2 id={`${id}-text`}>Title, alt text and long description</h2>
             {descriptionStale && (
               <p className="summary-warning" role="note">
-                You changed the netlist, so the alt text and long description may still describe the old
-                circuit. Check them before you save, or describe the change under “Change the circuit in
-                words” to have them rewritten.
+                The alt text and long description may still describe the old circuit. Check them before you
+                save.
               </p>
             )}
             {newText && (
@@ -546,10 +533,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
 
           <section aria-labelledby={`${id}-preview`}>
             <h2 id={`${id}-preview`}>Preview</h2>
-            <p className="circuit-hint">
-              What people will get on the shared page. Views drawn from the circuit update when you make a
-              change or check the netlist; the LaTeX picture is drawn when you save.
-            </p>
+            <p className="circuit-hint">What people will see on the shared page.</p>
             <RepresentationBrowser
               data={data}
               diagramType="circuit"
@@ -560,6 +544,20 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
               editPath={`/editor/${encodeURIComponent(flowchartId)}`}
             />
           </section>
+
+          <details className="circuit-fold">
+            <summary>Share</summary>
+            <SharingControl
+              sharing={sharing}
+              imagePublic={imagePublic}
+              hasImage={record.has_image}
+              publicPath={publicPath}
+              onSave={saveSharing}
+              copyLabel="Copy permalink"
+              showOpenLink={false}
+              alwaysShowCopy
+            />
+          </details>
         </section>
       </div>
     </div>

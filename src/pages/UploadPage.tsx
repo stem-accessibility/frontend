@@ -231,7 +231,10 @@ export default function UploadPage() {
           ? await readCircuitPicture(options)
           : await readFlowchartPicture({ ...options, type: kind as DiagramType });
       if (signal?.aborted) return;
-      navigate(`/editor/${encodeURIComponent(done.id)}`, done.state ? { state: done.state } : undefined);
+      // justRead: the editor then says what was read from the picture.
+      navigate(`/editor/${encodeURIComponent(done.id)}`, {
+        state: { justRead: true, ...((done.state as object | undefined) ?? {}) },
+      });
     } catch (e) {
       if (isStopped(e) || signal?.aborted) return;
       logResearchEvent({

@@ -25,8 +25,7 @@ export default function FixedShapeView({ record, type }: Props) {
     <main className="diagram-page" aria-labelledby="fixed-shape-heading">
       <h1 id="fixed-shape-heading">{record.title || label}</h1>
       <p className="hint">
-        This is a {label.toLowerCase()}. It can't be changed in the diagram editor yet.
-        {type === "chart" ? " To make a new chart, use the chart tool." : ""}
+        This is a {label.toLowerCase()}. It can't be changed here yet.
       </p>
       <p>
         <Link to="/dashboard">Back to my images</Link>

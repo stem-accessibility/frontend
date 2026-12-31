@@ -108,7 +108,7 @@ describe("the editor's view of a chart or described image", () => {
       </MemoryRouter>
     );
     expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
-    expect(screen.getByText(/can't be changed in the diagram editor yet/i)).toBeTruthy();
+    expect(screen.getByText(/can't be changed here yet/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to my images" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByRole("link", { name: "Open the shared page" }).getAttribute("href")).toBe("/p/abc");
   });

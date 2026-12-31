@@ -55,16 +55,12 @@ export default function LongDescriptionPanel({
           <h2 className="sidebar-card__title" style={{ margin: 0 }}>
             Long description
           </h2>
-          <p className="long-desc-subtitle">
-            Write the detailed accessible description in guided sections. The
-            final output updates automatically.
-          </p>
         </div>
       </div>
 
       <div className="long-desc-split">
         <div className="long-desc-pane long-desc-pane--editor">
-          <div className="long-desc-pane__header">Edit description</div>
+          <div className="long-desc-pane__header">Edit</div>
 
           <div className="long-description-sections">
             {(Object.keys(
@@ -108,7 +104,7 @@ onToggle={(next) => {
         </div>
 
         <div className="long-desc-pane long-desc-pane--preview">
-          <div className="long-desc-pane__header">Preview final output</div>
+          <div className="long-desc-pane__header">Preview</div>
           <LongDescriptionPreview markdown={markdown} />
         </div>
       </div>
