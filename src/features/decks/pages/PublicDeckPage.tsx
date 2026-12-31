@@ -1,18 +1,25 @@
 import { useEffect, useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ApiError, publicFetch } from "../../../lib/api";
+import { ApiError, apiFetch, publicFetch } from "../../../lib/api";
+import { readLocalNotes, type StudentNoteItem } from "../../notes/StudentNotesPanel";
+import { usePreferences } from "../../preferences/PreferencesProvider";
 import { getPublicDeck, type PublicDeck } from "../services/lectureDecks";
 import { kindLabel } from "../services/figureKinds";
 import {
-  buildDeckStudyLatex,
-  buildDeckStudyMarkdown,
-  buildDeckStudyWordHtml,
+  buildDeckStudyFiles,
   deckBundleFileName,
   fetchDeckBundleFigures,
 } from "../services/deckStudyBundle";
-import { downloadTextFile } from "../../../components/exports/export-utils";
+import { downloadBlobFile } from "../../../components/exports/export-utils";
+import { zipBlob } from "../../../lib/zip";
 import { useOptionalAuth } from "../../../auth/AuthProvider";
 import "../components/lectureDecks.css";
+
+const BUNDLE_BUTTONS: { format: "md" | "doc" | "tex"; label: string }[] = [
+  { format: "md", label: "Markdown bundle (.zip)" },
+  { format: "doc", label: "Word document (.zip)" },
+  { format: "tex", label: "LaTeX document (.zip)" },
+];
 
 /** A picture from the slides, shown only when the TA chose to show them. */
 function SlidePicture({ endpoint, label }: { endpoint: string; label: string }) {
@@ -39,6 +46,41 @@ export default function PublicDeckPage() {
   const [bundleBusy, setBundleBusy] = useState(false);
   const [bundleStatus, setBundleStatus] = useState("");
   const [bundleError, setBundleError] = useState("");
+  const { prefs } = usePreferences();
+  // The checkboxes start from the student's saved settings, and can be changed for this download.
+  const [includeNotes, setIncludeNotes] = useState(prefs.downloads.include_notes);
+  const [includeSources, setIncludeSources] = useState(prefs.downloads.include_sources);
+  useEffect(() => setIncludeNotes(prefs.downloads.include_notes), [prefs.downloads.include_notes]);
+  useEffect(() => setIncludeSources(prefs.downloads.include_sources), [prefs.downloads.include_sources]);
+  // The student's own notes, by figure, so they show here and not only on each figure's page.
+  const [notesBySlug, setNotesBySlug] = useState<Record<string, StudentNoteItem[]>>({});
+  const [notesError, setNotesError] = useState(false);
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!deck) return;
+    let cancelled = false;
+    setNotesError(false);
+    if (!userId) {
+      const local: Record<string, StudentNoteItem[]> = {};
+      for (const d of deck.diagrams) {
+        const mine = readLocalNotes(d.public_slug);
+        if (mine.length > 0) local[d.public_slug] = mine;
+      }
+      setNotesBySlug(local);
+      return;
+    }
+    apiFetch<{ notes: (StudentNoteItem & { public_slug: string })[] }>(`/d/${encodeURIComponent(slug)}/notes`)
+      .then((res) => {
+        if (cancelled) return;
+        const by: Record<string, StudentNoteItem[]> = {};
+        for (const n of res.notes ?? []) by[n.public_slug] = [...(by[n.public_slug] ?? []), n];
+        setNotesBySlug(by);
+      })
+      .catch(() => !cancelled && (setNotesBySlug({}), setNotesError(true)));
+    return () => {
+      cancelled = true;
+    };
+  }, [deck, userId, slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,20 +133,14 @@ export default function PublicDeckPage() {
     setBundleError("");
     setBundleStatus("Preparing study bundle…");
     try {
-      const { figures, failedFigures, notesLoadFailed } = await fetchDeckBundleFigures(deck, !!user);
+      const { figures, failedFigures, notesLoadFailed } = await fetchDeckBundleFigures(deck, !!user, includeNotes);
       if (figures.length === 0) {
         setBundleStatus("");
         setBundleError("Could not load any figures for the study bundle. Please try again.");
         return;
       }
       const filename = deckBundleFileName(deck.title, format);
-      if (format === "md") {
-        downloadTextFile(filename, buildDeckStudyMarkdown(deck.title, figures), "text/markdown;charset=utf-8");
-      } else if (format === "doc") {
-        downloadTextFile(filename, buildDeckStudyWordHtml(deck.title, figures), "application/msword;charset=utf-8");
-      } else {
-        downloadTextFile(filename, buildDeckStudyLatex(deck.title, figures), "application/x-tex;charset=utf-8");
-      }
+      downloadBlobFile(filename, zipBlob(buildDeckStudyFiles(format, deck.title, figures, { includeNotes, includeSources })));
       const warnings: string[] = [];
       if (failedFigures.length > 0) {
         warnings.push(
@@ -136,25 +172,40 @@ export default function PublicDeckPage() {
           ? "No figures have been shared from this lecture yet."
           : `${n} ${n === 1 ? "figure" : "figures"} from ${deck.slides} slides, each with its alt text. Each has a link to its full description and accessible versions. A logic circuit can also be explored part by part, read as a truth table, or downloaded as a tactile graphic or braille file.`}
       </p>
+      {notesError && (
+        <p role="status" className="deck-hint">
+          Your notes could not be loaded just now, so they are not shown here.
+        </p>
+      )}
       {n > 0 && (
         <details style={{ marginBottom: 20 }}>
-          <summary>Download lecture study bundle (figures, source &amp; your notes)</summary>
+          <summary>Download lecture study bundle (figures, source files &amp; your notes)</summary>
+          <p className="deck-hint">Each download is a .zip with the document, and a sources folder holding every figure's own source files (for example Mermaid, CircuiTikZ, data tables and JSON).</p>
+          <p style={{ margin: "8px 0 0" }}>
+            <label>
+              <input type="checkbox" checked={includeNotes} onChange={(e) => setIncludeNotes(e.target.checked)} /> Include my notes
+            </label>
+            {" "}
+            <label>
+              <input type="checkbox" checked={includeSources} onChange={(e) => setIncludeSources(e.target.checked)} /> Include source files
+            </label>
+          </p>
           <ul style={{ listStyle: "none", padding: 0, margin: "8px 0", display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <li>
-              <button type="button" className="btn btn--outline" disabled={bundleBusy} onClick={() => void downloadBundle("md")}>
-                Markdown bundle (.md)
-              </button>
-            </li>
-            <li>
-              <button type="button" className="btn btn--outline" disabled={bundleBusy} onClick={() => void downloadBundle("doc")}>
-                Word document (.doc)
-              </button>
-            </li>
-            <li>
-              <button type="button" className="btn btn--outline" disabled={bundleBusy} onClick={() => void downloadBundle("tex")}>
-                LaTeX document (.tex)
-              </button>
-            </li>
+            {BUNDLE_BUTTONS.slice()
+              .sort((x, y) => Number(y.format === prefs.downloads.bundle_format) - Number(x.format === prefs.downloads.bundle_format))
+              .map((b) => (
+                <li key={b.format}>
+                  <button
+                    type="button"
+                    className={b.format === prefs.downloads.bundle_format ? "btn" : "btn btn--outline"}
+                    disabled={bundleBusy}
+                    onClick={() => void downloadBundle(b.format)}
+                  >
+                    {b.label}
+                    {b.format === prefs.downloads.bundle_format ? " (your usual)" : ""}
+                  </button>
+                </li>
+              ))}
           </ul>
           {bundleStatus && (
             <p role="status" className="deck-hint">
@@ -187,6 +238,19 @@ export default function PublicDeckPage() {
                   </p>
                   {d.image_endpoint && (
                     <SlidePicture endpoint={d.image_endpoint} label={`The ${kindLabel(d.kind).toLowerCase()} as it is on slide ${d.page}.`} />
+                  )}
+                  {(notesBySlug[d.public_slug]?.length ?? 0) > 0 && (
+                    <div className="deck-public__notes">
+                      <h4>My notes ({notesBySlug[d.public_slug].length})</h4>
+                      <ul>
+                        {notesBySlug[d.public_slug].map((n) => (
+                          <li key={n.note_id}>
+                            {n.target_label ? <strong>{n.target_label}: </strong> : null}
+                            {n.body}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </li>
               );

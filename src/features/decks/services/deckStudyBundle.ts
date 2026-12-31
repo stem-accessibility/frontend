@@ -4,6 +4,7 @@
 
 import { apiFetch, publicFetch } from "../../../lib/api";
 import type { FlowchartData } from "../../../types/types";
+import type { ZipFile } from "../../../lib/zip";
 import { buildSourceDownloads } from "../../../components/exports/sourceExport";
 import { escapeLatex } from "../../../components/exports/turnInExport";
 import { fileNameBase, markdownToBasicHtml } from "../../../components/exports/export-utils";
@@ -48,7 +49,11 @@ export type DeckBundleFetchResult = {
   notesLoadFailed: boolean;
 };
 
-export async function fetchDeckBundleFigures(deck: PublicDeck, signedIn: boolean): Promise<DeckBundleFetchResult> {
+export async function fetchDeckBundleFigures(
+  deck: PublicDeck,
+  signedIn: boolean,
+  includeNotes = true
+): Promise<DeckBundleFetchResult> {
   const failedFigures: string[] = [];
   let notesLoadFailed = false;
 
@@ -64,7 +69,9 @@ export async function fetchDeckBundleFigures(deck: PublicDeck, signedIn: boolean
       }
 
       let notes: StudentNoteItem[] = [];
-      if (signedIn) {
+      if (!includeNotes) {
+        notes = [];
+      } else if (signedIn) {
         try {
           const res = await apiFetch<{ notes?: StudentNoteItem[] }>(`/p/${encodeURIComponent(d.public_slug)}/notes`);
           notes = Array.isArray(res?.notes) ? res.notes : [];
@@ -102,7 +109,64 @@ function groupBySlide(figures: BundledFigure[]): Map<number, BundledFigure[]> {
   return map;
 }
 
-export function buildDeckStudyMarkdown(deckTitle: string, figures: BundledFigure[]): string {
+/** What goes in a study bundle. Everything is in by default. */
+export type BundleOptions = {
+  /** The student's own notes under each figure. */
+  includeNotes?: boolean;
+  /** The figures' source files: in the sources folder, listed in the document, and the first one shown inline. */
+  includeSources?: boolean;
+};
+
+/** One source file of a figure in the bundle's `sources/` folder. */
+export type BundleSourceFile = { path: string; label: string; content: string };
+
+/**
+ * The real source of every figure, as separate files: Mermaid, CircuiTikZ, the netlist, data tables, a
+ * chart's JSON and so on, whatever that kind of figure can give. Each figure gets its own folder.
+ * (The long description is already in the document, so it is not repeated as a file.)
+ */
+export function bundleSourceFiles(figures: BundledFigure[]): Map<BundledFigure, BundleSourceFile[]> {
+  const out = new Map<BundledFigure, BundleSourceFile[]>();
+  figures.forEach((f, i) => {
+    const folder = `sources/${String(i + 1).padStart(2, "0")}-slide-${f.page}-${fileNameBase(f.title, "figure")}`;
+    const options = buildSourceDownloads({
+      type: f.flowchartType,
+      data: f.data,
+      title: f.title,
+      shortAlt: f.shortAlt,
+      summary: f.summary,
+    }).filter((o) => o.id !== "description-md");
+    out.set(
+      f,
+      options.map((o) => ({ path: `${folder}/${o.filename}`, label: o.label, content: o.content }))
+    );
+  });
+  return out;
+}
+
+/** The files of a study bundle download: the document in the chosen format, and the sources folder. */
+export function buildDeckStudyFiles(
+  format: "md" | "doc" | "tex",
+  deckTitle: string,
+  figures: BundledFigure[],
+  opts: BundleOptions = {}
+): ZipFile[] {
+  const doc =
+    format === "md"
+      ? buildDeckStudyMarkdown(deckTitle, figures, opts)
+      : format === "doc"
+        ? buildDeckStudyWordHtml(deckTitle, figures, opts)
+        : buildDeckStudyLatex(deckTitle, figures, opts);
+  const sources = opts.includeSources === false ? [] : [...bundleSourceFiles(figures).values()].flat();
+  return [
+    { name: deckBundleFileName(deckTitle, format, "document"), data: doc },
+    ...sources.map((s) => ({ name: s.path, data: s.content })),
+  ];
+}
+
+export function buildDeckStudyMarkdown(deckTitle: string, figures: BundledFigure[], opts: BundleOptions = {}): string {
+  const withNotes = opts.includeNotes !== false;
+  const withSources = opts.includeSources !== false;
   const lines: string[] = [`# ${deckTitle} — Study Bundle`, ""];
   const bySlide = groupBySlide(figures);
 
@@ -121,7 +185,7 @@ export function buildDeckStudyMarkdown(deckTitle: string, figures: BundledFigure
         summary: f.summary,
       });
       const primary = sources.find((s) => s.id !== "description-md");
-      if (primary) {
+      if (primary && withSources) {
         const lang = primary.filename.endsWith(".mmd")
           ? "mermaid"
           : primary.filename.endsWith(".csv")
@@ -131,8 +195,12 @@ export function buildDeckStudyMarkdown(deckTitle: string, figures: BundledFigure
               : "json";
         lines.push(`#### Editable source (${primary.label})`, "", "```" + lang, primary.content.trim(), "```", "");
       }
+      const files = withSources ? bundleSourceFiles(figures).get(f) ?? [] : [];
+      if (files.length > 0) {
+        lines.push("#### Source files", "", ...files.map((x) => `- \`${x.path}\` (${x.label})`), "");
+      }
 
-      if (f.notes.length > 0) {
+      if (withNotes && f.notes.length > 0) {
         lines.push("#### My study notes", "");
         for (const n of f.notes) {
           const scope = n.target_label ? `**${n.target_label}:** ` : "";
@@ -154,7 +222,9 @@ function escapeHtml(s: string): string {
     .replaceAll("'", "&#39;");
 }
 
-export function buildDeckStudyWordHtml(deckTitle: string, figures: BundledFigure[]): string {
+export function buildDeckStudyWordHtml(deckTitle: string, figures: BundledFigure[], opts: BundleOptions = {}): string {
+  const withNotes = opts.includeNotes !== false;
+  const withSources = opts.includeSources !== false;
   const bySlide = groupBySlide(figures);
   const body: string[] = [];
 
@@ -164,7 +234,13 @@ export function buildDeckStudyWordHtml(deckTitle: string, figures: BundledFigure
       body.push(`<h3>${escapeHtml(f.title)} (${escapeHtml(kindLabel(f.kind))})</h3>`);
       if (f.shortAlt) body.push(`<p><strong>Alt text:</strong> ${escapeHtml(f.shortAlt)}</p>`);
       if (f.summary) body.push(markdownToBasicHtml(f.summary));
-      if (f.notes.length > 0) {
+      const files = withSources ? bundleSourceFiles(figures).get(f) ?? [] : [];
+      if (files.length > 0) {
+        body.push(
+          `<h4>Source files</h4><ul>${files.map((x) => `<li>${escapeHtml(x.path)} (${escapeHtml(x.label)})</li>`).join("")}</ul>`
+        );
+      }
+      if (withNotes && f.notes.length > 0) {
         const items = f.notes
           .map((n) => {
             const scope = n.target_label ? `<strong>${escapeHtml(n.target_label)}:</strong> ` : "";
@@ -197,7 +273,9 @@ export function buildDeckStudyWordHtml(deckTitle: string, figures: BundledFigure
 </html>`;
 }
 
-export function buildDeckStudyLatex(deckTitle: string, figures: BundledFigure[]): string {
+export function buildDeckStudyLatex(deckTitle: string, figures: BundledFigure[], opts: BundleOptions = {}): string {
+  const withNotes = opts.includeNotes !== false;
+  const withSources = opts.includeSources !== false;
   const bySlide = groupBySlide(figures);
   const body: string[] = [`\\section*{${escapeLatex(deckTitle)} --- Study Bundle}`];
 
@@ -207,7 +285,12 @@ export function buildDeckStudyLatex(deckTitle: string, figures: BundledFigure[])
       body.push(`\\subsubsection*{${escapeLatex(f.title)} (${escapeLatex(kindLabel(f.kind))})}`);
       if (f.shortAlt) body.push(`\\paragraph{Alt text.} ${escapeLatex(f.shortAlt)}`);
       if (f.summary) body.push(escapeLatex(f.summary));
-      if (f.notes.length > 0) {
+      const files = withSources ? bundleSourceFiles(figures).get(f) ?? [] : [];
+      if (files.length > 0) {
+        const items = files.map((x) => `  \\item \\texttt{${escapeLatex(x.path)}} (${escapeLatex(x.label)})`).join("\n");
+        body.push(`\\paragraph{Source files.}\n\\begin{itemize}\n${items}\n\\end{itemize}`);
+      }
+      if (withNotes && f.notes.length > 0) {
         const items = f.notes
           .map((n) => {
             const scope = n.target_label ? `\\textbf{${escapeLatex(n.target_label)}:} ` : "";
@@ -235,6 +318,8 @@ ${body.join("\n\n")}
 `;
 }
 
-export function deckBundleFileName(deckTitle: string, ext: "md" | "doc" | "tex"): string {
-  return `${fileNameBase(deckTitle, "lecture-deck")}-study-bundle.${ext}`;
+export function deckBundleFileName(deckTitle: string, ext: "md" | "doc" | "tex", as: "document" | "download" = "download"): string {
+  const base = `${fileNameBase(deckTitle, "lecture-deck")}-study-bundle`;
+  // The download is a .zip (the document and its source files); inside it, the document keeps its own extension.
+  return as === "download" ? `${base}.zip` : `${base}.${ext}`;
 }

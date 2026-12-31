@@ -76,7 +76,7 @@ const DiagramQaPanel: React.FC<Props> = ({ publicSlug, diagramType }) => {
         `/p/${encodeURIComponent(publicSlug)}/ask`,
         {
           method: "POST",
-          body: JSON.stringify({ question: q }),
+          json: { question: q },
         }
       );
       setTurns((prev) => [

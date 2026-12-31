@@ -54,6 +54,8 @@ export type LoadedChart = SavedChartRow & {
   flowchart_type?: string | null;
   has_image?: boolean;
   image_public?: boolean;
+  /** Set on a student's copy of a shared figure: the link of the figure it was copied from. */
+  cloned_from_slug?: string | null;
   json_data?: { dataset?: ParsedDataset; config?: SonificationConfig } | null;
 };
 export function loadChart(id: string): Promise<LoadedChart> {

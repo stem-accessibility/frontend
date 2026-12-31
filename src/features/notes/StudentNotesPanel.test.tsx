@@ -137,7 +137,36 @@ describe("StudentNotesPanel", () => {
     });
     expect(mockApiFetch).toHaveBeenCalledWith(
       "/p/loop-slug/notes",
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({ method: "POST", json: expect.objectContaining({ body: "Second note" }) })
+    );
+    // The body goes in `json`, which sets Content-Type: application/json. A pre-stringified `body` is sent
+    // without that header, and the server reads it as an empty note ("Write a note before saving").
+    const post = mockApiFetch.mock.calls.find((c) => c[0] === "/p/loop-slug/notes" && c[1]?.method === "POST");
+    expect(post?.[1]).not.toHaveProperty("body");
+  });
+
+  it("on a student's own copy, reads and writes the notes by the copy's id, since it has no link", async () => {
+    mockUseAuth.mockReturnValue({ user: { id: "u1" }, isLoading: false });
+    mockApiFetch
+      .mockResolvedValueOnce({
+        notes: [{ note_id: "n-1", target_key: null, target_label: null, body: "Written on the original" }],
+      })
+      .mockResolvedValueOnce({ note_id: "n-2", target_key: null, target_label: null, body: "On my copy" });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/editor/copy-1"]}>
+        <StudentNotesPanel flowchartId="copy-1" title="Loop (Copy)" diagramType="flowchart" data={SAMPLE_FLOWCHART} />
+      </MemoryRouter>
+    );
+    // The original's note shows on the copy.
+    expect(await screen.findByText("Written on the original")).toBeTruthy();
+    expect(mockApiFetch.mock.calls[0][0]).toBe("/flowcharts/copy-1/notes");
+    await user.type(screen.getByLabelText("Add a note"), "On my copy");
+    await user.click(screen.getByRole("button", { name: /save note/i }));
+    await waitFor(() => expect(screen.getByText("On my copy")).toBeTruthy());
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      "/flowcharts/copy-1/notes",
+      expect.objectContaining({ method: "POST", json: expect.objectContaining({ body: "On my copy" }) })
     );
   });
 

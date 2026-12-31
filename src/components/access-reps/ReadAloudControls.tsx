@@ -6,6 +6,10 @@ type Props = {
   text: string;
   /** Accessible label describing what will be read, e.g. "long description" or "alt text". */
   label: string;
+  /** Speed to start at (the student's setting). */
+  initialRate?: number;
+  /** A larger button, for a student who wants audio first. */
+  prominent?: boolean;
 };
 
 type SpeakState = "idle" | "speaking" | "paused";
@@ -15,6 +19,7 @@ const RATES = [
   { value: 1, label: "1× (normal)" },
   { value: 1.25, label: "1.25×" },
   { value: 1.5, label: "1.5×" },
+  { value: 2, label: "2×" },
 ];
 
 function supportsSpeechSynthesis(): boolean {
@@ -26,10 +31,10 @@ function supportsSpeechSynthesis(): boolean {
 }
 
 /** Browser-native Read Aloud controls (no login or network call required). */
-const ReadAloudControls: React.FC<Props> = ({ text, label }) => {
+const ReadAloudControls: React.FC<Props> = ({ text, label, initialRate = 1, prominent = false }) => {
   const id = useId();
   const [state, setState] = useState<SpeakState>("idle");
-  const [rate, setRate] = useState<number>(1);
+  const [rate, setRate] = useState<number>(initialRate);
   const [status, setStatus] = useState("");
   const plainText = useMemo(() => buildPlainTextFromMarkdown(text), [text]);
   const supported = supportsSpeechSynthesis();
@@ -113,9 +118,10 @@ const ReadAloudControls: React.FC<Props> = ({ text, label }) => {
       }}
       role="group"
       aria-label={`Audio playback for ${label}`}
+      className={prominent ? "read-aloud read-aloud--prominent" : "read-aloud"}
     >
       {state === "idle" && (
-        <button type="button" className="btn btn--outline" onClick={start}>
+        <button type="button" className={prominent ? "btn" : "btn btn--outline"} onClick={start}>
           Read {label} aloud
         </button>
       )}

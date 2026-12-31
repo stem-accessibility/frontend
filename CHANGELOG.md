@@ -6,6 +6,24 @@ API contract name the matching backend release.
 
 ## [Unreleased]
 
+Needs the matching backend release (migration `0012`, `/me/preferences`, `/d/<slug>/notes`, `deck` on `/p/<slug>`).
+
+### Added
+- Account page: **How I read figures**, per-account settings with one-click presets (Standard, Focus, Listen first):
+  the original figure first, alt text on or off the page (it stays the picture's alt), long description open or
+  folded, a large Read aloud button and its speed, the view to open first, and the preferred download formats.
+- A figure that is on a shared lecture deck has a **Back to the deck** link.
+- The deck page shows the student's own **notes** under each figure, and has **Include my notes** and **Include source files**
+  boxes for the study bundle.
+- Study bundle downloads are a `.zip`: the document (Markdown, Word or LaTeX) and a `sources/` folder with one subfolder
+  per figure holding its own source files (Mermaid, CircuiTikZ, netlist, data tables, chart JSON).
+- A figure's Word and LaTeX downloads can include the student's notes (**Include my notes**).
+- Notes work on a student's own copy of a figure, and the original's notes show there.
+
+### Fixed
+- Saving a note, asking a question about a figure, and importing a circuit sent their request without the JSON header, so
+  the server read it as empty ("Write a note before saving"). They now send it as JSON.
+
 ### Added
 - Create: reading a picture now shows one reading view for every kind: the picture you chose, one status line
   (announced, and the reason when it fails, as an alert), a seconds counter that is not announced, and what the

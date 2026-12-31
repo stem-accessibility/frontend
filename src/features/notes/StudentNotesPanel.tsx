@@ -17,17 +17,20 @@ export type StudentNoteItem = {
 };
 
 type Props = {
-  publicSlug: string;
+  /** A shared figure, by its link. */
+  publicSlug?: string;
+  /** Or a figure the student owns (their copy), which has no link. Its notes include the original's. */
+  flowchartId?: string;
   title?: string | null;
   diagramType?: string | null;
   data: FlowchartData;
 };
 
-function localStorageKey(slug: string) {
+export function localStorageKey(slug: string) {
   return `stem-access:notes:${slug}`;
 }
 
-function readLocalNotes(slug: string): StudentNoteItem[] {
+export function readLocalNotes(slug: string): StudentNoteItem[] {
   try {
     const raw = localStorage.getItem(localStorageKey(slug));
     if (!raw) return [];
@@ -56,8 +59,11 @@ function formatNotesMarkdown(title: string | null | undefined, notes: StudentNot
   return lines.join("\n") + "\n";
 }
 
-const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, data }) => {
+const StudentNotesPanel: React.FC<Props> = ({ publicSlug: slugProp, flowchartId, title, diagramType, data }) => {
   const id = useId();
+  // Where this figure's notes live on the server, and the key for notes kept in this browser (signed out).
+  const publicSlug = slugProp ?? `figure:${flowchartId ?? ""}`;
+  const notesBase = flowchartId && !slugProp ? `/flowcharts/${encodeURIComponent(flowchartId)}/notes` : `/p/${encodeURIComponent(slugProp ?? "")}/notes`;
   const location = useLocation();
   const { user, isLoading: authLoading } = useAuth();
   const targets = useMemo(() => extractNoteTargets(diagramType, data), [diagramType, data]);
@@ -87,7 +93,7 @@ const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, da
       setLoading(true);
       setError("");
       try {
-        const res = await apiFetch<{ notes: StudentNoteItem[] }>(`/p/${encodeURIComponent(publicSlug)}/notes`);
+        const res = await apiFetch<{ notes: StudentNoteItem[] }>(notesBase);
         let serverNotes = Array.isArray(res?.notes) ? res.notes : [];
 
         // Upload any notes saved locally before signing in.
@@ -97,13 +103,13 @@ const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, da
           const uploaded: StudentNoteItem[] = [];
           for (const localNote of pendingLocal) {
             try {
-              const created = await apiFetch<StudentNoteItem>(`/p/${encodeURIComponent(publicSlug)}/notes`, {
+              const created = await apiFetch<StudentNoteItem>(notesBase, {
                 method: "POST",
-                body: JSON.stringify({
+                json: {
                   body: localNote.body,
                   target_key: localNote.target_key,
                   target_label: localNote.target_label,
-                }),
+                },
               });
               uploaded.push(created);
             } catch {
@@ -144,7 +150,7 @@ const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, da
     return () => {
       cancelled = true;
     };
-  }, [publicSlug, user, authLoading]);
+  }, [publicSlug, notesBase, user, authLoading]);
 
   const announce = (msg: string) => {
     setError("");
@@ -171,13 +177,13 @@ const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, da
 
     try {
       if (user) {
-        const created = await apiFetch<StudentNoteItem>(`/p/${encodeURIComponent(publicSlug)}/notes`, {
+        const created = await apiFetch<StudentNoteItem>(notesBase, {
           method: "POST",
-          body: JSON.stringify({
+          json: {
             body: trimmed,
             target_key: chosenTarget?.key ?? null,
             target_label: chosenTarget?.label ?? null,
-          }),
+          },
         });
         setNotes((prev) => [...prev, created]);
       } else {
@@ -215,10 +221,10 @@ const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, da
     try {
       if (user) {
         const updated = await apiFetch<StudentNoteItem>(
-          `/p/${encodeURIComponent(publicSlug)}/notes/${encodeURIComponent(noteId)}`,
+          `${notesBase}/${encodeURIComponent(noteId)}`,
           {
             method: "PUT",
-            body: JSON.stringify({ body: trimmed }),
+            json: { body: trimmed },
           }
         );
         setNotes((prev) => prev.map((n) => (n.note_id === noteId ? updated : n)));
@@ -250,7 +256,7 @@ const StudentNotesPanel: React.FC<Props> = ({ publicSlug, title, diagramType, da
 
     try {
       if (user) {
-        await apiFetch(`/p/${encodeURIComponent(publicSlug)}/notes/${encodeURIComponent(noteId)}`, {
+        await apiFetch(`${notesBase}/${encodeURIComponent(noteId)}`, {
           method: "DELETE",
         });
         setNotes(nextNotes);

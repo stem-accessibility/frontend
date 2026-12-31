@@ -211,19 +211,19 @@ export default function CreatePage() {
         if (guest) {
           const previewed = await publicFetch<{ json_data: FlowchartData }>("/circuits/preview-public", {
             method: "POST",
-            body: JSON.stringify({ json_data: { circuit: { netlist: parsed.value.netlist } } }),
+            json: { json_data: { circuit: { netlist: parsed.value.netlist } } },
           });
           setTestPreview({ title: chosenTitle, type: "circuit", data: previewed.json_data });
           return;
         }
         const created = await apiFetch<{ flowchart_id: string }>("/flowcharts", {
           method: "POST",
-          body: JSON.stringify({
+          json: {
             flowchart_type: "circuit",
             title: chosenTitle,
             sharing,
             json_data: { circuit: { netlist: parsed.value.netlist } },
-          }),
+          },
         });
         navigate(`/editor/${encodeURIComponent(created.flowchart_id)}`);
       }

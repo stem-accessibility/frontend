@@ -815,6 +815,42 @@ describe("/d/:slug", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
+  it("shows the student's own notes under each figure, and has 'Include my notes' for the bundle", async () => {
+    const store = new Map<string, string>([
+      ["stem-access:notes:abc", JSON.stringify([{ note_id: "n1", target_key: "gate:U1", target_label: "XOR gate", body: "Sum bit" }])],
+    ]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, String(v)),
+      removeItem: (k: string) => void store.delete(k),
+    });
+    try {
+      vi.mocked(getPublicDeck).mockResolvedValue({
+        title: "Week 3",
+        slides: 12,
+        updated_at: null,
+        diagrams: [
+          { diagram_id: "g1", page: 4, kind: "circuit", title: "Half adder", short_alt: "XOR and AND.", public_slug: "abc", image_endpoint: null },
+          { diagram_id: "g2", page: 7, kind: "table", title: "Truth table", short_alt: "A table.", public_slug: "def", image_endpoint: null },
+        ],
+      });
+      at("/d/xyz");
+      expect(await screen.findByRole("heading", { level: 4, name: "My notes (1)" })).toBeTruthy();
+      expect(screen.getByText("XOR gate:").textContent).toBe("XOR gate: ");
+      expect(screen.getByText(/Sum bit/)).toBeTruthy();
+      // Only the figure that has a note shows the list.
+      expect(screen.getAllByRole("heading", { level: 4 })).toHaveLength(1);
+      const user = userEvent.setup();
+      await user.click(screen.getByText(/Download lecture study bundle/));
+      expect((screen.getByLabelText("Include my notes") as HTMLInputElement).checked).toBe(true);
+      expect((screen.getByLabelText("Include source files") as HTMLInputElement).checked).toBe(true);
+      // Markdown is the usual format until the student chooses another one.
+      expect(screen.getByRole("button", { name: "Markdown bundle (.zip) (your usual)" })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("the accessible page has no axe violations", async () => {
     vi.mocked(getPublicDeck).mockResolvedValue({
       title: "Week 3",

@@ -7,6 +7,8 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useAuth } from "../auth/AuthProvider";
 import { apiFetch } from "../lib/api";
 import StudentNotesPanel from "../features/notes/StudentNotesPanel";
+import { loadFigureNotes } from "../features/notes/noteStore";
+import BackToOriginal from "../features/diff/BackToOriginal";
 import CompareWithOriginal from "../features/diff/CompareWithOriginal";
 import DiagramQaPanel from "../features/qa/DiagramQaPanel";
 
@@ -23,6 +25,8 @@ interface PublicFlowchartResponse {
   title?: string | null;
   flowchart_type?: string | null;
   cloned_from_slug?: string | null;
+  /** The shared lecture deck this figure belongs to, so there is a way back to it. */
+  deck?: { title: string; public_slug: string; page: number } | null;
 }
 
 function formatDateTime(iso?: string | null) {
@@ -134,6 +138,15 @@ const publishedLabel = formatDateTime(data.published_at);
 
   return (
     <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
+    <BackToOriginal slug={data.cloned_from_slug} />
+    {data.deck?.public_slug && (
+      <p style={{ margin: "0 0 12px" }}>
+        <Link className="btn btn--outline" to={`/d/${encodeURIComponent(data.deck.public_slug)}`}>
+          Back to the deck: {data.deck.title}
+        </Link>
+        <span className="sr-only"> (this figure is on slide {data.deck.page})</span>
+      </p>
+    )}
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
       <div>
         <h1 style={{ marginBottom: 6 }}>{data.title}</h1>
@@ -190,6 +203,7 @@ const publishedLabel = formatDateTime(data.published_at);
         shareUrl={`${window.location.origin}${window.location.pathname}`}
         copyLinkUrl={`${window.location.origin}${window.location.pathname}`}
         developersPath={`${window.location.pathname.replace(/\/$/, "")}/json`}
+        loadNotes={public_slug ? () => loadFigureNotes(public_slug, !!user) : undefined}
         initialView={new URLSearchParams(window.location.search).get("view")}
         onViewChange={(next) => {
           const url = new URL(window.location.href);

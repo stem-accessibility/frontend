@@ -33,6 +33,8 @@ import { autoDescribe, checkDiagramType } from "../features/diagrams/autoDescrip
 import CircuitEditor, { type CircuitRecord } from "../features/circuits/CircuitEditor";
 import FixedShapeView, { type FixedShapeRecord } from "../components/editor/FixedShapeView";
 import CompareWithOriginal from "../features/diff/CompareWithOriginal";
+import StudentNotesPanel from "../features/notes/StudentNotesPanel";
+import BackToOriginal from "../features/diff/BackToOriginal";
 
 const createEmptyFlowchart = (): FlowchartData => ({ nodes: [], edges: [] });
 
@@ -949,6 +951,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     <div className="diagram-page">
       <div className="diagram-shell">
         <main className="diagram-main" aria-labelledby="diagram-editor-page-heading">
+          <BackToOriginal slug={clonedFromSlug} />
           <h1 id="diagram-editor-page-heading">Figure editor</h1>
 
           {/* Announced when it changes: a failed save must not be silent. */}
@@ -1104,6 +1107,15 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
                   }}
                 />
               </div>
+            )}
+
+            {clonedFromSlug && flowchartData && activeFlowchartId && !guest && (
+              <StudentNotesPanel
+                flowchartId={activeFlowchartId}
+                title={title}
+                diagramType={diagramType}
+                data={flowchartData}
+              />
             )}
 
             <div className={imgContent && !guest ? "editor-with-picture" : undefined}>

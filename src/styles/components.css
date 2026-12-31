@@ -212,3 +212,8 @@
   color: rgba(27, 27, 27, 0.65);
   font-weight: 600;
 }
+
+/* A student who wants audio first gets a large Read aloud button at the top of the figure's page. */
+.read-aloud--prominent { padding: 12px 0; }
+.read-aloud--prominent .btn { font-size: 1.25rem; padding: 14px 24px; min-height: 52px; }
+.read-aloud--prominent select { font-size: 1.1rem; padding: 8px; }
