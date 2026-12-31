@@ -7,6 +7,10 @@ API contract name the matching backend release.
 ## [Unreleased]
 
 ### Added
+- A **privacy policy** (`/privacy`) and **terms of use** (`/terms`), linked from the footer and the login page. Google asks
+  for both before sign-in can be opened to everyone.
+- Log in and Sign up: **Continue with Google**, for anyone with a Google account (UW accounts included). Needs Google
+  and Supabase set up first; see `docs/google-sign-in.md`. No backend change.
 - Create: reading a picture now shows one reading view for every kind: the picture you chose, one status line
   (announced, and the reason when it fails, as an alert), a seconds counter that is not announced, and what the
   reading will make. It replaces the older plain status box.

@@ -24,6 +24,12 @@ const Footer: React.FC = () => {
             <Link to="/resources" className="site-footer__link">
               Resources
             </Link>
+            <Link to="/privacy" className="site-footer__link">
+              Privacy
+            </Link>
+            <Link to="/terms" className="site-footer__link">
+              Terms
+            </Link>
             <a href={`mailto:${CONTACT_EMAIL}`} className="site-footer__link">
               {CONTACT_EMAIL}
             </a>
