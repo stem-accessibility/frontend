@@ -97,10 +97,6 @@ export default function LectureDecksPage() {
           {message}
         </p>
       )}
-      <p className="deck-hint">
-        Looks at each slide and extracts the image types and content.
-      </p>
-
       <section className="deck-panel" aria-labelledby={`${id}-add`}>
         <h2 id={`${id}-add`}>Add slides</h2>
         <fieldset className="deck-panel__row">
@@ -144,8 +140,7 @@ export default function LectureDecksPage() {
               }}
             />
             <p id={`${id}-link-help`} className="deck-hint" style={{ fontWeight: 400 }}>
-              Anyone with the link must be able to view the slides. A linked deck can be checked for
-              changes later.
+              Anyone with the link must be able to view the slides.
             </p>
           </div>
         )}
@@ -155,14 +150,12 @@ export default function LectureDecksPage() {
         </label>
 
         <p className="deck-hint" id={`${id}-dataflow`}>
-          <strong>Where your slides go.</strong> The slides are stored with your account. To find and read
-          circuits, each slide (and each box you draw) is sent to an AI model ({modelDisplayName(model)}, through
-          OpenRouter). We set OpenRouter to use only providers that agree not to keep your data (zero data retention). Flowcharts, trees and linked lists are also sent to Google Cloud Vision to read their text; that is separate and is not covered by that setting. Even so, do not use slides with personal or confidential information.
+          Slides are sent to AI models to find and read the figures. Do not use slides with personal or confidential
+          information.
         </p>
         {aiReady === false && (
           <p className="deck-warning">
-            Finding and reading images and diagrams isn&apos;t set up on this server. You can still add slides, draw
-            boxes and enter each diagram or image by hand.
+            The AI model isn&apos;t set up on this server. You can still add slides and draw boxes.
           </p>
         )}
         <div className="deck-panel__row">
@@ -170,6 +163,16 @@ export default function LectureDecksPage() {
             {busy ? "Adding the slides…" : "Add the slides"}
           </button>
         </div>
+        <details className="deck-more">
+          <summary>Where your slides go</summary>
+          <p>
+            The slides are stored with your account. Each slide (and each box you draw) is sent to an AI model (
+            {modelDisplayName(model)}, through OpenRouter) to find and read the figures. We set OpenRouter to use only
+            providers that agree not to keep your data (zero data retention). These providers are not FERPA approved.
+            Flowcharts, trees and linked lists are also sent to Google Cloud Vision to read their text; that is separate
+            and is not covered by that setting.
+          </p>
+        </details>
         {busy && <p role="status">Rendering the slides. A long deck can take a minute.</p>}
         {error && (
           <p role="alert" className="deck-warning">

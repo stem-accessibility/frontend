@@ -1,8 +1,9 @@
 // One box on a slide whose words are written, not read from a drawing: a picture, table, equation or other
 // diagram (alt text and a long description), or a flowchart, tree or linked list (the same, plus its shapes
 // and links, read from the box). Its crop sits beside a title, alt text and long description, with
-// "Write it for me", and Confirm.
-import { useEffect, useId, useRef, useState } from "react";
+// and "Write it for me". There are no save or confirm buttons: the words save by themselves, and a box becomes
+// its own STEM image as soon as it is ready (it has alt text, and for a read box, its data).
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import DescribedFields from "../../../components/editor/DescribedFields";
 import { dataUrlToFile } from "../../create/writeDescription";
@@ -34,6 +35,8 @@ type Props = {
   onChanged: (d: DeckDiagram) => void;
   /** Ask the page to read this box (so Read all and this button share one queue). Flowcharts only. */
   onRead?: (d: DeckDiagram) => Promise<void>;
+  /** Lets the page's "Write all" ask this card to fill its empty alt text and long description. */
+  registerWriter?: (diagramId: string, writer: ((signal: AbortSignal) => Promise<"wrote" | "nothing">) | null) => void;
 };
 
 const problem = (e: unknown) => {
@@ -43,7 +46,7 @@ const problem = (e: unknown) => {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export default function DeckDescribedCard({ deckId, diagram, number, noteId, busy, onChanged, onRead }: Props) {
+export default function DeckDescribedCard({ deckId, diagram, number, noteId, busy, onChanged, onRead, registerWriter }: Props) {
   const id = useId();
   const structured = isStructured(diagram.kind);
   const isChart = diagram.kind === "chart";
@@ -54,7 +57,6 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
   const [long, setLong] = useState("");
   const [saved, setSaved] = useState({ title: "", alt: "", long: "" });
   const [fromDraft, setFromDraft] = useState(false);
-  const [reviewed, setReviewed] = useState(diagram.reviewed);
   const [confirmedId, setConfirmedId] = useState<string | null>(diagram.flowchart_id);
   const [crop, setCrop] = useState<string | null>(null);
   const [picture, setPicture] = useState<File | null>(null);
@@ -70,9 +72,13 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
     typedRef.current = true;
     setFromDraft(false);
   };
+  const valuesRef = useRef({ title, alt, long });
+  valuesRef.current = { title, alt, long };
   const changed = title !== saved.title || alt !== saved.alt || long !== saved.long;
 
   const d = detail ?? diagram;
+  const diagramRef = useRef(diagram);
+  diagramRef.current = diagram;
   const graph = detail?.result?.json_data as { nodes?: unknown[]; edges?: unknown[] } | undefined;
   const nodes = Array.isArray(graph?.nodes) ? graph!.nodes!.length : 0;
   const edges = Array.isArray(graph?.edges) ? graph!.edges!.length : 0;
@@ -88,14 +94,14 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
       .then((full) => {
         if (cancelled) return;
         setDetail(full);
-        setReviewed(full.reviewed);
         if (typedRef.current) return;
         const r = { title: full.result?.title ?? "", alt: full.result?.short_alt ?? "", long: full.result?.summary ?? "" };
         setSaved(r);
         const draftAlt = (full.draft_short_alt ?? "").trim();
         if (!r.alt.trim() && draftAlt) {
           // Nothing saved yet: start from the draft, so there is something to check, not a blank box.
-          setTitle(r.title || full.what || "");
+          // The model's few words about the figure are not a title; the title stays the person's.
+          setTitle(r.title);
           setAlt(draftAlt);
           setLong(r.long || (full.draft_summary ?? ""));
           setFromDraft(true);
@@ -125,6 +131,95 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deckId, diagram.diagram_id, version]);
 
+  // Words save by themselves, and the box becomes its own STEM image as soon as it is ready. `persist` is the one
+  // place that does both. It runs a moment after typing stops, when focus leaves the card, and when the card goes.
+  const savingRef = useRef(false);
+  const failedKey = useRef("");
+  const readyRef = useRef(false);
+  const confirmedRef = useRef(diagram.status === "confirmed");
+  confirmedRef.current = diagram.status === "confirmed";
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+  const persist = useCallback(
+    async (v?: { title: string; alt: string; long: string }): Promise<boolean> => {
+      const cur = v ?? valuesRef.current;
+      if (savingRef.current || !cur.alt.trim()) return false;
+      const key = JSON.stringify(cur) + readyRef.current;
+      if (key === failedKey.current) return false;
+      const s0 = savedRef.current;
+      const differs = cur.title !== s0.title || cur.alt !== s0.alt || cur.long !== s0.long;
+      if (!differs && (confirmedRef.current || !readyRef.current)) return false;
+      savingRef.current = true;
+      setWorking("save");
+      setProblems([]);
+      setStatus("Saving…");
+      try {
+        let full = diagramRef.current;
+        if (differs) {
+          full = await updateDiagram(deckId, diagram.diagram_id, { title: cur.title, short_alt: cur.alt, summary: cur.long });
+          setSaved(cur);
+          typedRef.current = false;
+          setFromDraft(false);
+          onChanged(full);
+        }
+        if (readyRef.current) {
+          const r = await confirmDiagram(deckId, diagram.diagram_id);
+          setConfirmedId(r.flowchart_id);
+          onChanged(r.diagram);
+          setStatus(r.created ? "Saved. It is now its own STEM image." : "Saved. Its STEM image is up to date.");
+        } else {
+          setStatus(reads ? "Saved. Read the box to finish." : "Saved.");
+        }
+        return true;
+      } catch (e) {
+        failedKey.current = key;
+        const missing = missingParts(e);
+        setStatus("");
+        setProblems(missing ? missing.map((m) => `Missing ${MISSING_LABEL[m] ?? m}.`) : [`Not saved: ${problem(e)}. Change a word to try again.`]);
+        return false;
+      } finally {
+        savingRef.current = false;
+        setWorking("");
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deckId, diagram.diagram_id]
+  );
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+  readyRef.current = !!alt.trim() && (!reads || (isChart ? rows.length > 0 : nodes > 0));
+
+  // After typing stops (or a draft or a read makes the box ready), save.
+  useEffect(() => {
+    const wantsSave = !!alt.trim() && (changed || (readyRef.current && diagram.status !== "confirmed"));
+    if (!wantsSave) return;
+    const t = setTimeout(() => void persistRef.current(), 1200);
+    return () => clearTimeout(t);
+  }, [title, alt, long, changed, diagram.status, nodes, rows.length, alt.trim() !== ""]);
+  // Whatever is still unsaved is saved when the card goes (for example, moving to the next step).
+  useEffect(() => () => void persistRef.current(), []);
+
+  // "Write all": fill only what is empty (alt text, long description), never what is there.
+  const writeMissing = useCallback(
+    async (signal: AbortSignal): Promise<"wrote" | "nothing"> => {
+      const v = valuesRef.current;
+      if (v.alt.trim() && v.long.trim()) return "nothing";
+      const w = await describeBox(deckId, diagram.diagram_id, { signal });
+      const next = { title: v.title, alt: v.alt.trim() ? v.alt : w.short_alt, long: v.long.trim() ? v.long : w.summary };
+      setAlt(next.alt);
+      setLong(next.long);
+      valuesRef.current = next;
+      await persistRef.current(next);
+      return "wrote";
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deckId, diagram.diagram_id]
+  );
+  useEffect(() => {
+    registerWriter?.(diagram.diagram_id, writeMissing);
+    return () => registerWriter?.(diagram.diagram_id, null);
+  }, [registerWriter, diagram.diagram_id, writeMissing]);
+
   const read = async () => {
     if (!onRead) return;
     setWorking("read");
@@ -141,58 +236,6 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
     }
   };
 
-  const keep = async () => {
-    setWorking("save");
-    setProblems([]);
-    try {
-      const full = await updateDiagram(deckId, diagram.diagram_id, { title, short_alt: alt, summary: long });
-      setSaved({ title, alt, long });
-      setFromDraft(false);
-      typedRef.current = false;
-      onChanged(full);
-      setStatus("Saved.");
-      return true;
-    } catch (e) {
-      setProblems([`Not saved: ${problem(e)}`]);
-      return false;
-    } finally {
-      setWorking("");
-    }
-  };
-
-  const confirm = async () => {
-    if (!alt.trim()) {
-      setAltError("Write the alt text before you confirm.");
-      altRef.current?.focus();
-      return;
-    }
-    if (changed && !(await keep())) return;
-    setWorking("confirm");
-    setProblems([]);
-    try {
-      const r = await confirmDiagram(deckId, diagram.diagram_id);
-      setConfirmedId(r.flowchart_id);
-      setStatus(r.created ? "Saved as its own STEM image." : "Its STEM image was updated.");
-      onChanged(r.diagram);
-    } catch (e) {
-      const missing = missingParts(e);
-      if (missing) setProblems(missing.map((m) => `Missing ${MISSING_LABEL[m] ?? m}.`));
-      else setProblems([`Not confirmed: ${problem(e)}`]);
-    } finally {
-      setWorking("");
-    }
-  };
-
-  const check = async (next: boolean) => {
-    setReviewed(next);
-    try {
-      onChanged(await updateDiagram(deckId, diagram.diagram_id, { reviewed: next }));
-    } catch (e) {
-      setReviewed(!next);
-      setProblems([`Not saved: ${problem(e)}`]);
-    }
-  };
-
   const confirmed = diagram.status === "confirmed";
   const heading = `Slide ${diagram.page}, box ${number}: ${kindLabel(diagram.kind)}${diagram.what ? `, ${diagram.what}` : ""}`;
   const preset = table?.config?.preset;
@@ -201,29 +244,28 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
     : diagram.status === "error" && !rows.length
       ? `Reading failed. ${diagram.error ?? ""}`.trim()
       : rows.length
-        ? `Read: ${preset ? `a ${preset} chart` : "a chart"} with ${count(rows.length, "row", "rows")} and ${count(columns.length, "column", "columns")}. Check the table and the words, then confirm.`
-        : "Read the box to find the chart's data, then check the table and the words and confirm.";
+        ? `Read: ${preset ? `a ${preset} chart` : "a chart"} with ${count(rows.length, "row", "rows")} and ${count(columns.length, "column", "columns")}. Check the table and the words.`
+        : "Read the box to find the chart's data, then check the table and the words.";
   const readText = reading
     ? "Reading the shapes and links…"
     : diagram.status === "error" && !nodes
       ? `Reading failed. ${diagram.error ?? ""}`.trim()
       : nodes
-        ? `Read: ${count(nodes, "shape", "shapes")} and ${count(edges, "link", "links")}. Check the words, then confirm.`
-        : "Read the box to find its shapes and links, then check the words and confirm.";
+        ? `Read: ${count(nodes, "shape", "shapes")} and ${count(edges, "link", "links")}. Check the words.`
+        : "Read the box to find its shapes and links, then check the words.";
   const statusText = confirmed
-    ? "Confirmed: saved as its own STEM image."
+    ? "Saved as its own STEM image."
     : isChart
       ? chartText
       : structured
         ? readText
-      : "Write the alt text and description, check them against the slide, then confirm.";
+      : "Check the words against the slide.";
 
   return (
-    <article className="deck-card" aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`}>{heading}</h3>
+    <article className="deck-card" aria-labelledby={`box-${diagram.diagram_id}`}>
+      <h3 id={`box-${diagram.diagram_id}`} tabIndex={-1}>{heading}</h3>
       <p className="deck-card__status">
         {statusText}
-        {reviewed && !confirmed ? " Marked as checked." : ""}
       </p>
       {diagram.stale && (
         <p className="deck-warning" role="note">
@@ -239,7 +281,12 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
         ) : (
           <p className="deck-hint">Getting the picture…</p>
         )}
-        <div className="deck-card__fields">
+        <div
+          className="deck-card__fields"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void persistRef.current();
+          }}
+        >
           {reads && !confirmed && (
             <div className="deck-card__actions">
               <button
@@ -252,9 +299,11 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
                 {nodes || rows.length || diagram.status === "error" ? "Read again" : "Read this box"}
               </button>
               <span id={`${id}-tries`} className="deck-hint">
-                {diagram.attempts_left > 0
-                  ? `${count(diagram.attempts_left, "read", "reads")} left for this box.`
-                  : "No reads left for this box. Move or redraw the box to start again."}
+                {diagram.attempts_left <= 0
+                  ? "No reads left for this box. Move or redraw the box to start again."
+                  : diagram.attempts_left === 1
+                    ? "1 read left for this box."
+                    : ""}
               </span>
             </div>
           )}
@@ -266,11 +315,14 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
                 </p>
               )}
               {(detail?.result?.warnings ?? []).length > 0 && (
-                <ul className="deck-hint">
-                  {detail!.result!.warnings!.map((w, i) => (
-                    <li key={i}>{w}</li>
-                  ))}
-                </ul>
+                <details className="deck-more">
+                  <summary>Notes from reading the chart ({detail!.result!.warnings!.length})</summary>
+                  <ul>
+                    {detail!.result!.warnings!.map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                </details>
               )}
               <ChartDataTable dataset={{ columns, rows } as never} caption="What was read from the chart" />
             </div>
@@ -279,6 +331,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
             <span>Title</span>
             <input
               value={title}
+              placeholder={diagram.what ?? undefined}
               onChange={(e) => {
                 setTitle(e.target.value);
                 typed();
@@ -287,8 +340,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
           </label>
           {fromDraft && (
             <p className="deck-hint" role="note">
-              These words were drafted while the model looked at the whole slide. Check them against the box, change
-              what is wrong, or use Write it for me to write them again from the box.
+              Drafted from the whole slide. Check it.
             </p>
           )}
           <DescribedFields
@@ -312,21 +364,11 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
             noPictureReason="Getting the picture for this box."
             signedIn
             onNeedAccount={() => undefined}
-            nextStep="Confirm"
+            nextStep="change anything that is wrong. It saves by itself"
             sourcePage="DeckDescribedCard"
             saveStatus={status}
           />
           <div className="deck-card__actions">
-            <label className="create-check">
-              <input type="checkbox" checked={reviewed} onChange={(e) => void check(e.target.checked)} disabled={!!working} />
-              <span>I checked this against the slide</span>
-            </label>
-            <button type="button" className="btn btn--outline" onClick={() => void keep()} aria-disabled={!changed || !!working || undefined}>
-              Save words
-            </button>
-            <button type="button" className="btn" onClick={() => void confirm()} aria-disabled={!!working || reading || undefined}>
-              {confirmed ? "Update its STEM image" : "Confirm"}
-            </button>
             {confirmedId && (
               <Link to={isChart ? `/charts?row=${encodeURIComponent(confirmedId)}` : `/${structured ? "editor" : "flowchart"}/${encodeURIComponent(confirmedId)}`}>
                 {isChart ? "Open it in Visualizations to fix the data" : structured ? "Open it in the editor to fix shapes and links" : "Open it"}

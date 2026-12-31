@@ -131,31 +131,49 @@ describe("Write it for me", () => {
     expect(apiUpload).toHaveBeenCalledTimes(1);
   });
 
-  it("does not overwrite words already written: it asks, and Keep leaves them alone", async () => {
+  it("never overwrites alt text, and still writes the long description when alt text is there", async () => {
     vi.mocked(pollJob).mockResolvedValue(WRITTEN as never);
     const user = userEvent.setup();
     renderCreate();
     await ready(user);
     await user.type(screen.getByLabelText("Alt text"), "My own words.");
     await user.click(writeButton());
-    expect(await screen.findByText("Replace what you wrote?")).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Replace" })));
+    await waitFor(() => expect((screen.getByLabelText(/Long description/) as HTMLTextAreaElement).value).toBe(WRITTEN.summary));
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("My own words.");
-    await user.click(screen.getByRole("button", { name: "Keep" }));
-    expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("My own words.");
-    expect(screen.queryByText("Replace what you wrote?")).toBeNull();
-    expect(screen.getByRole("status").textContent).toBe("Kept what you wrote.");
+    expect(screen.queryByText(/Replace your long description/)).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/^Written\./);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Long description/)));
   });
 
-  it("Replace puts the written words in", async () => {
+  it("asks before replacing a long description that is there, keeps the alt text either way, and Keep leaves it", async () => {
     vi.mocked(pollJob).mockResolvedValue(WRITTEN as never);
     const user = userEvent.setup();
     renderCreate();
     await ready(user);
     await user.type(screen.getByLabelText("Alt text"), "My own words.");
+    await user.type(screen.getByLabelText(/Long description/), "My own long words.");
+    await user.click(writeButton());
+    expect(await screen.findByText(/Replace your long description with the new one\? Your alt text is kept\./)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Replace" })));
+    expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("My own words.");
+    expect((screen.getByLabelText(/Long description/) as HTMLTextAreaElement).value).toBe("My own long words.");
+    await user.click(screen.getByRole("button", { name: "Keep" }));
+    expect((screen.getByLabelText(/Long description/) as HTMLTextAreaElement).value).toBe("My own long words.");
+    expect(screen.queryByText(/Replace your long description/)).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Kept your long description.");
+  });
+
+  it("Replace puts the written long description in, and still keeps the alt text", async () => {
+    vi.mocked(pollJob).mockResolvedValue(WRITTEN as never);
+    const user = userEvent.setup();
+    renderCreate();
+    await ready(user);
+    await user.type(screen.getByLabelText("Alt text"), "My own words.");
+    await user.type(screen.getByLabelText(/Long description/), "My own long words.");
     await user.click(writeButton());
     await user.click(await screen.findByRole("button", { name: "Replace" }));
-    expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe(WRITTEN.short_alt);
+    expect((screen.getByLabelText(/Long description/) as HTMLTextAreaElement).value).toBe(WRITTEN.summary);
+    expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("My own words.");
     expect(screen.getByRole("status").textContent).toMatch(/^Written\./);
   });
 
@@ -173,7 +191,7 @@ describe("Write it for me", () => {
     await user.click(writeButton());
     expect((await screen.findByRole("alert")).textContent).toBe(e.detail);
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("Typed words.");
-    expect(screen.queryByText("Replace what you wrote?")).toBeNull();
+    expect(screen.queryByText(/Replace your long description/)).toBeNull();
   });
 
   it("a job that fails says why too (for example the hourly limit)", async () => {
@@ -201,8 +219,9 @@ describe("Write it for me", () => {
     const { container } = renderCreate();
     await ready(user);
     await user.type(screen.getByLabelText("Alt text"), "x");
+    await user.type(screen.getByLabelText(/Long description/), "y");
     await user.click(writeButton());
-    await screen.findByText("Replace what you wrote?");
+    await screen.findByText(/Replace your long description/);
     expect((await axe.run(container)).violations).toEqual([]);
   });
 });

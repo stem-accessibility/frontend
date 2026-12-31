@@ -135,7 +135,6 @@ describe("DeckBoxEditor on a touch screen", () => {
     // The box is named with its kind, and the set-aside one says so.
     expect(screen.getByRole("group", { name: /^Box 1: .*, Photograph$/ })).toBeTruthy();
     expect(screen.getByRole("group", { name: /^Box 2: .*, Decorative, set aside$/ })).toBeTruthy();
-    expect(screen.getByText("The AI model saw: a heart.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Set aside (1)" })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("What kind of figure"), { target: { value: "chart" } });
