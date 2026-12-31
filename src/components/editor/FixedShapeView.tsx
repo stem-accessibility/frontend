@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
+import DescribedEdit from "./DescribedEdit";
 import RepresentationBrowser from "../access-reps/RepresentationBrowser";
 import { diagramTypeLabel, type DiagramType } from "../../imageTypes/diagramTypes";
 import type { FlowchartData } from "../../types/types";
@@ -17,11 +18,19 @@ export type FixedShapeRecord = {
   has_image?: boolean;
   is_published?: boolean;
   public_slug?: string | null;
+  sharing?: string | null;
+  image_public?: boolean;
 };
 
 type Props = { record: FixedShapeRecord; type: Extract<DiagramType, "chart" | "described"> };
 
 export default function FixedShapeView({ record, type }: Props) {
+  // A described image is edited in place; a chart opens in Visualizations.
+  if (type === "described") return <DescribedEdit record={record} />;
+  return <ChartView record={record} type={type} />;
+}
+
+function ChartView({ record, type }: Props) {
   const label = diagramTypeLabel(type);
   const publicPath = record.is_published && record.public_slug ? `/p/${encodeURIComponent(record.public_slug)}` : null;
   // The picture, when there is one, beside the words so they can be read against it.

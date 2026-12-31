@@ -200,7 +200,9 @@ describe("Visualizations page", () => {
       renderPage({ file: picture(), choice: "local", sharing: "link", keepImage: true, imagePublic: true });
       await screen.findByText(/Read 3 rows/);
       await user.click(screen.getByRole("button", { name: "Save" }));
-      const [, init] = vi.mocked(apiFetch).mock.calls.at(-1) as [string, { json: Record<string, unknown> }];
+      // Reading the picture is asynchronous, so the save call comes a moment after the click.
+      await waitFor(() => expect(vi.mocked(apiFetch).mock.calls.some((c) => c[0] === "/flowcharts")).toBe(true));
+      const [, init] = vi.mocked(apiFetch).mock.calls.find((c) => c[0] === "/flowcharts") as [string, { json: Record<string, unknown> }];
       expect(String(init.json.image_data_url)).toMatch(/^data:image\/png/);
       expect(init.json.image_public).toBe(true);
     });
@@ -211,9 +213,10 @@ describe("Visualizations page", () => {
       renderPage({ dataset, preset: "line", title: "Mine" });
       await user.click(await screen.findByRole("button", { name: "Save" }));
       await user.click(await screen.findByRole("button", { name: "Update shared page" }));
-      const [path, init] = vi.mocked(apiFetch).mock.calls[1] as [string, { method: string }];
-      expect(path).toBe("/flowcharts/c1");
-      expect(init.method).toBe("PUT");
+      await waitFor(() => expect(vi.mocked(apiFetch).mock.calls.some((c) => c[0] === "/flowcharts/c1")).toBe(true));
+      const put = vi.mocked(apiFetch).mock.calls.find((c) => c[0] === "/flowcharts/c1") as [string, { method: string }];
+      expect(put[1].method).toBe("PUT");
+      expect(vi.mocked(apiFetch).mock.calls.filter((c) => c[0] === "/flowcharts").length).toBe(1);
     });
 
     it("invalidates chart and diagram thumbnail caches after updating", async () => {

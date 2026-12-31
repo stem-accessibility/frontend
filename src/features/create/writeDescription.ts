@@ -21,3 +21,17 @@ export function writeProblem(e: unknown): string {
   if (e instanceof Error && e.message) return e.message;
   return "Something went wrong. Please try again, or write the description yourself.";
 }
+
+/** A picture kept as a data URL, as a File again (so it can be looked at by the model like a chosen one). */
+export function dataUrlToFile(dataUrl: string, name: string): File | null {
+  const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(dataUrl);
+  if (!m) return null;
+  try {
+    const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new File([bytes], name, { type: m[1] });
+  } catch {
+    return null;
+  }
+}
