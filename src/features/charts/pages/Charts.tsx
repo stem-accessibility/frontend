@@ -185,7 +185,7 @@ function FromHandoff() {
     const mapped = autoMapColumnsForPreset(dataset, config.preset);
     remappedConfig = {
       ...config,
-      valueColumn: dataset.columns.includes(config.valueColumn ?? "") ? config.valueColumn : mapped.valueColumn,
+      valueColumn: dataset.columns.includes(config.valueColumn ?? "") ? config.valueColumn : mapped.valueColumn ?? null,
       timeColumn: dataset.columns.includes(config.timeColumn ?? "") ? config.timeColumn : mapped.timeColumn,
       categoryColumn: dataset.columns.includes(config.categoryColumn ?? "") ? config.categoryColumn : mapped.categoryColumn,
     };
