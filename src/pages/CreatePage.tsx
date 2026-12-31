@@ -8,6 +8,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { guestFetch } from "../lib/guest";
 import { startMarkdown, startVisual } from "../features/create/openEditor";
 import { saveDescribedImage } from "../features/create/readers";
+import { writeDescription, writeProblem, type WrittenDescription } from "../features/create/writeDescription";
+import { isStopped } from "../features/circuits/circuits";
 import { FINDABLE_ACCEPT, finderFileProblem } from "../features/create/classify";
 import GuestImageNotice from "../features/create/GuestImageNotice";
 import Papa from "papaparse";
@@ -64,6 +66,15 @@ export default function CreatePage() {
   const [saving, setSaving] = useState(false);
   const [describedError, setDescribedError] = useState<{ field: "picture" | "alt" | "save"; message: string } | null>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
+  // "Write it for me": one status line (announced once), a failure alert, and a held answer while the person
+  // decides whether it replaces what they already wrote.
+  const [writeState, setWriteState] = useState<"idle" | "working" | "done" | "kept">("idle");
+  const [writeFailure, setWriteFailure] = useState("");
+  const [held, setHeld] = useState<WrittenDescription | null>(null);
+  const writeRun = useRef(0);
+  const writeAbort = useRef<AbortController | null>(null);
+  const replaceRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => () => writeAbort.current?.abort(), []);
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!picture || typeof URL.createObjectURL !== "function") {
@@ -150,6 +161,57 @@ export default function CreatePage() {
         message: `We couldn’t save it: ${e instanceof Error && e.message ? e.message.replace(/^\d{3}[^:]*:\s*/, "") : "try again"}`,
       });
       setSaving(false);
+    }
+  }
+
+  function fillWritten(w: WrittenDescription) {
+    setAltText(w.short_alt);
+    setLongText(w.summary);
+    setHeld(null);
+    setWriteState("done");
+    if (describedError?.field === "alt") setDescribedError(null);
+    setTimeout(() => altRef.current?.focus(), 0);
+  }
+
+  async function writeForMe() {
+    if (writeState === "working") return;
+    if (guest) {
+      navigate(`/login?mode=signup&next=${encodeURIComponent("/create")}&reason=describe`);
+      return;
+    }
+    if (!picture) {
+      setDescribedError({ field: "picture", message: "Choose a picture first." });
+      pictureButton.current?.focus();
+      return;
+    }
+    setDescribedError(null);
+    setWriteFailure("");
+    setHeld(null);
+    setWriteState("working");
+    const run = ++writeRun.current;
+    const ask = new AbortController();
+    writeAbort.current = ask;
+    try {
+      const written = await writeDescription(picture, { signal: ask.signal });
+      if (run !== writeRun.current) return; // another picture or press since: this answer is old
+      logResearchEvent({
+        event_type: "Write_Description",
+        editor_mode: "image",
+        success: true,
+        event_data: { source_page: "CreatePage", file_type: picture.type },
+      });
+      if (altText.trim() || longText.trim()) {
+        // Never overwrite the person's own words without asking.
+        setHeld(written);
+        setWriteState("idle");
+        setTimeout(() => replaceRef.current?.focus(), 0);
+      } else {
+        fillWritten(written);
+      }
+    } catch (e) {
+      if (run !== writeRun.current || isStopped(e)) return;
+      setWriteState("idle");
+      setWriteFailure(writeProblem(e));
     }
   }
 
@@ -261,6 +323,12 @@ export default function CreatePage() {
                     }
                     setPicture(picked);
                     setDescribedError(null);
+                    // An answer for the old picture is not for this one.
+                    writeRun.current += 1;
+                    writeAbort.current?.abort();
+                    setHeld(null);
+                    setWriteFailure("");
+                    setWriteState("idle");
                   }}
                 />
                 {describedError?.field === "picture" && (
@@ -313,6 +381,59 @@ export default function CreatePage() {
                 <p id={`${id}-long-hint`} className="create-hint">
                   The full explanation, in Markdown. Write math between dollar signs, for example $a^2 + b^2 = c^2$.
                 </p>
+              </div>
+
+              <div className="create-field">
+                <p id={`${id}-write-note`} className="create-hint">
+                  Write it for me sends your picture to an AI model, through OpenRouter, which is set to use only providers
+                  that keep no data (zero data retention). These providers are not FERPA approved. Do not use a picture with
+                  personal or confidential information.
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    onClick={() => void writeForMe()}
+                    aria-disabled={writeState === "working" || undefined}
+                    aria-describedby={`${id}-write-note`}
+                  >
+                    Write it for me
+                  </button>
+                </div>
+                {held && (
+                  <div role="group" aria-labelledby={`${id}-replace-q`} className="create-replace">
+                    <p id={`${id}-replace-q`}>Replace what you wrote?</p>
+                    <button ref={replaceRef} type="button" className="btn" onClick={() => fillWritten(held)}>
+                      Replace
+                    </button>{" "}
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      onClick={() => {
+                        setHeld(null);
+                        setWriteState("kept");
+                        setTimeout(() => altRef.current?.focus(), 0);
+                      }}
+                    >
+                      Keep
+                    </button>
+                  </div>
+                )}
+                {/* One status line, announced once; a failure is its own alert. */}
+                <p role="status" className="create-hint">
+                  {writeState === "working"
+                    ? "Writing the description. This usually takes a few seconds."
+                    : writeState === "done"
+                    ? "Written. Check it against your picture, then Save."
+                    : writeState === "kept"
+                    ? "Kept what you wrote."
+                    : ""}
+                </p>
+                {writeFailure && (
+                  <p role="alert" className="create-error">
+                    {writeFailure}
+                  </p>
+                )}
               </div>
               </div>
               {/* The picture stays in view while the alt text is written. */}

@@ -577,10 +577,11 @@ export default function UploadPage() {
             {described && (
               <p className="create-hint" role="status">
                 <strong>{described.chosen ? "Described image." : "Found: Described image."}</strong> {described.what ? `${described.what}. ` : ""}Pictures like this are
-                described, not read, and describing them automatically is not available yet.{" "}
+                described, not read. On the next page you write the alt text and long description, or ask the AI model to
+                write a first version.{" "}
                 {/* The picture and name go with the person, so nothing has to be chosen again. */}
                 <Link to="/create" state={{ described: true, file, title: name.trim() || undefined }}>
-                  Write the alt text and description yourself
+                  Write the alt text and description
                 </Link>
                 .
               </p>
