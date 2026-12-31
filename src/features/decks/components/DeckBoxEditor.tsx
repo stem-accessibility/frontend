@@ -56,9 +56,15 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
 
   const numberOf = (key: string) => boxes.findIndex((b) => b.key === key) + 1;
   const replace = (key: string, box: Box) => onChange(boxes.map((b) => (b.key === key ? { ...b, box } : b)));
+  // The message is cleared and set again a moment later, so a screen reader announces a repeat of the
+  // same text. The pending timer is cancelled when a newer message replaces it and when the editor is
+  // closed, so it never runs against a page that is already gone.
+  const sayTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(sayTimer.current), []);
   const say = (text: string) => {
+    window.clearTimeout(sayTimer.current);
     setSaid("");
-    window.setTimeout(() => setSaid(text), 20);
+    sayTimer.current = window.setTimeout(() => setSaid(text), 20);
   };
 
   const change = (key: string, over: Partial<EditBox>) =>
