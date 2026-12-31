@@ -11,8 +11,6 @@ import {
   findCircuits,
   getDeck,
   readBox,
-  describeBox,
-  updateDiagram,
   runLimited,
   saveBoxes,
   shareDeck,
@@ -34,7 +32,7 @@ const AT_ONCE = 3;
 const STEPS: { stage: DeckStage; label: string }[] = [
   { stage: "finding", label: "1. Find the figures" },
   { stage: "boxes", label: "2. Check the boxes" },
-  { stage: "review", label: "3. Review and confirm" },
+  { stage: "review", label: "3. Review" },
   { stage: "overview", label: "4. Share" },
 ];
 
@@ -292,39 +290,48 @@ export default function LectureDeckPage() {
         : d
     );
 
-  // Write all: alt text and a description for every described box on a slide that has none yet. It never
-  // touches a box that already has words.
+  // Write all: for every box on a slide that is described or read, write the alt text and long description
+  // that are still empty. It never changes words that are there. Each card does its own writing (it knows
+  // what is typed in it), so the page only asks them.
+  const writers = useRef(new Map<string, (signal: AbortSignal) => Promise<"wrote" | "nothing">>());
+  const registerWriter = useCallback(
+    (diagramId: string, writer: ((signal: AbortSignal) => Promise<"wrote" | "nothing">) | null) => {
+      if (writer) writers.current.set(diagramId, writer);
+      else writers.current.delete(diagramId);
+    },
+    []
+  );
   const [writing, setWriting] = useState<number | null>(null);
+  const [writeMsg, setWriteMsg] = useState<{ page: number; text: string } | null>(null);
   const writeAll = async (p: number, list: DeckDiagram[]) => {
-    const todo = list.filter((d) => !d.skipped && isDescribed(d.kind) && d.status !== "confirmed" && !(d.short_alt ?? "").trim());
-    if (todo.length === 0) return;
-    setError("");
+    const todo = list.filter((d) => !d.skipped && (isDescribed(d.kind) || isReadIntoData(d.kind)) && d.status !== "confirmed");
+    if (todo.length === 0 || writing !== null) return;
     setWriting(p);
-    setStatus(`Writing ${todo.length} ${todo.length === 1 ? "description" : "descriptions"} on slide ${p}. This usually takes a few seconds each.`);
+    setWriteMsg({ page: p, text: `Writing on slide ${p}. This usually takes a few seconds for each box.` });
     const signal = leftRef.current.signal;
     let wrote = 0;
     let failed = 0;
     await runLimited(todo, AT_ONCE, async (d) => {
+      const write = writers.current.get(d.diagram_id);
+      if (!write) return;
       try {
-        const w = await describeBox(deckId, d.diagram_id, { signal });
-        const full = await updateDiagram(deckId, d.diagram_id, {
-          title: (d.title ?? "") || d.what || "",
-          short_alt: w.short_alt,
-          summary: w.summary,
-        });
-        onDiagramChanged(full);
-        wrote += 1;
+        if ((await write(signal)) === "wrote") wrote += 1;
       } catch (e) {
         if (!isStopped(e)) failed += 1;
       }
     }, signal);
     setWriting(null);
     if (signal.aborted) return;
-    await reload().catch(() => undefined);
-    setStatus(
-      `Wrote ${wrote} ${wrote === 1 ? "description" : "descriptions"} on slide ${p}. Check each against the slide before you confirm.` +
-        (failed ? ` ${failed} couldn't be written; try those with Write it for me, or write them yourself.` : "")
-    );
+    setWriteMsg({
+      page: p,
+      text:
+        (wrote
+          ? `Wrote the missing words for ${wrote} ${wrote === 1 ? "box" : "boxes"} on slide ${p}. Words that were already there were not changed. Check each against the slide.`
+          : failed
+            ? ""
+            : `Nothing to write on slide ${p}: every box already has alt text and a long description.`) +
+        (failed ? ` ${failed} ${failed === 1 ? "box" : "boxes"} couldn't be written; try Write it for me on ${failed === 1 ? "it" : "each"}, or write the words yourself.` : ""),
+    });
   };
 
   // --- step 4: share -----------------------------------------------------------------------------
@@ -397,6 +404,21 @@ export default function LectureDeckPage() {
   const slide = deck.slides.find((s) => s.page === page) ?? deck.slides[0];
   const unread = deck.diagrams.filter((d) => !d.skipped && (isReadable(d.kind) || isReadIntoData(d.kind)) && d.status === "draft" && d.attempts_left > 0).length;
   const confirmed = deck.diagrams.filter((d) => d.status === "confirmed");
+  // Boxes that became images with the model's drafted alt text, never changed by a person.
+  const unchecked = confirmed.filter((d) => {
+    const draft = (d.draft_short_alt ?? "").trim();
+    return !!draft && (d.short_alt ?? "").trim() === draft;
+  });
+  const checkFirst = async () => {
+    const first = unchecked[0];
+    if (!first) return;
+    await goTo("review");
+    setTimeout(() => {
+      const h = document.getElementById(`box-${first.diagram_id}`);
+      h?.scrollIntoView?.({ block: "center" });
+      h?.focus();
+    }, 50);
+  };
   const publicPath = deck.public_slug ? `/d/${deck.public_slug}` : null;
 
   return (
@@ -444,9 +466,7 @@ export default function LectureDeckPage() {
       {stage === "finding" && (
         <section className="deck-panel" aria-label="Find the figures">
           <p className="deck-hint">
-            The AI model looks at each slide and puts a box around each figure it sees, with the kind of figure
-            it thinks it is, a few slides at a time. Logos and other decorative pictures are set aside. You check
-            the boxes, and can change a kind or set a box aside, in the next step.
+            The AI model puts a box around each figure on each slide. You check them in the next step.
           </p>
           <div className="deck-panel__row">
             <button
@@ -570,11 +590,9 @@ export default function LectureDeckPage() {
       )}
 
       {stage === "review" && (
-        <section className="deck-panel" aria-label="Review and confirm">
+        <section className="deck-panel" aria-label="Review">
           <p className="deck-hint">
-            Read each image or diagram, write the words for each picture, table or equation, check them against the
-            slide, and confirm. Each confirmed box becomes its own STEM image with its own page, editor and long
-            description.
+            Check the words for each figure against the slide. They save by themselves.
           </p>
           <div className="deck-panel__row">
             <button type="button" className="btn" onClick={readAll} disabled={unread === 0 || reading.size > 0}>
@@ -583,19 +601,28 @@ export default function LectureDeckPage() {
           </div>
           {deck.diagrams.length === 0 && <p>No boxes yet. Go back to step 2 and draw them.</p>}
           {deck.diagrams.some((d) => !d.skipped && (isDescribed(d.kind) || isReadIntoData(d.kind))) && (
-            <p id={`${id}-ai-note`} className="deck-hint">
-              Write it for me and Write all send the picture in a box to an AI model, through OpenRouter, which is set to
-              use only providers that keep no data (zero data retention).
-              {deck.diagrams.some((d) => !d.skipped && isStructured(d.kind)) &&
-                " Reading a flowchart, tree or linked list also sends its picture to Google Cloud Vision to read its text. Google Cloud Vision is separate and is not covered by that setting."}{" "}
-              These providers are not FERPA approved. Do not use slides with personal or confidential information.
-            </p>
+            <>
+              <p id={`${id}-ai-note`} className="deck-hint">
+                Write it for me and Write all send the picture in a box to an AI model. Do not use slides with personal
+                or confidential information.
+              </p>
+              <details className="deck-more">
+                <summary>Where the pictures go</summary>
+                <p>
+                  The picture goes through OpenRouter, which is set to use only providers that keep no data (zero data
+                  retention).
+                  {deck.diagrams.some((d) => !d.skipped && isStructured(d.kind)) &&
+                    " Reading a flowchart, tree or linked list also sends its picture to Google Cloud Vision to read its text. Google Cloud Vision is separate and is not covered by that setting."}{" "}
+                  These providers are not FERPA approved.
+                </p>
+              </details>
+            </>
           )}
           {[...bySlide.entries()]
             .sort(([a], [b]) => a - b)
             .map(([p, list]) => (
               <div key={p} className="deck-panel">
-                {list.some((d) => !d.skipped && isDescribed(d.kind) && d.status !== "confirmed" && !(d.short_alt ?? "").trim()) && (
+                {list.some((d) => !d.skipped && (isDescribed(d.kind) || isReadIntoData(d.kind)) && d.status !== "confirmed") && (
                   <div className="deck-panel__row">
                     <button
                       type="button"
@@ -606,7 +633,12 @@ export default function LectureDeckPage() {
                     >
                       Write all on slide {p}
                     </button>
-                    <span className="deck-hint">Fills only the boxes that have no alt text yet.</span>
+                    <span className="deck-hint">Fills empty alt text and long descriptions only.</span>
+                    {writeMsg?.page === p && (
+                      <p role="status" className="deck-hint">
+                        {writeMsg.text}
+                      </p>
+                    )}
                   </div>
                 )}
                 {list.map((d, i) =>
@@ -620,6 +652,7 @@ export default function LectureDeckPage() {
                       busy={reading.has(d.diagram_id)}
                       onChanged={onDiagramChanged}
                       onRead={isReadIntoData(d.kind) ? readOne : undefined}
+                      registerWriter={registerWriter}
                     />
                   ) : isReadable(d.kind) ? (
                     <DeckReviewCard
@@ -654,10 +687,8 @@ export default function LectureDeckPage() {
           <section className="deck-panel" aria-labelledby={`${id}-share`}>
             <h3 id={`${id}-share`}>Share with your students</h3>
             <p className="deck-hint">
-              Students get one page listing each confirmed image or diagram, with its alt text and a link to every
-              accessible version. Confirmed images or diagrams follow the deck: anyone with the link can open them
-              while the deck is shared, and they are private when it isn&apos;t. Students don&apos;t need
-              an account.
+              Students get one page with each figure, its alt text and a link to every accessible version. They
+              don&apos;t need an account.
             </p>
             <SharingControl
               sharing={deck.sharing}
@@ -668,7 +699,16 @@ export default function LectureDeckPage() {
               openLabel="Open the student page"
             />
             {confirmed.length === 0 && (
-              <p className="deck-warning">No images or diagrams are confirmed yet, so the student page would be empty.</p>
+              <p className="deck-warning">No images are ready yet, so the student page would be empty.</p>
+            )}
+            {unchecked.length > 0 && (
+              <p className="deck-warning" role="note">
+                {unchecked.length} of {confirmed.length} {confirmed.length === 1 ? "image still uses" : "images still use"} the
+                model&apos;s drafted alt text. Check {unchecked.length === 1 ? "it" : "them"} against the slide.{" "}
+                <button type="button" className="btn btn--outline" onClick={() => void checkFirst()}>
+                  Go to the first one
+                </button>
+              </p>
             )}
             {confirmed.length > 0 && (
               <>

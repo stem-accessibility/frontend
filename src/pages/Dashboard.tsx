@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import FlowchartCard, { type FlowchartRow } from "../components/dashboard/FlowchartCard";
+import DeckCard from "../components/dashboard/DeckCard";
+import { listDecks, type LectureDeck } from "../features/decks/services/lectureDecks";
 import DashboardToolbar from "../components/dashboard/DashboardToolbar";
 import "../pages/styles/Dashboard.css";
 
@@ -22,6 +24,7 @@ export default function Dashboard() {
   //const navigate = useNavigate();
 
   const [rows, setRows] = useState<FlowchartRow[]>([]);
+  const [decks, setDecks] = useState<LectureDeck[]>([]);
   const [status, setStatus] = useState("Loading…");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
 
@@ -53,9 +56,13 @@ export default function Dashboard() {
         setStatusKind("info");
         setStatus("Loading…");
         const data = await apiFetch<FlowchartRow[]>("/flowcharts");
+        // A deck is one item here; its images are on its page. If the decks cannot be loaded, show the images.
+        const deckList = await listDecks().catch(() => [] as LectureDeck[]);
+        setDecks(deckList);
         setRows(data);
         setLoaded(true);
-        setStatus(`Loaded ${data.length}`);
+        const shownImages = data.filter((r) => !r.deck_id || !deckList.some((d) => d.deck_id === r.deck_id)).length;
+        setStatus(`Loaded ${shownImages + deckList.length}`);
       } catch (e: unknown) {
         setStatusKind("error");
         setStatus(getErrorMessage(e));
@@ -63,20 +70,38 @@ export default function Dashboard() {
     })();
   }, []);
 
-  // Filter
-  const filtered = useMemo(() => {
+  // Images that came from a deck are shown as part of the deck.
+  const deckIds = useMemo(() => new Set(decks.map((d) => d.deck_id)), [decks]);
+  const standalone = useMemo(() => rows.filter((r) => !r.deck_id || !deckIds.has(r.deck_id)), [rows, deckIds]);
+
+  const matchesQuery = (r: FlowchartRow, q: string) =>
+    `${r.flowchart_id} ${r.title ?? ""} ${r.short_alt ?? ""} ${r.public_slug ?? ""}`.toLowerCase().includes(q);
+
+  // One list of items: the images that are not part of a deck, then the decks.
+  type Item = { kind: "image"; row: FlowchartRow } | { kind: "deck"; deck: LectureDeck; matches: number };
+  const filtered = useMemo<Item[]>(() => {
     const q = search.trim().toLowerCase();
-
-    return rows.filter((r) => {
-      if (statusFilter === "published" && !r.is_published) return false;
-      if (statusFilter === "draft" && r.is_published) return false;
-
-      if (!q) return true;
-
-      const hay = `${r.flowchart_id} ${r.title ?? ""} ${r.public_slug ?? ""}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [rows, search, statusFilter]);
+    const images: Item[] = standalone
+      .filter((r) => {
+        if (statusFilter === "published" && !r.is_published) return false;
+        if (statusFilter === "draft" && r.is_published) return false;
+        return !q || matchesQuery(r, q);
+      })
+      .map((row) => ({ kind: "image" as const, row }));
+    const deckItems: Item[] = [];
+    for (const d of decks) {
+      const shared = d.sharing !== "private";
+      if (statusFilter === "published" && !shared) continue;
+      if (statusFilter === "draft" && shared) continue;
+      const inside = rows.filter((r) => r.deck_id === d.deck_id);
+      const matches = q ? inside.filter((r) => matchesQuery(r, q)).length : 0;
+      const titleHit = (d.title ?? "").toLowerCase().includes(q);
+      if (q && !titleHit && matches === 0) continue;
+      deckItems.push({ kind: "deck", deck: d, matches });
+    }
+    return [...images, ...deckItems];
+  }, [standalone, decks, rows, search, statusFilter]);
+  const totalItems = standalone.length + decks.length;
 
   // Pagination math
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -226,7 +251,7 @@ export default function Dashboard() {
               aria-live={statusKind === "error" ? "assertive" : "polite"}
             >
               {status}
-              {filtered.length !== rows.length ? ` • Showing ${filtered.length}` : ""}
+              {filtered.length !== totalItems ? ` • Showing ${filtered.length}` : ""}
             </div>
       {claimedNotice && (
         <p className="dashboard-notice" role="status">
@@ -280,7 +305,7 @@ export default function Dashboard() {
         />
       </div>
 
-      {loaded && rows.length === 0 && (
+      {loaded && totalItems === 0 && (
         <div className="dashboard-empty">
           <Link className="btn" to="/upload">
             Upload a STEM image
@@ -289,14 +314,18 @@ export default function Dashboard() {
       )}
 
       <div className="dashboard-grid" aria-label="STEM image list">
-        {pageRows.map((r) => (
-          <FlowchartCard
-            key={r.flowchart_id}
-            row={r}
-            onDelete={handleDelete}
-            onSharingChange={onSharingChange}
-          />
-        ))}
+        {pageRows.map((it) =>
+          it.kind === "deck" ? (
+            <DeckCard key={`deck-${it.deck.deck_id}`} deck={it.deck} matches={it.matches} />
+          ) : (
+            <FlowchartCard
+              key={it.row.flowchart_id}
+              row={it.row}
+              onDelete={handleDelete}
+              onSharingChange={onSharingChange}
+            />
+          )
+        )}
       </div>
     </div>
   );

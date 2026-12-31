@@ -55,13 +55,23 @@ export default function DescribedFields(p: Props) {
     setWriteState("idle");
   }, [picture]);
 
-  function fill(w: WrittenDescription) {
-    p.onAltText(w.short_alt);
+  // Alt text the person already wrote is never replaced: Write it for me fills it only when it is empty. The
+  // long description is written even when alt text is there; if one is already there, the person is asked.
+  function fillAlt(w: WrittenDescription) {
+    if (!altText.trim()) {
+      p.onAltText(w.short_alt);
+      p.onAltTyped?.();
+    }
+  }
+
+  function fillLong(w: WrittenDescription, focusAlt = false) {
     p.onLongText(w.summary);
-    p.onAltTyped?.();
     setHeld(null);
     setWriteState("done");
-    setTimeout(() => altRef.current?.focus(), 0);
+    setTimeout(
+      () => (focusAlt ? altRef.current : (document.getElementById(`${id}-long`) as HTMLTextAreaElement | null))?.focus(),
+      0
+    );
   }
 
   async function writeForMe() {
@@ -90,13 +100,15 @@ export default function DescribedFields(p: Props) {
         success: true,
         event_data: { source_page: p.sourcePage, file_type: picture?.type ?? "image/png" },
       });
-      if (altText.trim() || longText.trim()) {
+      const altWasEmpty = !altText.trim();
+      fillAlt(written);
+      if (longText.trim()) {
         // Never overwrite the person's own words without asking.
         setHeld(written);
         setWriteState("idle");
         setTimeout(() => replaceRef.current?.focus(), 0);
       } else {
-        fill(written);
+        fillLong(written, altWasEmpty);
       }
     } catch (e) {
       if (run !== writeRun.current || isStopped(e)) return;
@@ -149,8 +161,12 @@ export default function DescribedFields(p: Props) {
           aria-describedby={`${id}-long-hint`}
         />
         <p id={`${id}-long-hint`} className="create-hint">
-          The full explanation, in Markdown. Write math between dollar signs, for example $a^2 + b^2 = c^2$.
+          The full explanation, in Markdown.
         </p>
+        <details className="deck-more">
+          <summary>Formatting tips</summary>
+          <p>Write math between dollar signs, for example $a^2 + b^2 = c^2$.</p>
+        </details>
       </div>
 
       <div className="create-field">
@@ -179,8 +195,8 @@ export default function DescribedFields(p: Props) {
         </div>
         {held && (
           <div role="group" aria-labelledby={`${id}-replace-q`} className="create-replace">
-            <p id={`${id}-replace-q`}>Replace what you wrote?</p>
-            <button ref={replaceRef} type="button" className="btn" onClick={() => fill(held)}>
+            <p id={`${id}-replace-q`}>Replace your long description with the new one? Your alt text is kept.</p>
+            <button ref={replaceRef} type="button" className="btn" onClick={() => fillLong(held)}>
               Replace
             </button>{" "}
             <button
@@ -189,7 +205,7 @@ export default function DescribedFields(p: Props) {
               onClick={() => {
                 setHeld(null);
                 setWriteState("kept");
-                setTimeout(() => altRef.current?.focus(), 0);
+                setTimeout(() => (document.getElementById(`${id}-long`) as HTMLTextAreaElement | null)?.focus(), 0);
               }}
             >
               Keep
@@ -203,7 +219,7 @@ export default function DescribedFields(p: Props) {
             : writeState === "done"
             ? `Written. Check it against your picture, then ${p.nextStep}.`
             : writeState === "kept"
-            ? "Kept what you wrote."
+            ? "Kept your long description."
             : p.saveStatus ?? ""}
         </p>
         {writeFailure && (

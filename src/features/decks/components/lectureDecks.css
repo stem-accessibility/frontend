@@ -302,3 +302,17 @@
 .deck-boxes__kind > span { display: block; font-weight: 600; }
 .deck-boxes__aside { list-style: none; padding: 0; }
 .deck-boxes__aside li { margin: 6px 0; }
+
+/* A short fold for text that is only sometimes needed. */
+.deck-more {
+  margin: 0.25rem 0 0.75rem;
+}
+.deck-more > summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.deck-more > p,
+.deck-more > ul {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+}

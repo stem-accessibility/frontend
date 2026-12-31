@@ -84,4 +84,20 @@ describe("PublicRepoPage", () => {
 
     expect(screen.getByText("No matches")).toBeTruthy();
   });
+
+  it("shows a shared lecture deck once, linking to its student page", async () => {
+    vi.mocked(publicFetch).mockResolvedValue([
+      row,
+      { item_type: "deck", deck_id: "d1", title: "Week 3 slides", public_slug: "wk3", published_at: null, images: 9 },
+    ] as never);
+    renderBrowse();
+    const link = await screen.findByRole("link", { name: "Week 3 slides" });
+    expect(link.getAttribute("href")).toBe("/d/wk3");
+    expect(screen.getByText("9 images, each with alt text and its accessible versions.")).toBeTruthy();
+    expect(screen.getByText("Showing 2 of 2 STEM images")).toBeTruthy();
+    // The deck has its own filter, and the other types leave it out.
+    await userEvent.selectOptions(screen.getByLabelText("Filter by image type"), "deck");
+    expect(screen.queryByText("Class assignment")).toBeNull();
+    expect(screen.getByRole("link", { name: "Week 3 slides" })).toBeTruthy();
+  });
 });

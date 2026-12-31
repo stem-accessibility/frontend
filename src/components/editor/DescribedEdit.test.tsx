@@ -97,7 +97,7 @@ describe("Edit a described image", () => {
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A cell.!");
   });
 
-  it("Write it for me looks at the kept picture, and asks before replacing the words", async () => {
+  it("Write it for me looks at the kept picture, keeps the alt text, and asks before replacing the long description", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 4 });
     vi.mocked(pollJob).mockResolvedValue({ short_alt: "New alt.", summary: "New long." } as never);
     const user = userEvent.setup();
@@ -106,7 +106,8 @@ describe("Edit a described image", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Write it for me" })).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "Write it for me" }));
     await user.click(await screen.findByRole("button", { name: "Replace" }));
-    expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("New alt.");
+    expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A cell.");
+    expect((screen.getByLabelText(/Long description/) as HTMLTextAreaElement).value).toBe("New long.");
     expect((vi.mocked(apiUpload).mock.calls[0][1] as FormData).get("allow_llm")).toBe("true");
   });
 

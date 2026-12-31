@@ -187,12 +187,17 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   return (
     <div className="deck-boxes">
       <p id={hintId} className="deck-hint">
-        Put one box around each figure on the slide, and choose what kind of figure it is. With a mouse, draw a box by dragging on the
-        slide, drag a box to move it, and drag its corner to resize it; on a touch screen, turn on Draw
-        with touch first, so the page still scrolls when it is off. Or use Add a box. With the keyboard,
-        Tab to a box, then use the arrow keys to move it, Shift and the arrow keys to resize it, and
-        Delete to remove it. Positions run from 0 to 1000 across and down the slide.
+        Put one box around each figure, and choose its kind. Tab to a box, then use the arrow keys to move it.
       </p>
+      <details className="deck-more">
+        <summary>How to draw, move and resize boxes</summary>
+        <p>
+          With a mouse, draw a box by dragging on the slide, drag a box to move it, and drag its corner to resize it.
+          On a touch screen, turn on Draw with touch first, so the page still scrolls when it is off. Or use Add a
+          box. With the keyboard, Tab to a box, then use the arrow keys to move it, Shift and the arrow keys to
+          resize it, and Delete to remove it.
+        </p>
+      </details>
 
       <div className="deck-boxes__actions">
         <button ref={addButton} type="button" className="btn btn--outline" onClick={add} disabled={disabled}>
@@ -281,7 +286,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
                           ))}
                         </select>
                       </label>
-                      {b.what && <p className="deck-hint">The AI model saw: {b.what}.</p>}
+                      
                       {(["Left edge", "Top edge", "Right edge", "Bottom edge"] as const).map((label, k) => (
                         <label key={label} className="deck-boxes__edge">
                           <span>{label}</span>
@@ -313,10 +318,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
           {boxes.some((b) => b.skipped) && (
             <section aria-labelledby={`${id}-aside`}>
               <h3 id={`${id}-aside`}>Set aside ({boxes.filter((b) => b.skipped).length})</h3>
-              <p className="deck-hint">
-                These are not read, confirmed or shown to students. Decorative pictures, such as logos and borders,
-                are set aside when found.
-              </p>
+              <p className="deck-hint">Not read or shared.</p>
               <ul className="deck-boxes__aside">
                 {boxes.map((b, i) =>
                   !b.skipped ? null : (
