@@ -2,7 +2,7 @@
 // the navigable outline, or the sound. The data is `{ dataset, config, spec? }`, as the server
 // keeps it. Loaded on demand by RepresentationBrowser, so the chart libraries stay out of every
 // other page.
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useId, useMemo, useState } from "react";
 import type { OlliVisSpec } from "olli";
 import type { ParsedDataset, SonificationConfig } from "../../types/types";
 import { buildChartView } from "./services/chartView";
@@ -27,11 +27,55 @@ export function chartOf(data: unknown): SavedChart | null {
   return { dataset: d.dataset, config: d.config, spec: d.spec ?? null };
 }
 
+/** The columns that can be drawn as the chart's values: numbers, and not the one that labels the bars or the x axis. */
+export function seriesOf(chart: SavedChart): string[] {
+  const label = chart.config.categoryColumn || chart.config.timeColumn || null;
+  return chart.dataset.columns.filter((c) => {
+    if (c === label) return false;
+    const values = chart.dataset.rows.map((row) => row[c]).filter((v) => v !== null && v !== undefined && v !== "");
+    return values.length > 0 && values.every((v) => typeof v === "number" || (typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v))));
+  });
+}
+
+/** Which series is shown. Charts with more than one (several lines, or bars side by side) let the reader switch. */
+export function useSeries(chart: SavedChart | null) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const options = useMemo(() => (chart ? seriesOf(chart) : []), [chart]);
+  const original = chart?.config.valueColumn ?? null;
+  const current = picked && options.includes(picked) ? picked : original;
+  const config = useMemo(
+    () =>
+      chart && current && current !== original
+        ? { ...chart.config, valueColumn: current, yLabel: current }
+        : chart?.config ?? null,
+    [chart, current, original]
+  );
+  return { options, current, setPicked, config, switched: !!current && current !== original };
+}
+
+export function SeriesPicker({ options, current, onPick }: { options: string[]; current: string | null; onPick: (c: string) => void }) {
+  const id = useId();
+  if (options.length < 2) return null;
+  return (
+    <div className="chart-series">
+      <label htmlFor={id}>Series to show</label>{" "}
+      <select id={id} value={current ?? ""} onChange={(e) => onPick(e.target.value)}>
+        {options.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 type Props = { data: unknown; view: ChartRowViewId; title?: string | null };
 
 const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
   const chart = useMemo(() => chartOf(data), [data]);
-  const built = useMemo(() => (chart ? buildChartView(chart.dataset, chart.config) : null), [chart]);
+  const series = useSeries(chart);
+  const built = useMemo(() => (chart && series.config ? buildChartView(chart.dataset, series.config) : null), [chart, series.config]);
 
   // The outline from the author's saved specification, when there is one.
   const [specOlli, setSpecOlli] = useState<OlliVisSpec | null>(null);
@@ -57,7 +101,9 @@ const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
     return <p role="status">This chart's data could not be read, so only its description is available.</p>;
   }
 
-  const { dataset, config } = chart;
+  const { dataset } = chart;
+  const config = series.config ?? chart.config;
+  const picker = <SeriesPicker options={series.options} current={series.current} onPick={series.setPicked} />;
   const name = built.title || title || dataset.name || "Chart";
 
   if (view === "table") {
@@ -73,6 +119,7 @@ const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
     return (
       <section aria-labelledby="chart-row-visual-heading">
         <h2 id="chart-row-visual-heading">Visual chart</h2>
+        {picker}
         {config.valueColumn ? (
           <VisualChart
             rows={built.chartRows}
@@ -91,10 +138,12 @@ const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
   }
 
   if (view === "navigable") {
-    const spec = specOlli ?? built.olliSpec;
+    // The author's own specification draws the series they chose, so another series uses the outline built from the columns.
+    const spec = series.switched ? built.olliSpec : (specOlli ?? built.olliSpec);
     return (
       <section aria-labelledby="chart-row-nav-heading">
         <h2 id="chart-row-nav-heading">Navigable chart</h2>
+        {picker}
         {specProblem && (
           <p role="alert">
             The author's specification could not be used ({specProblem}). Showing the chart from the saved
@@ -117,6 +166,7 @@ const ChartRowView: React.FC<Props> = ({ data, view, title }) => {
 
   return (
     <section aria-label="Sonified version">
+      {picker}
       <SonificationPlayer dataset={dataset} config={config} disabled={!config.valueColumn} />
     </section>
   );

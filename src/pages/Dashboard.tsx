@@ -78,7 +78,7 @@ export default function Dashboard() {
     `${r.flowchart_id} ${r.title ?? ""} ${r.short_alt ?? ""} ${r.public_slug ?? ""}`.toLowerCase().includes(q);
 
   // One list of items: the images that are not part of a deck, then the decks.
-  type Item = { kind: "image"; row: FlowchartRow } | { kind: "deck"; deck: LectureDeck; matches: number };
+  type Item = { kind: "image"; row: FlowchartRow } | { kind: "deck"; deck: LectureDeck; matches: number; first?: FlowchartRow };
   const filtered = useMemo<Item[]>(() => {
     const q = search.trim().toLowerCase();
     const images: Item[] = standalone
@@ -97,7 +97,8 @@ export default function Dashboard() {
       const matches = q ? inside.filter((r) => matchesQuery(r, q)).length : 0;
       const titleHit = (d.title ?? "").toLowerCase().includes(q);
       if (q && !titleHit && matches === 0) continue;
-      deckItems.push({ kind: "deck", deck: d, matches });
+      const first = [...inside].sort((a, b) => (a.deck_page ?? 0) - (b.deck_page ?? 0))[0];
+      deckItems.push({ kind: "deck", deck: d, matches, first });
     }
     return [...images, ...deckItems];
   }, [standalone, decks, rows, search, statusFilter]);
@@ -316,7 +317,7 @@ export default function Dashboard() {
       <div className="dashboard-grid" aria-label="STEM image list">
         {pageRows.map((it) =>
           it.kind === "deck" ? (
-            <DeckCard key={`deck-${it.deck.deck_id}`} deck={it.deck} matches={it.matches} />
+            <DeckCard key={`deck-${it.deck.deck_id}`} deck={it.deck} matches={it.matches} first={it.first} />
           ) : (
             <FlowchartCard
               key={it.row.flowchart_id}

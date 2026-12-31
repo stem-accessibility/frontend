@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router-dom";
 
 vi.mock("../lib/api", () => ({ apiFetch: vi.fn(), getErrorMessage: (e: unknown) => String(e) }));
 vi.mock("../lib/logResearchEvent", () => ({ logResearchEvent: vi.fn() }));
-vi.mock("../components/dashboard/FlowchartThumbnail", () => ({ default: () => null }));
+vi.mock("../components/dashboard/FlowchartThumbnail", () => ({ default: ({ flowchartId }: { flowchartId: string }) => <img alt="" data-testid="thumb" data-id={flowchartId} /> }));
 vi.mock("../features/decks/services/lectureDecks", () => ({ listDecks: vi.fn() }));
 
 import { apiFetch } from "../lib/api";
@@ -47,6 +47,19 @@ describe("My STEM images with lecture decks", () => {
     expect(screen.getByRole("link", { name: /Open the deck/ }).getAttribute("href")).toBe("/lecture-decks/d1");
     expect(screen.getByRole("link", { name: /Student page/ }).getAttribute("href")).toBe("/d/wk3");
     expect((await axe.run(container)).violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("the deck card shows the picture of its first image, by slide", async () => {
+    vi.mocked(apiFetch).mockResolvedValue([
+      image("late", "Lung", { deck_id: "d1", deck_page: 7 }),
+      image("early", "Heart", { deck_id: "d1", deck_page: 2 }),
+    ] as never);
+    vi.mocked(listDecks).mockResolvedValue([deck] as never);
+    show();
+    await screen.findByText("Week 3 slides");
+    const thumbs = screen.getAllByTestId("thumb");
+    expect(thumbs).toHaveLength(1);
+    expect(thumbs[0].getAttribute("data-id")).toBe("early");
   });
 
   it("a search finds an image inside a deck by showing the deck with how many matches", async () => {

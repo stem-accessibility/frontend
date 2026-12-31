@@ -525,7 +525,7 @@ describe("/lecture-decks/:id", () => {
     at("/lecture-decks/d1");
     const article = await screen.findByRole("article");
     await user.type(within(article).getByLabelText(/Long description/), "Only a long description.");
-    expect(await within(article).findByText("Saved. Add alt text to make it a STEM image.", {}, { timeout: 5000 })).toBeTruthy();
+    expect(await within(article).findByText("Saved. Add alt text to make it accessible.", {}, { timeout: 5000 })).toBeTruthy();
     expect(vi.mocked(updateDiagram).mock.calls.at(-1)![2]).toMatchObject({ short_alt: "", summary: "Only a long description." });
     expect(confirmDiagram).not.toHaveBeenCalledWith("d1", "q");
     await user.type(within(article).getByLabelText("Alt text"), "An equation.");
@@ -622,10 +622,10 @@ describe("/lecture-decks/:id", () => {
     vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
     const user = userEvent.setup();
     at("/lecture-decks/d1");
-    expect(await screen.findByText(/1 box is not a STEM image yet, so students will not see it/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Go to the first box that is not an image yet" }));
+    expect(await screen.findByText(/1 box is not accessible yet, so students will not see it/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Go to the first box that is not accessible yet" }));
     await waitFor(() => expect(document.activeElement?.id).toBe("box-c9"));
-    expect(screen.getByText("Read, but not a STEM image yet: it needs a long description.")).toBeTruthy();
+    expect(screen.getByText("Read, but not accessible yet: it needs a long description.")).toBeTruthy();
   });
 
   it("the share step warns about images with no alt text", async () => {
