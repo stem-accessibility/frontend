@@ -1,4 +1,5 @@
 // src/features/charts/pages/Charts.tsx
+import BackToOriginal from "../../diff/BackToOriginal";
 import React, { useState, useEffect, Suspense } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { DEFAULT_SHARING, type Sharing } from "../../../lib/sharing";
@@ -50,6 +51,8 @@ type Handoff = {
     sharing: Sharing;
     imagePublic: boolean;
     hasImage: boolean;
+    /** A copy of a shared figure: where it came from. */
+    clonedFromSlug?: string | null;
   } | null;
 };
 
@@ -122,6 +125,7 @@ function SavedChartPage({ rowId }: { rowId: string }) {
             sharing: row.sharing ?? DEFAULT_SHARING,
             imagePublic: !!row.image_public,
             hasImage: !!row.has_image,
+            clonedFromSlug: row.cloned_from_slug ?? null,
           },
         });
       })
@@ -191,7 +195,7 @@ function FromHandoff() {
   const imagePublic = navState?.imagePublic === true;
   // Back from correcting a saved chart's data in Create: it is still that saved chart.
   const row = navState?.row as
-    | { id?: unknown; sharedPath?: unknown; sharing?: unknown; imagePublic?: unknown; hasImage?: unknown }
+    | { id?: unknown; sharedPath?: unknown; sharing?: unknown; imagePublic?: unknown; hasImage?: unknown; clonedFromSlug?: unknown }
     | undefined;
   const config = navState?.config as SonificationConfig | undefined;
   let remappedConfig = config;
@@ -214,6 +218,7 @@ function FromHandoff() {
           sharing: row.sharing === "public" || row.sharing === "private" || row.sharing === "link" ? row.sharing : DEFAULT_SHARING,
           imagePublic: row.imagePublic === true,
           hasImage: row.hasImage === true,
+          clonedFromSlug: typeof row.clonedFromSlug === "string" ? row.clonedFromSlug : null,
         }
       : null;
   return <Visualizations handoff={{ title, file, choice, dataset, preset, sharing, keepImage, imagePublic, saved }} />;
@@ -344,6 +349,7 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
   return (
     // The app shell already provides the page's one <main>; a second one is a duplicate landmark.
     <div className="charts-page">
+      <BackToOriginal slug={handoff.saved?.clonedFromSlug} />
       <div className="charts-header">
         <h1>Visualizations</h1>
       </div>
@@ -404,7 +410,7 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
                   preset: config.preset,
                   title: config.title ?? undefined,
                   // A saved chart stays the same figure when its data is corrected.
-                  ...(savedRow ? { row: { id: savedRow.id, sharedPath: savedRow.sharedPath, sharing, imagePublic, hasImage: hasKeptPicture }, config } : {}),
+                  ...(savedRow ? { row: { id: savedRow.id, sharedPath: savedRow.sharedPath, sharing, imagePublic, hasImage: hasKeptPicture, clonedFromSlug: handoff.saved?.clonedFromSlug ?? null }, config } : {}),
                 }}
               >
                 Edit data

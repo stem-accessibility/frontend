@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import StudentSettings from "../features/preferences/StudentSettings";
 import "./styles/AccountPage.css";
 
 export default function AccountPage() {
@@ -28,6 +29,8 @@ export default function AccountPage() {
           <div className="account-label">Signed in as</div>
           <div className="account-value">{email || "Unknown email"}</div>
         </div>
+
+        <StudentSettings />
 
         <div className="account-actions">
           <button className="account-btn" onClick={() => nav("/dashboard")}>

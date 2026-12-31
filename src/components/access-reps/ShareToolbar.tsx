@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { usePreferences } from "../../features/preferences/PreferencesProvider";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QRCodeSVG } from "qrcode.react";
 import QRCodeGenerator from "./QRCode";
@@ -57,7 +58,14 @@ const escapeHtmlText = (s: string) =>
  */
 export default function ShareToolbar({ title, shortAlt, summary, json, diagramType, publicUrl, children }: Props) {
   const id = useId();
-  const [format, setFormat] = useState<Format>("text");
+  const { prefs } = usePreferences();
+  // Starts on the student's preferred format for a figure's description (Text unless they chose another).
+  const preferred: Format = ({ html: "html", md: "markdown", txt: "text", brf: "braille" } as const)[prefs.downloads.figure_format] ?? "text";
+  const [format, setFormat] = useState<Format>(preferred);
+  const [chosenByHand, setChosenByHand] = useState(false);
+  useEffect(() => {
+    if (!chosenByHand) setFormat(preferred);
+  }, [preferred, chosenByHand]);
   const [status, setStatus] = useState("");
   // Failures go to an alert so screen readers announce them at once; successes are polite.
   const [error, setError] = useState("");
@@ -221,7 +229,10 @@ export default function ShareToolbar({ title, shortAlt, summary, json, diagramTy
                 name={`${id}-format`}
                 value={f.value}
                 checked={format === f.value}
-                onChange={() => setFormat(f.value)}
+                onChange={() => {
+                  setChosenByHand(true);
+                  setFormat(f.value);
+                }}
                 aria-describedby={`${id}-hint`}
               />
               {f.label}

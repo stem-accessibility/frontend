@@ -50,3 +50,13 @@
   border-color: #ef4444;
   color: #ef4444;
 }
+
+
+/* Student settings ("How I read figures") */
+.settings { margin-top: 24px; text-align: left; }
+.settings fieldset { margin: 16px 0; padding: 12px 16px; border: 1px solid #c7c7c7; border-radius: 8px; }
+.settings legend { font-weight: 600; padding: 0 6px; }
+.settings-field { margin: 10px 0; }
+.settings-hint { margin: 2px 0 0; font-size: 0.9em; color: #444; }
+.settings-presets { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.settings-error { color: #991b1b; }

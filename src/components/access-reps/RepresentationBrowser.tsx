@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import type { FlowchartData } from "../../types/types";
 import { isDataStructure, normalizeDiagramType } from "../../imageTypes/diagramTypes";
 import { viewsForType } from "../../imageTypes/views";
@@ -20,6 +20,8 @@ import CircuitLatex, { CircuitPicture } from "../../features/circuits/views/Circ
 import { buildSourceDownloads } from "../exports/sourceExport";
 import { buildLatexTurnInDocument, buildWordDocumentHtml, turnInFileName } from "../exports/turnInExport";
 import { downloadTextFile } from "../exports/export-utils";
+import { usePreferences } from "../../features/preferences/PreferencesProvider";
+import type { StudentNoteItem } from "../../features/notes/StudentNotesPanel";
 
 // A saved chart draws with the chart libraries, so they load only when one is opened.
 const ChartRowView = React.lazy(() => import("../../features/charts/ChartRowView"));
@@ -43,9 +45,18 @@ type Props = {
   /** View to start on, e.g. from `?view=` in the URL. Falls back to the type's default. */
   initialView?: string | null;
   onViewChange?: (view: ViewId) => void;
+  /** Loads the student's notes for a download (`failed`: the account's notes could not be read). */
+  loadNotes?: () => Promise<{ notes: StudentNoteItem[]; failed: boolean }>;
 };
 
 /** The "Choose a representation" menu and the chosen view, for any diagram type. */
+function downloadMessage(what: string, filename: string, askedForNotes: boolean, mine: { notes: StudentNoteItem[]; failed: boolean }): string {
+  if (!askedForNotes) return `Downloaded ${what} (${filename}).`;
+  if (mine.failed) return `Downloaded ${what} (${filename}), but your notes could not be loaded, so they are not in it.`;
+  const n = mine.notes.length;
+  return `Downloaded ${what} (${filename}) with ${n === 0 ? "no notes (you have none yet)" : n === 1 ? "1 note" : `${n} notes`}.`;
+}
+
 const RepresentationBrowser: React.FC<Props> = ({
   data,
   diagramType,
@@ -59,7 +70,11 @@ const RepresentationBrowser: React.FC<Props> = ({
   developersPath,
   initialView,
   onViewChange,
+  loadNotes,
 }) => {
+  const { prefs } = usePreferences();
+  const [includeNotes, setIncludeNotes] = useState(prefs.downloads.include_notes);
+  useEffect(() => setIncludeNotes(prefs.downloads.include_notes), [prefs.downloads.include_notes]);
   const savedType = normalizeDiagramType(diagramType);
   // A circuit row whose circuit data is missing (it should never be) still shows as a flowchart
   // of its projection rather than failing.
@@ -72,13 +87,17 @@ const RepresentationBrowser: React.FC<Props> = ({
   const hasKey = useMemo(() => (wordsOrChart ? false : tactileViewHasKey(type, data)), [type, data, wordsOrChart]);
   const sequential = !!circuit?.logic.sequential;
   const timing = !!circuit?.logic.timing;
+  const showAlt = prefs.layout.show_alt_text;
   const views = useMemo(
-    () => viewsForType(type, !hasKey, { sequential, timing }),
-    [type, hasKey, sequential, timing]
+    () =>
+      viewsForType(type, !hasKey, { sequential, timing })
+        // A student who turned off the alt text on the page does not get its view in the menu either.
+        .filter((v) => showAlt || v.value !== "alt"),
+    [type, hasKey, sequential, timing, showAlt]
   );
 
   const [picked, setPicked] = useState<ViewId | null>(null);
-  const requested = (picked ?? initialView) as ViewId | null;
+  const requested = (picked ?? initialView ?? (prefs.default_view || null)) as ViewId | null;
   const view: ViewId = views.some((v) => v.value === requested)
     ? (requested as ViewId)
     : views[0].value;
@@ -132,16 +151,45 @@ const RepresentationBrowser: React.FC<Props> = ({
     <AccessibleMarkdown content={summary} imageAlt={shortAlt ?? ""} flowchartData={data} />
   );
 
+  const collapsed = prefs.layout.long_description === "collapsed";
+  const longDescriptionBlock = collapsed ? (
+    <details className="long-description-fold">
+      <summary>Long description</summary>
+      <div style={{ marginTop: 8 }}>{longDescription}</div>
+    </details>
+  ) : (
+    longDescription
+  );
+  const originalImage = imageDataUrl ? (
+    <details className="original-picture" open={prefs.layout.original_first || undefined} style={{ marginTop: 24, marginBottom: prefs.layout.original_first ? 16 : 0 }}>
+      <summary>Original image</summary>
+      <img
+        src={imageDataUrl}
+        alt={(shortAlt ?? "").trim() || "The original image"}
+        style={{ maxWidth: "100%", height: "auto", marginTop: 8 }}
+      />
+    </details>
+  ) : null;
+
   return (
     <div>
+      {prefs.audio.prominent_button && (
+        <ReadAloudControls
+          prominent
+          initialRate={prefs.audio.rate}
+          text={[shortAlt, summary].filter((t) => (t ?? "").trim()).join("\n\n")}
+          label="description"
+        />
+      )}
+      {prefs.layout.original_first && originalImage}
       {onlyWords ? (
         <>
           <ReadAloudControls
             text={[shortAlt, summary].filter((s) => (s ?? "").trim()).join("\n\n")}
             label="description"
           />
-          <AltTextView shortAlt={shortAlt} editPath={editPath} />
-          <div style={{ marginTop: 24 }}>{longDescription}</div>
+          {showAlt && <AltTextView shortAlt={shortAlt} editPath={editPath} />}
+          <div style={{ marginTop: 24 }}>{longDescriptionBlock}</div>
         </>
       ) : (
         <>
@@ -194,8 +242,8 @@ const RepresentationBrowser: React.FC<Props> = ({
       <div style={{ marginTop: 24, textAlign: "left" }}>
         {view === "summary" && (
           <>
-            <ReadAloudControls text={summary} label="long description" />
-            {longDescription}
+            <ReadAloudControls text={summary} label="long description" initialRate={prefs.audio.rate} />
+            {longDescriptionBlock}
           </>
         )}
         {view === "alt" && (
@@ -257,19 +305,18 @@ const RepresentationBrowser: React.FC<Props> = ({
         </>
       )}
 
-      {imageDataUrl && (
-        <details className="original-picture" style={{ marginTop: 24 }}>
-          <summary>Original image</summary>
-          <img
-            src={imageDataUrl}
-            alt={(shortAlt ?? "").trim() || "The original image"}
-            style={{ maxWidth: "100%", height: "auto", marginTop: 8 }}
-          />
-        </details>
-      )}
+      {!prefs.layout.original_first && originalImage}
 
       <details className="source-downloads" style={{ marginTop: 20 }}>
         <summary>Download editable source &amp; turn-in document</summary>
+        {loadNotes && (
+          <p style={{ margin: "8px 0 0" }}>
+            <label>
+              <input type="checkbox" checked={includeNotes} onChange={(e) => setIncludeNotes(e.target.checked)} /> Include my
+              notes in the Word and LaTeX documents
+            </label>
+          </p>
+        )}
         <ul style={{ listStyle: "none", padding: 0, margin: "8px 0", display: "flex", flexWrap: "wrap", gap: 8 }}>
           {sourceDownloads.map((opt) => (
             <li key={opt.id}>
@@ -290,6 +337,7 @@ const RepresentationBrowser: React.FC<Props> = ({
               type="button"
               className="btn btn--outline"
               onClick={async () => {
+                const mine = includeNotes && loadNotes ? await loadNotes() : { notes: [], failed: false };
                 const html = await buildWordDocumentHtml({
                   type,
                   data,
@@ -297,10 +345,11 @@ const RepresentationBrowser: React.FC<Props> = ({
                   shortAlt,
                   summary,
                   imageDataUrl,
+                  notes: mine.notes,
                 });
                 const filename = turnInFileName(title, "doc");
                 downloadTextFile(filename, html, "application/msword;charset=utf-8");
-                setDownloadNote(`Downloaded Word document (${filename}).`);
+                setDownloadNote(downloadMessage("Word document", filename, includeNotes && !!loadNotes, mine));
               }}
             >
               Word document (.doc)
@@ -310,7 +359,8 @@ const RepresentationBrowser: React.FC<Props> = ({
             <button
               type="button"
               className="btn btn--outline"
-              onClick={() => {
+              onClick={async () => {
+                const mine = includeNotes && loadNotes ? await loadNotes() : { notes: [], failed: false };
                 const tex = buildLatexTurnInDocument({
                   type,
                   data,
@@ -318,10 +368,11 @@ const RepresentationBrowser: React.FC<Props> = ({
                   shortAlt,
                   summary,
                   imageDataUrl,
+                  notes: mine.notes,
                 });
                 const filename = turnInFileName(title, "tex");
                 downloadTextFile(filename, tex, "application/x-tex;charset=utf-8");
-                setDownloadNote(`Downloaded LaTeX document (${filename}).`);
+                setDownloadNote(downloadMessage("LaTeX document", filename, includeNotes && !!loadNotes, mine));
               }}
             >
               LaTeX document (.tex)
