@@ -18,6 +18,7 @@ vi.mock("../components/VisualChart", () => ({ default: () => null }));
 
 import { apiFetch, apiUpload } from "../../../lib/api";
 import { guestFetch } from "../../../lib/guest";
+import { chartCache, graphCache, thumbCache } from "../../../components/dashboard/thumbCache";
 import Charts from "./Charts";
 
 const picture = () => new File([new Uint8Array([137, 80, 78, 71])], "stacked.png", { type: "image/png" });
@@ -59,6 +60,9 @@ describe("Visualizations page", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    chartCache.clear();
+    graphCache.clear();
+    thumbCache.clear();
   });
 
   it("with nothing to show, goes to Upload", () => {
@@ -212,6 +216,21 @@ describe("Visualizations page", () => {
       expect(init.method).toBe("PUT");
     });
 
+    it("invalidates chart and diagram thumbnail caches after updating", async () => {
+      vi.mocked(apiFetch).mockResolvedValue(row);
+      chartCache.set("c1", [1, 2]);
+      graphCache.set("c1", null);
+      thumbCache.set("p:abc123", "old");
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      await user.click(await screen.findByRole("button", { name: "Update shared page" }));
+      expect(chartCache.has("c1")).toBe(false);
+      expect(graphCache.has("c1")).toBe(false);
+      expect(thumbCache.has("c1")).toBe(false);
+      expect(thumbCache.has("p:abc123")).toBe(false);
+    });
+
     it("says so when it was changed after saving", async () => {
       vi.mocked(apiFetch).mockResolvedValue(row);
       const user = userEvent.setup();
@@ -269,6 +288,24 @@ describe("Visualizations page", () => {
       await user.click(screen.getByRole("button", { name: "Update shared page" }));
       expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe("/flowcharts/c9");
       expect((vi.mocked(apiFetch).mock.calls[0][1] as { method: string }).method).toBe("PUT");
+    });
+
+    it("keeps the saved chart identity when edited data renames the value column", async () => {
+      const renamed = {
+        name: "renamed.csv",
+        columns: ["year", "amount"],
+        rows: [{ year: 2025, amount: 10 }, { year: 2026, amount: 20 }],
+      };
+      const config = { timeColumn: "time", valueColumn: "value", preset: "line" as const };
+      vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "c9", is_published: true, public_slug: "zzz" });
+      const user = userEvent.setup();
+      renderPage({ dataset: renamed, preset: "line", title: "Mine", row: { id: "c9", sharedPath: "/p/zzz" }, config });
+      expect(await screen.findByText(/Changed since saved/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Update shared page" }));
+      expect(vi.mocked(apiFetch).mock.calls[0][0]).toBe("/flowcharts/c9");
+      const init = vi.mocked(apiFetch).mock.calls[0][1] as { json: { json_data: { config: { valueColumn: string; timeColumn: string } } } };
+      expect(init.json.json_data.config.valueColumn).toBe("amount");
+      expect(init.json.json_data.config.timeColumn).toBe("year");
     });
 
     it("?row= for something that is not a chart says so", async () => {

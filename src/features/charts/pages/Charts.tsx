@@ -20,6 +20,7 @@ import { buildChartView } from "../services/chartView";
 import { useAuth } from "../../../auth/AuthProvider";
 import { ChartOptionsPanel } from "../components/ChartOptionsPanel";
 import { PRESET_COLUMN_REQUIREMENTS } from "../sonification/presets";
+import { chartCache, graphCache, thumbCache } from "../../../components/dashboard/thumbCache";
 
 // Olli (and its styles) load only when a chart is shown, so they stay out of the main bundle.
 const OlliView = React.lazy(() => import("../olli/OlliView"));
@@ -179,9 +180,19 @@ function FromHandoff() {
   // Back from correcting a saved chart's data in Create: it is still that saved chart.
   const row = navState?.row as { id?: unknown; sharedPath?: unknown } | undefined;
   const config = navState?.config as SonificationConfig | undefined;
+  let remappedConfig = config;
+  if (dataset && config) {
+    const mapped = autoMapColumnsForPreset(dataset, config.preset);
+    remappedConfig = {
+      ...config,
+      valueColumn: dataset.columns.includes(config.valueColumn ?? "") ? config.valueColumn : mapped.valueColumn,
+      timeColumn: dataset.columns.includes(config.timeColumn ?? "") ? config.timeColumn : mapped.timeColumn,
+      categoryColumn: dataset.columns.includes(config.categoryColumn ?? "") ? config.categoryColumn : mapped.categoryColumn,
+    };
+  }
   const saved =
-    dataset && typeof row?.id === "string" && config && dataset.columns.includes(config.valueColumn ?? "")
-      ? { id: row.id, config, sharedPath: typeof row.sharedPath === "string" ? row.sharedPath : null, edited: true }
+    dataset && typeof row?.id === "string" && remappedConfig
+      ? { id: row.id, config: remappedConfig, sharedPath: typeof row.sharedPath === "string" ? row.sharedPath : null, edited: true }
       : null;
   return <Visualizations handoff={{ title, file, choice, dataset, preset, sharing, keepImage, imagePublic, saved }} />;
 }
@@ -265,6 +276,15 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
       let row: SavedChartRow;
       if (savedRow) {
         row = await updateChart(savedRow.id, body);
+        thumbCache.delete(savedRow.id);
+        chartCache.delete(savedRow.id);
+        graphCache.delete(savedRow.id);
+        if (savedRow.sharedPath) {
+          const publicId = `p:${savedRow.sharedPath.replace(/^\/p\//, "")}`;
+          thumbCache.delete(publicId);
+          chartCache.delete(publicId);
+          graphCache.delete(publicId);
+        }
       } else {
         row = await createChart({
           ...body,
