@@ -18,3 +18,7 @@ export const kindLabel = (kind: string): string => FIGURE_KINDS.find((k) => k.va
 
 /** Only circuits are read and confirmed so far; the other kinds come later. */
 export const isReadable = (kind: string): boolean => kind === "circuit";
+
+/** Described, not read: pictures, tables, equations and other diagrams get alt text and a long description. */
+export const isDescribed = (kind: string): boolean =>
+  ["table", "equation", "other_diagram", "illustration", "photograph"].includes(kind);
