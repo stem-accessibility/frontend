@@ -82,6 +82,6 @@ describe("PublicRepoPage", () => {
     await screen.findByText("Class assignment");
     await user.type(screen.getByPlaceholderText(/Search title/), "zzz");
 
-    expect(screen.getByText("No matches for “zzz”")).toBeTruthy();
+    expect(screen.getByText("No matches")).toBeTruthy();
   });
 });

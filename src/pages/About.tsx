@@ -42,6 +42,17 @@ const About: React.FC = () => {
           </p>
         </section>
 
+        {/* AI use */}
+        <section className="about__section" aria-labelledby="ai-title">
+          <h2 id="ai-title" className="about__h2">
+            How AI is used
+          </h2>
+          <p className="about__p">
+            A picture is sent to an AI model only when you choose the AI option when you upload it. Only providers that
+            keep no data are used (zero data retention). These providers are not FERPA approved.
+          </p>
+        </section>
+
         {/* The problem */}
         <section className="about__section" aria-labelledby="problem-title">
           <h2 id="problem-title" className="about__h2">

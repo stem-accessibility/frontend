@@ -17,7 +17,7 @@ export default function TryPage() {
       <div className="try-page" style={{ maxWidth: 720, margin: "24px auto", padding: "0 16px" }}>
         <h1>You are signed in</h1>
         <p>
-          Try it is for people without an account. <Link to="/create">Create a STEM image</Link> from your
+          Try it is for people without an account. <Link to="/upload">Upload a STEM image</Link> from your
           account instead, where you choose who can see it.
         </p>
       </div>

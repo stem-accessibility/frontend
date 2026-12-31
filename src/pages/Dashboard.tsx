@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-//import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import FlowchartCard, { type FlowchartRow } from "../components/dashboard/FlowchartCard";
 import DashboardToolbar from "../components/dashboard/DashboardToolbar";
@@ -44,6 +44,8 @@ export default function Dashboard() {
     }
   }, []);
 
+  const [loaded, setLoaded] = useState(false);
+
   // Fetch data
   useEffect(() => {
     (async () => {
@@ -52,6 +54,7 @@ export default function Dashboard() {
         setStatus("Loading…");
         const data = await apiFetch<FlowchartRow[]>("/flowcharts");
         setRows(data);
+        setLoaded(true);
         setStatus(`Loaded ${data.length}`);
       } catch (e: unknown) {
         setStatusKind("error");
@@ -227,7 +230,7 @@ export default function Dashboard() {
             </div>
       {claimedNotice && (
         <p className="dashboard-notice" role="status">
-          The STEM image you made while trying it is now in your account.
+          Your Try it image is now in your account.
         </p>
       )}
           </div>
@@ -276,6 +279,14 @@ export default function Dashboard() {
          
         />
       </div>
+
+      {loaded && rows.length === 0 && (
+        <div className="dashboard-empty">
+          <Link className="btn" to="/upload">
+            Upload a STEM image
+          </Link>
+        </div>
+      )}
 
       <div className="dashboard-grid" aria-label="STEM image list">
         {pageRows.map((r) => (

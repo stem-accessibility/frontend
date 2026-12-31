@@ -51,7 +51,7 @@ export default function SlideDeckUploadPage() {
 
   return (
     <div className="deck-page">
-      <Link to="/create">Back</Link>
+      <Link to="/upload">Back</Link>
       <h1>Upload a slide deck</h1>
       <p>
         Upload a PDF export. We find complete diagrams and create a description

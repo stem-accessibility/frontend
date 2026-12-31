@@ -885,7 +885,7 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSavePending]);
 
-  const handleReUpload = () => navigate("/create");
+  const handleReUpload = () => navigate("/upload");
 
   if (circuitRecord) return <CircuitEditor key={circuitRecord.flowchart_id} record={circuitRecord} />;
   if (fixedRecord) return <FixedShapeView record={fixedRecord.record} type={fixedRecord.type} />;

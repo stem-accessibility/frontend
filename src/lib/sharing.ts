@@ -19,7 +19,7 @@ export const SHARING_OPTIONS: { value: Sharing; label: string; help: string }[] 
   },
 ];
 
-export const DEFAULT_SHARING: Sharing = "public";
+export const DEFAULT_SHARING: Sharing = "link";
 
 export const IMAGE_SHARING_HELP =
   "Check if you want to share the source image alongside the accessible version (and have the right to do so).";

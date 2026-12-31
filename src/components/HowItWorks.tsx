@@ -14,8 +14,9 @@ const HowItWorks: React.FC = () => (
         </h2>
 
         <p className="home-section__lead">
-          Start from the STEM image you already have. STEM-Accessibility converts it into structured data, lets you verify it in a
-          visual editor, and publishes accessible representations via a permanent link.
+          Upload lets you upload a STEM image or slide deck, which is converted into descriptive text, and when
+          possible, structured data (which you can edit). Create lets you create structured data from scratch. In
+          either case, you are given a permalink to an image and other accessible representations.
         </p>
       </header>
 
@@ -25,10 +26,9 @@ const HowItWorks: React.FC = () => (
         <li className="how-step">
           <div className="how-step__meta">
             <div className="how-step__kicker">Step 1</div>
-            <h3 className="how-step__title">Upload your original STEM image</h3>
+            <h3 className="how-step__title">Upload your original STEM image or slide deck</h3>
             <p className="how-step__desc">
-              Bring an existing image or PDF export. We extract the underlying nodes, edges, and labels into a
-              structured representation.
+              We extract the data and generate accessible formats.
             </p>
           </div>
 
@@ -53,11 +53,8 @@ const HowItWorks: React.FC = () => (
         <li className="how-step">
           <div className="how-step__meta">
             <div className="how-step__kicker">Step 2</div>
-            <h3 className="how-step__title">Verify in the visual editor</h3>
-            <p className="how-step__desc">
-              Review and correct structure (nodes/edges) and wording. This step ensures the accessible outputs are
-              accurate and audit-ready.
-            </p>
+            <h3 className="how-step__title">Check the descriptive text and verify in the visual editor (if available for this data type)</h3>
+            
           </div>
 
           <figure className="how-step__card">
@@ -81,10 +78,10 @@ const HowItWorks: React.FC = () => (
         <li className="how-step">
           <div className="how-step__meta">
             <div className="how-step__kicker">Step 3</div>
-            <h3 className="how-step__title">Publish accessible representations</h3>
+            <h3 className="how-step__title">Publish a permalink</h3>
             <p className="how-step__desc">
-             Share a permalink with a long description, structured data representing the STEM image, a keyboard-navigable view, and a tactile graphic ready for printing.
-</p>
+             You can choose to make it available publicly, only to people with the link, or keep it private.
+            </p>
 
             <Link
               className="how-step__link"

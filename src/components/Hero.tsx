@@ -22,33 +22,29 @@ const Hero: React.FC = () => {
         </h1>
 
         <p className="hero__subtitle">
-        STEM-Accessibility helps teams generate accessible representations of STEM images such as flowcharts, trees, lists, and arrays. These representations are grounded in accessibility research and were iteratively designed and evaluated with blind and visually impaired users:  
-        <a href="https://www.briannawimer.com/publications/2026-01-01-CHI-26" className="hero__link"> [see the research]</a>.
-      </p>
+          Generate accessible representations of STEM images such as flowcharts, trees, lists, and arrays.
+        </p>
 
 
         <ul className="hero__bullets" aria-label="Key capabilities">
-          <li>Turn existing STEM images into structured, accessible representations  </li>
-          <li>Explore STEM images through text, keyboard navigation, and touch </li>
+          <li>Turn existing STEM images into structured data with associated, accessible representations</li>
+          <li>Lets people explore STEM images through text, keyboard navigation, and touch</li>
           <li>Share one link that works across different access needs</li>
         </ul>
 
         <div className="hero__actions">
           {user ? (
-            <Link className="btn hero__cta" to="/create">
-              Create a STEM image
+            <Link className="btn hero__cta" to="/upload">
+              Upload a STEM image or slide deck
             </Link>
           ) : (
             <Link className="btn hero__cta" to="/login">
               Log in or sign up to create
             </Link>
           )}
-          <Link
-          className="btn btn--secondary hero__secondary"
-          to={REPS_HUB_URL}
-        >
-          See what you get
-        </Link>
+          <Link className="btn btn--secondary hero__secondary" to="/try">
+            Try it out
+          </Link>
           <Link className="btn btn--outline hero__secondary" to="/browse">
             Browse public STEM images
           </Link>
@@ -57,7 +53,7 @@ const Hero: React.FC = () => {
         <p className="hero__fineprint">
           {user
             ? "Your STEM images and shared pages are listed on your dashboard."
-            : "Free to sign up. Images you upload are processed automatically and saved to your account."}
+            : "Free to sign up. All LLM use is optional, and disclosed."}
         </p>
       </div>
 

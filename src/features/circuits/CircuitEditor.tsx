@@ -128,7 +128,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
         <h1 id={`${id}-h`}>Circuit editor</h1>
         <p role="alert">
           This STEM image is saved as a circuit but its circuit is missing, so it can&apos;t be edited
-          here. <Link to="/create">Create it again from the picture</Link>.
+          here. <Link to="/upload">Upload the picture again</Link>.
         </p>
       </section>
     );

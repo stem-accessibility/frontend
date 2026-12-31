@@ -32,6 +32,11 @@ export function foundTypeOf(kind: string): FoundType {
 export const FINDABLE_MIME = ["image/png", "image/jpeg", "image/webp"];
 export const FINDABLE_ACCEPT = FINDABLE_MIME.join(",");
 
+/** Why this file cannot be looked at, in words for the person, or "" when it can. */
+export function finderFileProblem(file: File): string {
+  return FINDABLE_MIME.includes(file.type) ? "" : `${file.name} is not a PNG, JPEG or WebP picture. Choose one of those.`;
+}
+
 /**
  * Ask what kind of figure the picture is. `signal` stops waiting when the page is left. Rejects
  * with the server's own message, which is written for people ("choose the type yourself").

@@ -22,6 +22,7 @@ import PublicDeckPage from "../features/decks/pages/PublicDeckPage";
 import Dashboard from "../pages/Dashboard";
 import AccountPage from "../pages/AccountPage";
 import CreatePage from "../pages/CreatePage";
+import UploadPage from "../pages/UploadPage";
 import SlideDeckUploadPage from "../features/decks/slide-decks-demo/SlideDeckUploadPage";
 import SlideDeckResultsPage from "../features/decks/slide-decks-demo/SlideDeckResultsPage";
 import LectureDecksPage from "../features/decks/pages/LectureDecksPage";
@@ -108,7 +109,14 @@ export default function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route path="/upload" element={<Navigate to="/create" replace />} />
+      <Route
+        path="/upload"
+        element={
+          <RequireAuth>
+            <UploadPage />
+          </RequireAuth>
+        }
+      />
       <Route path="/create/markdown" element={<Navigate to="/create" replace />} />
       <Route
         path="/create"
