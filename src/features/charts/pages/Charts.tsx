@@ -93,7 +93,7 @@ export default function Charts() {
 
 function Visualizations({ handoff }: { handoff: Handoff }) {
   const { title: startingTitle, file, choice } = handoff;
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
 
   const initialPreset = handoff.preset ?? "line";
   const [dataset, setDataset] = useState<ParsedDataset | null>(handoff.dataset);
@@ -133,8 +133,8 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
     );
   };
 
-  const read = useChartPictureRead({ file, choice, signedIn: !!user, onExtracted: handleChartImageRead });
-  const seconds = useElapsedSeconds(read.phase === "reading");
+  const read = useChartPictureRead({ file, choice, signedIn: !!user, authLoading, onExtracted: handleChartImageRead });
+  const seconds = useElapsedSeconds(read.phase === "reading" && !authLoading);
   const pictureUrl = usePictureUrl(file);
 
   // A link describes the chart as it was saved, so editing anything makes the old one stale.
@@ -194,10 +194,16 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
       {/* One line says where the reading is. Only the words are announced, not the seconds counter. */}
       {file && read.phase === "reading" && (
         <p role="status" className="hint">
-          Processing the chart.{" "}
-          <span aria-hidden="true" className="charts-reading__timer">
-            {seconds} s
-          </span>
+          {authLoading ? (
+            "Checking sign-in."
+          ) : (
+            <>
+              Processing the chart.{" "}
+              <span aria-hidden="true" className="charts-reading__timer">
+                {seconds} s
+              </span>
+            </>
+          )}
         </p>
       )}
       {file && read.phase === "done" && (

@@ -53,12 +53,13 @@ export function useChartPictureRead(opts: {
   file: File | null;
   choice: "local" | "ai";
   signedIn: boolean;
+  authLoading: boolean;
   onExtracted: (result: ChartExtractionResult, file: File) => void;
 }): PictureRead {
-  const { file, choice, signedIn, onExtracted } = opts;
+  const { file, choice, signedIn, authLoading, onExtracted } = opts;
   const [state, setState] = useState<PictureRead>({
     phase: file ? "reading" : "idle",
-    text: file ? "Processing the chart." : "",
+    text: file ? (authLoading ? "Checking sign-in." : "Processing the chart.") : "",
     warnings: [],
   });
   const started = useRef(false);
@@ -66,7 +67,7 @@ export function useChartPictureRead(opts: {
   onExtractedRef.current = onExtracted;
 
   useEffect(() => {
-    if (!file || started.current) return;
+    if (!file || authLoading || started.current) return;
     started.current = true;
     (async () => {
       try {
@@ -93,7 +94,9 @@ export function useChartPictureRead(opts: {
         setState({ phase: "failed", text: messageOf(e, "The chart could not be read."), warnings: [] });
       }
     })();
-  }, [file, choice, signedIn]);
+  }, [file, choice, signedIn, authLoading]);
 
-  return state;
+  return authLoading && file && state.phase === "reading"
+    ? { ...state, text: "Checking sign-in." }
+    : state;
 }

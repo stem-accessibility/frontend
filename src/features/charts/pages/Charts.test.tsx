@@ -7,12 +7,16 @@ import axe from "axe-core";
 
 vi.mock("../../../lib/api", () => ({ apiFetch: vi.fn(), apiUpload: vi.fn(), publicFetch: vi.fn() }));
 vi.mock("../../../lib/guest", () => ({ guestFetch: vi.fn() }));
-vi.mock("../../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "u" } }) }));
+const auth = vi.hoisted(() => ({
+  state: { user: { id: "u" } as { id: string } | null, isLoading: false },
+}));
+vi.mock("../../../auth/AuthProvider", () => ({ useAuth: () => auth.state }));
 vi.mock("../olli/OlliView", () => ({ default: () => null }));
 // recharts is an ES module the test runner cannot load, and nothing here looks at the drawing.
 vi.mock("../components/VisualChart", () => ({ default: () => null }));
 
 import { apiFetch, apiUpload } from "../../../lib/api";
+import { guestFetch } from "../../../lib/guest";
 import Charts from "./Charts";
 
 const picture = () => new File([new Uint8Array([137, 80, 78, 71])], "stacked.png", { type: "image/png" });
@@ -46,6 +50,8 @@ const result = (over: object = {}) => ({
 
 describe("Visualizations page", () => {
   beforeEach(() => {
+    auth.state.user = { id: "u" };
+    auth.state.isLoading = false;
     URL.createObjectURL = vi.fn(() => "blob:picture");
     URL.revokeObjectURL = vi.fn();
   });
@@ -70,6 +76,45 @@ describe("Visualizations page", () => {
     expect(path).toBe("/jobs/extract-chart");
     expect(form.get("allow_llm")).toBe("false");
     expect(apiUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for auth resolution before routing extraction to the signed-in endpoint", async () => {
+    auth.state.user = null;
+    auth.state.isLoading = true;
+    vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
+    vi.mocked(apiFetch).mockResolvedValue(result());
+    const page = renderPage({ file: picture(), choice: "local", title: "Sales" });
+
+    expect(screen.getByRole("status").textContent).toBe("Checking sign-in.");
+    expect(apiUpload).not.toHaveBeenCalled();
+    expect(guestFetch).not.toHaveBeenCalled();
+
+    auth.state.user = { id: "u" };
+    auth.state.isLoading = false;
+    page.rerender(
+      <MemoryRouter initialEntries={[{ pathname: "/charts", state: { file: picture(), choice: "local", title: "Sales" } }]}>
+        <Routes>
+          <Route path="/charts" element={<Charts />} />
+          <Route path="/upload" element={<p>upload page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/Read 3 rows/);
+    expect(apiUpload).toHaveBeenCalledTimes(1);
+    expect((vi.mocked(apiUpload).mock.calls[0] as [string, FormData])[0]).toBe("/jobs/extract-chart");
+    expect(guestFetch).not.toHaveBeenCalled();
+  });
+
+  it("routes an auth-resolved guest through the guest extraction endpoint", async () => {
+    auth.state.user = null;
+    vi.mocked(guestFetch).mockResolvedValue(result().result);
+    renderPage({ file: picture(), choice: "local", title: "Sales" });
+
+    await screen.findByText(/Read 3 rows/);
+    expect(guestFetch).toHaveBeenCalledTimes(1);
+    expect((vi.mocked(guestFetch).mock.calls[0] as [string, RequestInit])[0]).toBe("/guest/extract-chart");
+    expect(apiUpload).not.toHaveBeenCalled();
   });
 
   it("with the AI choice from Upload, the AI model may be used", async () => {
