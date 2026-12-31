@@ -212,6 +212,25 @@ export async function readBox(deckId: string, diagramId: string, opts: { signal?
   return pollJob<{ diagram_id: string; title?: string; dropped?: boolean }>(job.job_id, opts);
 }
 
+/** Make a box's picture now if it has none (no model). */
+export function cropBox(deckId: string, diagramId: string): Promise<DeckDiagram> {
+  return apiFetch<DeckDiagram>(`${diagramPath(deckId, diagramId)}/crop`, { method: "POST" });
+}
+
+/** The model's words for one box. Nothing is saved: the TA keeps, edits or ignores them. */
+export async function describeBox(deckId: string, diagramId: string, opts: { signal?: AbortSignal } = {}) {
+  const job = await apiFetch<{ job_id: number }>(`${diagramPath(deckId, diagramId)}/describe`, {
+    method: "POST",
+    ...(opts.signal ? { signal: opts.signal } : {}),
+  });
+  const done = await pollJob<{ diagram_id: string; short_alt?: string; summary?: string; dropped?: boolean }>(
+    job.job_id,
+    opts
+  );
+  if (done.dropped || !done.short_alt) throw new Error("The box changed while the description was being written. Try again.");
+  return { short_alt: done.short_alt, summary: done.summary ?? "" };
+}
+
 export function updateDiagram(
   deckId: string,
   diagramId: string,

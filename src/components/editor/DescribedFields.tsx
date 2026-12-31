@@ -25,6 +25,11 @@ type Props = {
   onNeedAccount: () => void;
   /** No picture yet and one can be chosen here: take the person to it. */
   onNeedPicture?: () => void;
+  /** Ask for the words some other way than sending `picture` (for a lecture deck box, which has its own route). */
+  describe?: (signal: AbortSignal) => Promise<WrittenDescription>;
+  /** The id of a sentence elsewhere on the page that already says where the picture goes. When given, the
+   *  sentence is not repeated here, and the button is described by that one. */
+  noteId?: string;
   /** What to say after the words are written. */
   nextStep: string;
   sourcePage: string;
@@ -61,12 +66,12 @@ export default function DescribedFields(p: Props) {
 
   async function writeForMe() {
     if (writeState === "working") return;
-    if (!picture && p.noPictureReason) return;
+    if (!picture && !p.describe && p.noPictureReason) return;
     if (!p.signedIn) {
       p.onNeedAccount();
       return;
     }
-    if (!picture) {
+    if (!picture && !p.describe) {
       p.onNeedPicture?.();
       return;
     }
@@ -77,13 +82,13 @@ export default function DescribedFields(p: Props) {
     const ask = new AbortController();
     writeAbort.current = ask;
     try {
-      const written = await writeDescription(picture, { signal: ask.signal });
+      const written = p.describe ? await p.describe(ask.signal) : await writeDescription(picture!, { signal: ask.signal });
       if (run !== writeRun.current) return;
       logResearchEvent({
         event_type: "Write_Description",
         editor_mode: "image",
         success: true,
-        event_data: { source_page: p.sourcePage, file_type: picture.type },
+        event_data: { source_page: p.sourcePage, file_type: picture?.type ?? "image/png" },
       });
       if (altText.trim() || longText.trim()) {
         // Never overwrite the person's own words without asking.
@@ -100,7 +105,7 @@ export default function DescribedFields(p: Props) {
     }
   }
 
-  const unavailable = !picture && !!p.noPictureReason;
+  const unavailable = !picture && !p.describe && !!p.noPictureReason;
   return (
     <>
       <div className="create-field">
@@ -149,11 +154,13 @@ export default function DescribedFields(p: Props) {
       </div>
 
       <div className="create-field">
-        <p id={`${id}-write-note`} className="create-hint">
-          Write it for me sends your picture to an AI model, through OpenRouter, which is set to use only providers that
-          keep no data (zero data retention). These providers are not FERPA approved. Do not use a picture with personal
-          or confidential information.
-        </p>
+        {!p.noteId && (
+          <p id={`${id}-write-note`} className="create-hint">
+            "Write it for me" sends your picture to an AI model, through OpenRouter, which is set to use only providers that
+            keep no data (zero data retention). These providers are not FERPA approved. Do not use a picture with personal
+            or confidential information.
+          </p>
+        )}
         {unavailable && (
           <p id={`${id}-write-why`} className="create-hint">
             {p.noPictureReason}
@@ -165,7 +172,7 @@ export default function DescribedFields(p: Props) {
             className="btn btn--outline"
             onClick={() => void writeForMe()}
             aria-disabled={writeState === "working" || unavailable || undefined}
-            aria-describedby={`${id}-write-note${unavailable ? ` ${id}-write-why` : ""}`}
+            aria-describedby={`${p.noteId ?? `${id}-write-note`}${unavailable ? ` ${id}-write-why` : ""}`}
           >
             Write it for me
           </button>

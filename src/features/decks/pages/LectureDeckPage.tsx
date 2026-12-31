@@ -11,6 +11,8 @@ import {
   findCircuits,
   getDeck,
   readBox,
+  describeBox,
+  updateDiagram,
   runLimited,
   saveBoxes,
   shareDeck,
@@ -21,7 +23,8 @@ import {
   type LectureDeckDetail,
 } from "../services/lectureDecks";
 import type { Sharing } from "../../../lib/sharing";
-import { isReadable, kindLabel } from "../services/figureKinds";
+import { isDescribed, isReadable, kindLabel } from "../services/figureKinds";
+import DeckDescribedCard from "../components/DeckDescribedCard";
 import "../components/lectureDecks.css";
 import "../../../components/access-reps/styles/AccessibleTable.css";
 
@@ -289,6 +292,41 @@ export default function LectureDeckPage() {
         : d
     );
 
+  // Write all: alt text and a description for every described box on a slide that has none yet. It never
+  // touches a box that already has words.
+  const [writing, setWriting] = useState<number | null>(null);
+  const writeAll = async (p: number, list: DeckDiagram[]) => {
+    const todo = list.filter((d) => !d.skipped && isDescribed(d.kind) && d.status !== "confirmed" && !(d.short_alt ?? "").trim());
+    if (todo.length === 0) return;
+    setError("");
+    setWriting(p);
+    setStatus(`Writing ${todo.length} ${todo.length === 1 ? "description" : "descriptions"} on slide ${p}. This usually takes a few seconds each.`);
+    const signal = leftRef.current.signal;
+    let wrote = 0;
+    let failed = 0;
+    await runLimited(todo, AT_ONCE, async (d) => {
+      try {
+        const w = await describeBox(deckId, d.diagram_id, { signal });
+        const full = await updateDiagram(deckId, d.diagram_id, {
+          title: (d.title ?? "") || d.what || "",
+          short_alt: w.short_alt,
+          summary: w.summary,
+        });
+        onDiagramChanged(full);
+        wrote += 1;
+      } catch (e) {
+        if (!isStopped(e)) failed += 1;
+      }
+    }, signal);
+    setWriting(null);
+    if (signal.aborted) return;
+    await reload().catch(() => undefined);
+    setStatus(
+      `Wrote ${wrote} ${wrote === 1 ? "description" : "descriptions"} on slide ${p}. Check each against the slide before you confirm.` +
+        (failed ? ` ${failed} couldn't be written; try those with Write it for me, or write them yourself.` : "")
+    );
+  };
+
   // --- step 4: share -----------------------------------------------------------------------------
   const [newTitle, setNewTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -324,7 +362,7 @@ export default function LectureDeckPage() {
     try {
       const r = await deleteDeck(deckId);
       navigate("/lecture-decks", {
-        state: { message: `Deleted. ${r.diagrams_kept_private} confirmed circuits stay in your STEM images, now private.` },
+        state: { message: `Deleted. ${r.diagrams_kept_private} confirmed images stay in your STEM images, now private.` },
       });
     } catch (e) {
       setError(circuitProblems(e).join(" "));
@@ -534,8 +572,9 @@ export default function LectureDeckPage() {
       {stage === "review" && (
         <section className="deck-panel" aria-label="Review and confirm">
           <p className="deck-hint">
-            Read each box, check what was read against the slide, correct it, and confirm. Each confirmed
-            circuit becomes its own STEM image with its own page, editor and long description.
+            Read each image or diagram, write the words for each picture, table or equation, check them against the
+            slide, and confirm. Each confirmed box becomes its own STEM image with its own page, editor and long
+            description.
           </p>
           <div className="deck-panel__row">
             <button type="button" className="btn" onClick={readAll} disabled={unread === 0 || reading.size > 0}>
@@ -543,12 +582,42 @@ export default function LectureDeckPage() {
             </button>
           </div>
           {deck.diagrams.length === 0 && <p>No boxes yet. Go back to step 2 and draw them.</p>}
+          {deck.diagrams.some((d) => !d.skipped && isDescribed(d.kind)) && (
+            <p id={`${id}-ai-note`} className="deck-hint">
+              Write it for me and Write all send the picture in a box to an AI model, through OpenRouter, which is set to
+              use only providers that keep no data (zero data retention). These providers are not FERPA approved. Do not
+              use slides with personal or confidential information.
+            </p>
+          )}
           {[...bySlide.entries()]
             .sort(([a], [b]) => a - b)
             .map(([p, list]) => (
               <div key={p} className="deck-panel">
+                {list.some((d) => !d.skipped && isDescribed(d.kind) && d.status !== "confirmed" && !(d.short_alt ?? "").trim()) && (
+                  <div className="deck-panel__row">
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      onClick={() => void writeAll(p, list)}
+                      aria-disabled={writing !== null || undefined}
+                      aria-describedby={`${id}-ai-note`}
+                    >
+                      Write all on slide {p}
+                    </button>
+                    <span className="deck-hint">Fills only the boxes that have no alt text yet.</span>
+                  </div>
+                )}
                 {list.map((d, i) =>
-                  d.skipped ? null : isReadable(d.kind) ? (
+                  d.skipped ? null : isDescribed(d.kind) ? (
+                    <DeckDescribedCard
+                      key={d.diagram_id}
+                      deckId={deckId}
+                      diagram={d}
+                      number={i + 1}
+                      noteId={`${id}-ai-note`}
+                      onChanged={onDiagramChanged}
+                    />
+                  ) : isReadable(d.kind) ? (
                     <DeckReviewCard
                       key={d.diagram_id}
                       deckId={deckId}
@@ -581,8 +650,8 @@ export default function LectureDeckPage() {
           <section className="deck-panel" aria-labelledby={`${id}-share`}>
             <h3 id={`${id}-share`}>Share with your students</h3>
             <p className="deck-hint">
-              Students get one page listing each confirmed circuit, with its alt text and a link to every
-              accessible version. Confirmed circuits follow the deck: anyone with the link can open them
+              Students get one page listing each confirmed image or diagram, with its alt text and a link to every
+              accessible version. Confirmed images or diagrams follow the deck: anyone with the link can open them
               while the deck is shared, and they are private when it isn&apos;t. Students don&apos;t need
               an account.
             </p>
@@ -595,11 +664,11 @@ export default function LectureDeckPage() {
               openLabel="Open the student page"
             />
             {confirmed.length === 0 && (
-              <p className="deck-warning">No circuits are confirmed yet, so the student page would be empty.</p>
+              <p className="deck-warning">No images or diagrams are confirmed yet, so the student page would be empty.</p>
             )}
             {confirmed.length > 0 && (
               <>
-                <h4>Confirmed circuits</h4>
+                <h4>Confirmed images or diagrams</h4>
                 <ul>
                   {confirmed.map((d) => (
                     <li key={d.diagram_id}>
