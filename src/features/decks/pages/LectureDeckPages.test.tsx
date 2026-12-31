@@ -202,7 +202,7 @@ describe("/lecture-decks/:id", () => {
     });
     const user = userEvent.setup();
     at("/lecture-decks/d1");
-    await user.click(await screen.findByRole("button", { name: "Find figures on the slides not looked at yet" }));
+    await user.click(await screen.findByRole("button", { name: "Find figures with AI" }));
     await waitFor(() => expect(screen.getByText(/^Done\. Found 4 figures\./)).toBeTruthy());
     expect(findCircuits).toHaveBeenCalledTimes(5);
     expect(most).toBe(3);
@@ -218,7 +218,7 @@ describe("/lecture-decks/:id", () => {
     vi.mocked(findCircuits).mockReturnValue(finding.promise);
     const user = userEvent.setup();
     at("/lecture-decks/d1");
-    await user.click(await screen.findByRole("button", { name: "Find figures on the slides not looked at yet" }));
+    await user.click(await screen.findByRole("button", { name: "Find figures with AI" }));
     await user.click(screen.getByRole("button", { name: "2. Check the boxes" }));
     await user.click(await screen.findByRole("button", { name: "Add a box" }));
     expect(screen.getByText("Unsaved boxes")).toBeTruthy();
@@ -246,7 +246,7 @@ describe("/lecture-decks/:id", () => {
     vi.mocked(findCircuits).mockResolvedValue({ page: 1, found: 1, skipped: 2, regions: [] });
     const user = userEvent.setup();
     at("/lecture-decks/d1");
-    await user.click(await screen.findByRole("button", { name: "Find figures on the slides not looked at yet" }));
+    await user.click(await screen.findByRole("button", { name: "Find figures with AI" }));
     await waitFor(() => expect(screen.getByText(/10 decorative pictures were set aside/)).toBeTruthy());
   });
 
@@ -542,6 +542,64 @@ describe("/lecture-decks/:id", () => {
     await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "fx"), { timeout: 5000 });
   }, 12000);
 
+  it("a read circuit with alt text but no long description still gets one and becomes an image by itself", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram({ diagram_id: "e2" })] }));
+    vi.mocked(getDiagram).mockResolvedValue({
+      ...diagram({ diagram_id: "e2" }),
+      result: { json_data: halfAdder as never, title: "Half adder", short_alt: "My alt.", summary: "" },
+    });
+    vi.mocked(updateDiagram).mockResolvedValue({ ...diagram({ diagram_id: "e2" }), result: null });
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: diagram({ diagram_id: "e2", status: "confirmed", flowchart_id: "f9" }), flowchart_id: "f9", created: true });
+    at("/lecture-decks/d1");
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "e2"), { timeout: 5000 });
+    expect(vi.mocked(updateDiagram).mock.calls.at(-1)![2]).toMatchObject({ short_alt: "My alt." });
+    expect(String(vi.mocked(updateDiagram).mock.calls.at(-1)![2].summary).length).toBeGreaterThan(0);
+  }, 12000);
+
+  it("review goes one slide at a time, and Next slide moves to the next one's boxes", async () => {
+    const a = diagram({ diagram_id: "s1", page: 1, kind: "photograph", status: "draft", has_result: false, has_crop: true, short_alt: null });
+    const b = diagram({ diagram_id: "s2", page: 2, kind: "equation", status: "draft", has_result: false, has_crop: true, short_alt: null });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [a, b] }));
+    vi.mocked(getDiagram).mockImplementation(async (_d, id) => ({ ...(id === "s1" ? a : b), result: null }));
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    expect(await screen.findByRole("heading", { level: 3, name: "Slide 1" })).toBeTruthy();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: /Slide 1, box 1: Photograph/ })).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "Next slide" })[0]);
+    expect(await screen.findByRole("heading", { name: /Slide 2, box 1: Equation/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /Slide 1, box 1/ })).toBeNull();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Slide 2"));
+  });
+
+  it("a circuit card shows the original and the circuit drawn from what was read side by side", async () => {
+    const box = diagram({ diagram_id: "cc", has_crop: true });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: { json_data: halfAdder as never, title: "Half adder", short_alt: "A.", summary: "## S\nAdds." } });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    const { container } = at("/lecture-decks/d1");
+    const card = await screen.findByRole("article");
+    expect(await within(card).findByText("From the slide")).toBeTruthy();
+    expect(within(card).getByText("Drawn from what was read")).toBeTruthy();
+    expect(within(card).getByRole("img", { name: /(Circuit diagram drawn from|Tactile graphic of) the circuit we read/ })).toBeTruthy();
+    expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  });
+
+  it("the share step says which boxes are not STEM images yet, so students will not see them", async () => {
+    const circuit = diagram({ diagram_id: "c9", kind: "circuit", status: "done", has_result: true });
+    const ok = diagram({ diagram_id: "k", kind: "photograph", status: "confirmed", flowchart_id: "f1", short_alt: "A heart.", has_result: true });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "overview", diagrams: [circuit, ok] }));
+    vi.mocked(getDiagram).mockImplementation(async (_d, id) => ({ ...(id === "c9" ? circuit : ok), result: null }));
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    expect(await screen.findByText(/1 box is not a STEM image yet, so students will not see it/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Go to the first box that is not an image yet" }));
+    await waitFor(() => expect(document.activeElement?.id).toBe("box-c9"));
+    expect(screen.getByText("Read, but not a STEM image yet: it needs a long description.")).toBeTruthy();
+  });
+
   it("the share step warns about images with no alt text", async () => {
     const bare = diagram({ diagram_id: "n", kind: "photograph", status: "confirmed", flowchart_id: "f1", short_alt: "", has_result: true });
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "overview", diagrams: [bare] }));
@@ -633,7 +691,7 @@ describe("/lecture-decks/:id", () => {
     vi.mocked(findCircuits).mockReturnValue(new Promise(() => undefined));
     const user = userEvent.setup();
     const { unmount } = at("/lecture-decks/d1");
-    await user.click(await screen.findByRole("button", { name: "Find figures on the slides not looked at yet" }));
+    await user.click(await screen.findByRole("button", { name: "Find figures with AI" }));
     await waitFor(() => expect(findCircuits).toHaveBeenCalledTimes(3));
     const signals = vi.mocked(findCircuits).mock.calls.map((c) => (c[2] as { signal: AbortSignal }).signal);
     unmount();

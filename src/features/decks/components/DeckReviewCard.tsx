@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { CircuitPicture } from "../../circuits/views/CircuitLatex";
 import { circuitOf, descriptionMarkdown } from "../../circuits/circuitData";
 import { circuitProblems } from "../../circuits/circuits";
 import {
@@ -94,12 +95,17 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
           let t = full.result?.title ?? "";
           let a = full.result?.short_alt ?? "";
           let m = full.result?.summary ?? "";
-          if (c && full.status !== "confirmed" && !a.trim() && !m.trim()) {
-            // Nothing written yet: start from what the circuit says about itself, so there is something to check.
-            a = c.description.short_alt;
-            m = descriptionMarkdown(c.description);
-            if (!t.trim() && c.netlist.title) t = c.netlist.title;
-            setEdited(true);
+          if (c && full.status !== "confirmed") {
+            // Start from what the circuit says about itself, so there is something to check and nothing to
+            // confirm by hand. The long description is needed for a circuit, so it is always filled when empty;
+            // the alt text and title only when nothing has been written.
+            const nothingWritten = !a.trim() && !m.trim();
+            if (!m.trim()) m = descriptionMarkdown(c.description);
+            if (nothingWritten) {
+              a = c.description.short_alt;
+              if (!t.trim() && c.netlist.title) t = c.netlist.title;
+            }
+            if (nothingWritten || m !== (full.result?.summary ?? "")) setEdited(true);
           }
           setTitle(t);
           setShortAlt(a);
@@ -244,10 +250,16 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
   const heading = `Slide ${d.page}, box ${number}${d.title ? `: ${d.title}` : ""}`;
 
   return (
-    <article className="deck-card" aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`}>{heading}</h3>
+    <article className="deck-card" aria-labelledby={`box-${d.diagram_id}`}>
+      <h3 id={`box-${d.diagram_id}`} tabIndex={-1}>
+        {heading}
+      </h3>
       <p className="deck-card__status">
-        {reading ? STATUS_TEXT.processing : STATUS_TEXT[d.status]}
+        {reading
+          ? STATUS_TEXT.processing
+          : d.status === "done" && !summary.trim()
+            ? "Read, but not a STEM image yet: it needs a long description."
+            : STATUS_TEXT[d.status]}
         {d.status === "error" && d.error ? ` ${d.error}` : ""}
       </p>
       {d.stale && (
@@ -256,14 +268,22 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
         </p>
       )}
 
-      <div className="deck-card__body">
+      {/* The original and what was read from it, side by side and large, so they can be compared at a glance. */}
+      <div className="deck-card__compare">
         {crop && (
           <figure className="deck-card__crop">
-            <img src={crop} alt={`The box on slide ${d.page}, as cut from the slide.`} />
             <figcaption>From the slide</figcaption>
+            <img src={crop} alt={`The box on slide ${d.page}, as cut from the slide.`} />
           </figure>
         )}
-
+        {circuit && (
+          <figure className="deck-card__drawn">
+            <figcaption>Drawn from what was read</figcaption>
+            <CircuitPicture circuit={circuit} shortAlt={shortAlt} />
+          </figure>
+        )}
+      </div>
+      <div className="deck-card__body deck-card__body--fields">
         <div
           className="deck-card__fields"
           onBlur={(e) => {
