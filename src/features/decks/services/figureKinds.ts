@@ -19,6 +19,9 @@ export const kindLabel = (kind: string): string => FIGURE_KINDS.find((k) => k.va
 /** Only circuits are read and confirmed so far; the other kinds come later. */
 export const isReadable = (kind: string): boolean => kind === "circuit";
 
+/** Read into shapes and links by the same reader as the Upload page. */
+export const isStructured = (kind: string): boolean => ["flowchart", "tree", "bt", "ll"].includes(kind);
+
 /** Described, not read: pictures, tables, equations and other diagrams get alt text and a long description. */
 export const isDescribed = (kind: string): boolean =>
   ["table", "equation", "other_diagram", "illustration", "photograph"].includes(kind);

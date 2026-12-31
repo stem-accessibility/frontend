@@ -51,6 +51,9 @@ export type DeckDiagram = {
   title: string | null;
   short_alt: string | null;
   has_result: boolean;
+  /** Words the model drafted while it looked at the whole slide. A starting point, not saved words. */
+  draft_short_alt?: string | null;
+  draft_summary?: string | null;
 };
 
 /** What reading a box gave, plus the TA's corrections. */
@@ -347,6 +350,7 @@ export function slideList(pages: number[]): string {
 /** The plain words for a refused confirm's missing parts. */
 export const MISSING_LABEL: Record<string, string> = {
   circuit: "the circuit (read the box, or enter the netlist by hand)",
+  diagram: "the shapes and links (read the box first)",
   short_alt: "the alt text",
   summary: "the long description",
 };
