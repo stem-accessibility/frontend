@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { diagramTypeLabel, normalizeDiagramType, ALL_TYPES } from "../imageTypes/diagramTypes";
 import RepoFlowchartCard, { type RepoFlowchartRow } from "../components/dashboard/RepoFlowchartCard";
+import RepoDeckCard, { type RepoDeckRow } from "../components/dashboard/RepoDeckCard";
 import { publicFetch } from "../lib/api";
 import "./styles/PublicRepoPage.css";
 
@@ -24,6 +25,8 @@ function getErrorMessage(e: unknown) {
 
 export default function PublicRepoPage() {
   const [rows, setRows] = useState<RepoFlowchartRow[]>([]);
+  // A shared lecture deck is one item, linking to its student page.
+  const [decks, setDecks] = useState<RepoDeckRow[]>([]);
   const [status, setStatus] = useState("Loading…");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
   // Bumped by "Try again" to run the request once more.
@@ -43,15 +46,17 @@ export default function PublicRepoPage() {
         setStatus("Loading…");
 
         // Public endpoint; should NOT require auth
-        const data = await publicFetch<RepoFlowchartRow[]>("/repo", {
+        const all = await publicFetch<(RepoFlowchartRow | RepoDeckRow)[]>("/repo", {
           method: "GET",
           timeoutMs: REPO_LOAD_TIMEOUT_MS,
         });
 
         if (cancelled) return;
+        const data = all.filter((x): x is RepoFlowchartRow => (x as RepoDeckRow).item_type !== "deck");
+        setDecks(all.filter((x): x is RepoDeckRow => (x as RepoDeckRow).item_type === "deck"));
         setRows(data);
         setStatusKind("idle");
-        setStatus(`Loaded ${data.length}`);
+        setStatus(`Loaded ${all.length}`);
       } catch (e) {
         if (cancelled) return;
         setStatusKind("error");
@@ -67,8 +72,8 @@ export default function PublicRepoPage() {
 
   const types = useMemo(() => {
     const present = new Set(rows.map((r) => normalizeDiagramType(r.flowchart_type)));
-    return ["all", ...ALL_TYPES.map((t) => t.value).filter((v) => present.has(v))];
-  }, [rows]);
+    return ["all", ...ALL_TYPES.map((t) => t.value).filter((v) => present.has(v)), ...(decks.length ? ["deck"] : [])];
+  }, [rows, decks]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -83,10 +88,18 @@ export default function PublicRepoPage() {
     });
   }, [rows, query, typeFilter]);
 
+  const filteredDecks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (typeFilter !== "all" && typeFilter !== "deck") return [];
+    return decks.filter((d) => !q || `${d.title ?? ""} slide deck`.toLowerCase().includes(q));
+  }, [decks, query, typeFilter]);
+  const shown = filtered.filter(() => typeFilter !== "deck");
+  const total = rows.length + decks.length;
+
   const loaded = statusKind === "idle";
   const hasFilters = query.trim() !== "" || typeFilter !== "all";
   const countText = loaded
-    ? `Showing ${filtered.length} of ${rows.length} STEM ${rows.length === 1 ? "image" : "images"}`
+    ? `Showing ${shown.length + filteredDecks.length} of ${total} STEM ${total === 1 ? "image" : "images"}`
     : status;
 
   return (
@@ -110,7 +123,7 @@ export default function PublicRepoPage() {
               <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                 {types.map((t) => (
                   <option key={t} value={t}>
-                    {t === "all" ? "All types" : diagramTypeLabel(normalizeDiagramType(t))}
+                    {t === "all" ? "All types" : t === "deck" ? "Slide decks" : diagramTypeLabel(normalizeDiagramType(t))}
                   </option>
                 ))}
               </select>
@@ -156,8 +169,8 @@ export default function PublicRepoPage() {
               </button>
             </div>
           </div>
-        ) : filtered.length === 0 ? (
-          loaded && rows.length === 0 ? (
+        ) : shown.length + filteredDecks.length === 0 ? (
+          loaded && total === 0 ? (
             <div className="repo-empty">
               <div className="repo-empty__title">None available.</div>
               <div className="repo-empty__body">
@@ -186,7 +199,14 @@ export default function PublicRepoPage() {
             </div>
           )
         ) : (
-          filtered.map((r) => <RepoFlowchartCard key={r.flowchart_id} row={r} />)
+          <>
+            {shown.map((r) => (
+              <RepoFlowchartCard key={r.flowchart_id} row={r} />
+            ))}
+            {filteredDecks.map((d) => (
+              <RepoDeckCard key={d.deck_id} deck={d} />
+            ))}
+          </>
         )}
       </section>
     </main>
