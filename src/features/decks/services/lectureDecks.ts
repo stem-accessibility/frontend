@@ -57,7 +57,12 @@ export type DeckDiagram = {
 };
 
 /** What reading a box gave, plus the TA's corrections. */
-export type DiagramResult = Partial<CircuitResult> & { json_data?: FlowchartData };
+export type DiagramResult = Partial<CircuitResult> & {
+  json_data?: FlowchartData;
+  /** A chart read: the reader's own cautions, and whether the numbers were estimated from the picture. */
+  warnings?: string[];
+  values_are_estimated?: boolean;
+};
 
 export type DeckDiagramDetail = DeckDiagram & { result: DiagramResult | null };
 
@@ -351,6 +356,7 @@ export function slideList(pages: number[]): string {
 export const MISSING_LABEL: Record<string, string> = {
   circuit: "the circuit (read the box, or enter the netlist by hand)",
   diagram: "the shapes and links (read the box first)",
+  data: "the chart's data (read the box first)",
   short_alt: "the alt text",
   summary: "the long description",
 };

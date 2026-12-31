@@ -273,11 +273,11 @@ describe("/lecture-decks/:id", () => {
     ]);
   });
 
-  it("step 3 reads circuits, gives described and flowchart kinds their own card, and says charts can't be read yet", async () => {
+  it("step 3 reads circuits, gives described and flowchart kinds their own card, and says an unknown kind can't be read", async () => {
     const list = [
       diagram({ diagram_id: "c", kind: "circuit", status: "draft", has_result: false, attempts: 0, attempts_left: 2 }),
       diagram({ diagram_id: "p", kind: "photograph", status: "draft", has_result: false, what: "a heart" }),
-      diagram({ diagram_id: "f", kind: "chart", status: "draft", has_result: false, what: "a process" }),
+      diagram({ diagram_id: "f", kind: "describe_only", status: "draft", has_result: false, what: "a process" }),
       diagram({ diagram_id: "s", kind: "decorative", skipped: true, status: "draft", has_result: false }),
     ];
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: list }));
@@ -287,7 +287,7 @@ describe("/lecture-decks/:id", () => {
     expect(await screen.findByRole("button", { name: "Read the 1 box not read yet" })).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(2); // the circuit and the photograph
     expect(screen.getByRole("heading", { name: "Slide 1, box 2: Photograph, a heart" })).toBeTruthy();
-    expect(screen.getByText(/Chart \(a process\)\. Reading this kind of figure is not available yet/)).toBeTruthy();
+    expect(screen.getByText(/describe_only \(a process\)\. Reading this kind of figure is not available yet/)).toBeTruthy();
     // The agreement is said once, and the card's button is described by it.
     expect(screen.getAllByText(/Write it for me and Write all send the picture/)).toHaveLength(1);
   });
@@ -406,6 +406,88 @@ describe("/lecture-decks/:id", () => {
     await user.type(within(article).getByLabelText("Alt text"), "Words.");
     await user.click(within(article).getByRole("button", { name: "Confirm" }));
     expect(await within(article).findByText("Missing the shapes and links (read the box first).")).toBeTruthy();
+  });
+
+  it("a chart box is read with Read all, and its card shows the table, the estimates note and the warnings", async () => {
+    const box = diagram({
+      diagram_id: "c1", kind: "chart", status: "draft", has_result: false, has_crop: true, short_alt: null,
+      what: "a bar chart", attempts: 0, attempts_left: 2,
+      draft_short_alt: "A bar chart of sales by year.", draft_summary: "Sales rise.",
+    });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: null });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(readBox).mockResolvedValue({ diagram_id: "c1" });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article", { name: /Chart, a bar chart/ });
+    await waitFor(() => expect((within(article).getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A bar chart of sales by year."));
+    expect(within(article).getByText("Read the box to find the chart's data, then check the table and the words and confirm.")).toBeTruthy();
+    expect(within(article).queryByRole("table")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Read the 1 box not read yet" }));
+    await waitFor(() => expect(readBox).toHaveBeenCalledWith("d1", "c1", expect.anything()));
+  });
+
+  it("a read chart shows its data as a real table, says the values are estimates, and links to Visualizations", async () => {
+    const box = diagram({
+      diagram_id: "c1", kind: "chart", status: "done", has_result: true, has_crop: true, short_alt: null,
+      what: "a bar chart", attempts: 1, attempts_left: 1, draft_short_alt: "A bar chart.", draft_summary: "",
+    });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    const json_data = {
+      dataset: { columns: ["Year", "Sales"], rows: [{ Year: "2023", Sales: 14 }, { Year: "2024", Sales: 20 }] },
+      config: { preset: "bar" },
+    };
+    vi.mocked(getDiagram).mockResolvedValue({
+      ...box,
+      result: { json_data: json_data as never, values_are_estimated: true, warnings: ["The title could not be read."] },
+    });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(updateDiagram).mockResolvedValue({ ...box, short_alt: "A bar chart.", result: null });
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: { ...box, status: "confirmed", flowchart_id: "f9" }, flowchart_id: "f9", created: true });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article");
+    expect(await within(article).findByText("Read: a bar chart with 2 rows and 2 columns. Check the table and the words, then confirm.")).toBeTruthy();
+    const table = within(article).getByRole("table", { name: /What was read from the chart/ });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Year", "Sales"]);
+    expect(within(table).getByRole("cell", { name: "20" })).toBeTruthy();
+    expect(within(article).getByText("The values are estimates read from the picture. Check them against the chart.")).toBeTruthy();
+    expect(within(article).getByText("The title could not be read.")).toBeTruthy();
+    await user.click(within(article).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "c1"));
+    const link = await within(article).findByRole("link", { name: "Open it in Visualizations to fix the data" });
+    expect(link.getAttribute("href")).toBe("/charts?row=f9");
+  });
+
+  it("a chart that could not be read says so, and confirming names the missing data", async () => {
+    const box = diagram({ diagram_id: "c1", kind: "chart", status: "draft", has_result: false, has_crop: true, short_alt: null, attempts: 0, attempts_left: 2 });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: null });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(readBox).mockRejectedValue(new ApiError(400, "400 Bad Request: No data could be read from this chart.", { error: "No data could be read from this chart." }));
+    vi.mocked(updateDiagram).mockResolvedValue({ ...box, short_alt: "Words.", result: null });
+    vi.mocked(confirmDiagram).mockRejectedValue(new ApiError(409, "409 Conflict: missing", { missing: ["data"] }));
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article");
+    await user.click(within(article).getByRole("button", { name: "Read this box" }));
+    expect(await within(article).findByText(/Reading failed: No data could be read from this chart\./)).toBeTruthy();
+    await user.type(within(article).getByLabelText("Alt text"), "Words.");
+    await user.click(within(article).getByRole("button", { name: "Confirm" }));
+    expect(await within(article).findByText("Missing the chart's data (read the box first).")).toBeTruthy();
+  });
+
+  it("the review step with a read chart and its table has no axe violations", async () => {
+    const box = diagram({ diagram_id: "c1", kind: "chart", status: "done", has_result: true, has_crop: true, short_alt: null, what: "a bar chart", attempts: 1, attempts_left: 1 });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    const json_data = { dataset: { columns: ["Year", "Sales"], rows: [{ Year: "2023", Sales: 14 }] }, config: { preset: "bar" } };
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: { json_data: json_data as never, values_are_estimated: true, warnings: ["Check the axis."] } });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    const { container } = at("/lecture-decks/d1");
+    await screen.findByRole("table");
+    await screen.findByRole("img", { name: /as cut from the slide/ });
+    expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 
   it("the review step with a described card has no axe violations", async () => {
