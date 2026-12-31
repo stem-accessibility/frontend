@@ -593,14 +593,11 @@ export default function LectureDeckPage() {
             >
               Previous slide
             </button>
-            <button
-              type="button"
-              className="btn btn--outline"
-              disabled={page >= deck.slides.length || savingBoxes}
-              onClick={() => void switchSlide(page + 1)}
-            >
-              Next slide
-            </button>
+            {page < deck.slides.length && (
+              <button type="button" className="btn btn--outline" disabled={savingBoxes} onClick={() => void switchSlide(page + 1)}>
+                Next slide
+              </button>
+            )}
           </div>
           {slide.status === "error" && slide.detect_error && <p className="deck-warning">{slide.detect_error}</p>}
           <DeckBoxEditor
@@ -681,14 +678,11 @@ export default function LectureDeckPage() {
             <button type="button" className="btn btn--outline" disabled={reviewPage <= 1} onClick={() => goReview(reviewPage - 1)}>
               Previous slide
             </button>
-            <button
-              type="button"
-              className="btn btn--outline"
-              disabled={reviewPage >= deck.slides.length}
-              onClick={() => goReview(reviewPage + 1)}
-            >
-              Next slide
-            </button>
+            {reviewPage < deck.slides.length && (
+              <button type="button" className="btn btn--outline" onClick={() => goReview(reviewPage + 1)}>
+                Next slide
+              </button>
+            )}
           </div>
           {kindMsg && (
             <p role="status" className="deck-hint">
@@ -785,10 +779,10 @@ export default function LectureDeckPage() {
               hasImage
               publicPath={publicPath}
               onSave={saveSharing}
-              openLabel="Open the student page"
+              openLabel="Open the accessible page"
             />
             {confirmed.length === 0 && (
-              <p className="deck-warning">No images are ready yet, so the student page would be empty.</p>
+              <p className="deck-warning">No images are ready yet, so the accessible page would be empty.</p>
             )}
             {pending.length > 0 && (
               <p className="deck-warning" role="note">
@@ -874,7 +868,7 @@ export default function LectureDeckPage() {
             ) : (
               <div className="deck-warning" role="group" aria-label="Delete this deck">
                 <p>
-                  Delete the deck, its slides and its boxes? The student page stops working. The{" "}
+                  Delete the deck, its slides and its boxes? The accessible page stops working. The{" "}
                   {confirmed.length} confirmed {confirmed.length === 1 ? "circuit stays" : "circuits stay"} in
                   your STEM images and {confirmed.length === 1 ? "becomes" : "become"} private.
                 </p>

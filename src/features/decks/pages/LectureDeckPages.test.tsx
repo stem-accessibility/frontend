@@ -556,6 +556,20 @@ describe("/lecture-decks/:id", () => {
     expect(String(vi.mocked(updateDiagram).mock.calls.at(-1)![2].summary).length).toBeGreaterThan(0);
   }, 12000);
 
+  it("there is no Next slide button on the last slide, in review or when checking boxes", async () => {
+    const a = diagram({ diagram_id: "z1", page: 5, kind: "photograph", status: "draft", has_result: false, has_crop: true, short_alt: null });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [a] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...a, result: null });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    await screen.findByRole("heading", { level: 3, name: "Slide 1" });
+    for (let n = 0; n < 4; n++) await user.click(screen.getAllByRole("button", { name: "Next slide" })[0]);
+    await screen.findByRole("heading", { level: 3, name: "Slide 5" });
+    expect(screen.queryByRole("button", { name: "Next slide" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Previous slide" })).toBeTruthy();
+  }, 15000);
+
   it("a kind that was got wrong can be changed while reviewing; the box starts over as the new kind", async () => {
     const box = diagram({ diagram_id: "k1", kind: "photograph", status: "draft", has_result: false, has_crop: true, short_alt: null });
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
@@ -784,7 +798,7 @@ describe("/d/:slug", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("the student page has no axe violations", async () => {
+  it("the accessible page has no axe violations", async () => {
     vi.mocked(getPublicDeck).mockResolvedValue({
       title: "Week 3",
       slides: 12,
