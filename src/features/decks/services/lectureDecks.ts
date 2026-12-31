@@ -16,7 +16,7 @@ export type DiagramStatus = "draft" | "processing" | "done" | "error" | "confirm
 /** [x0, y0, x1, y1] in 0 to 1000 slide coordinates, top left to bottom right. */
 export type Box = [number, number, number, number];
 
-export type DeckRegion = { box: Box; in_scope: boolean; kind: string; what: string };
+export type DeckRegion = { box: Box; in_scope: boolean; kind: string; diagram_type?: string; what: string; context?: string };
 
 export type DeckSlide = {
   page: number;
@@ -31,7 +31,12 @@ export type DeckSlide = {
 export type DeckDiagram = {
   diagram_id: string;
   page: number;
+  /** The figure kind: circuit, flowchart, ..., photograph, decorative. */
   kind: string;
+  /** Set aside: decorative when found, or skipped by the person. Not read, confirmed or shown to students. */
+  skipped: boolean;
+  what: string | null;
+  context: string | null;
   box: Box;
   origin: "found" | "drawn";
   status: DiagramStatus;
@@ -75,7 +80,7 @@ export type LectureDeck = {
   has_pending_resync: boolean;
   created_at: string | null;
   updated_at: string | null;
-  counts: { slides: number; diagrams: number; read: number; confirmed: number };
+  counts: { slides: number; diagrams: number; skipped: number; read: number; confirmed: number };
 };
 
 export type LectureDeckDetail = LectureDeck & {
@@ -182,13 +187,13 @@ export async function diagramImage(deckId: string, diagramId: string): Promise<s
 /** Find the circuits on one slide. Resolves when the job is done, with how many boxes it added. */
 export async function findCircuits(deckId: string, page: number, opts: { signal?: AbortSignal } = {}) {
   const job = await apiFetch<{ job_id: number }>(`${deckPath(deckId)}/slides/${page}/detect`, { method: "POST" });
-  return pollJob<{ page: number; found: number; regions: DeckRegion[] }>(job.job_id, opts);
+  return pollJob<{ page: number; found: number; skipped: number; regions: DeckRegion[] }>(job.job_id, opts);
 }
 
 export function saveBoxes(
   deckId: string,
   page: number,
-  boxes: { diagram_id?: string; box: Box }[],
+  boxes: { diagram_id?: string; box: Box; kind?: string; skipped?: boolean }[],
   confirm = false
 ): Promise<{ page: number; status: SlideStatus; diagrams: DeckDiagram[] }> {
   return apiFetch(`${deckPath(deckId)}/slides/${page}/boxes`, {
