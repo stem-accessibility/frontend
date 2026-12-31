@@ -1,4 +1,4 @@
-// The braille file for one STEM image, built the same way on shared pages and in Export.
+// The braille file for one figure, built the same way on shared pages and in Export.
 
 import type { FlowchartData } from "../types/types";
 import { buildBrailleDocument, type BrailleDocument } from "./document";
@@ -34,7 +34,7 @@ export function stemImageBraille(input: StemImageBrailleInput): BrailleDocument 
   const circuit = circuitOf(input.data);
   const circuitKey = circuit ? (circuit.tactile.key ?? []) : null;
   return buildBrailleDocument({
-    title: input.title?.trim() || "STEM image",
+    title: input.title?.trim() || "Figure",
     altText: input.shortAlt,
     longDescription: input.summary,
     key:

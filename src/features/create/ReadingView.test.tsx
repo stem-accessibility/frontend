@@ -18,14 +18,14 @@ describe("ReadingView", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("names the picture, says what is happening in one status line, and lists what it will make", () => {
+  it("names the image, says what is happening in one status line, and lists what it will make", () => {
     render(<ReadingView file={png} busy status="Reading the circuit…" makes={MAKES.circuit} />);
-    expect(screen.getByRole("heading", { name: "Reading your picture" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Reading your image" })).toBeTruthy();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toBe("Reading the circuit…");
     expect(screen.getByRole("heading", { name: "What this will make" })).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(MAKES.circuit.length);
-    expect(screen.getByRole("region", { name: "Reading your picture" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Reading your image" })).toBeTruthy();
   });
 
   it("counts seconds for the eye only: the counter is hidden from screen readers and not a live region", () => {
@@ -38,7 +38,7 @@ describe("ReadingView", () => {
   });
 
   it("announces a failure as an alert and says the reading did not finish", () => {
-    render(<ReadingView file={png} busy={false} status="This picture doesn't look like a logic circuit." error makes={[]} />);
+    render(<ReadingView file={png} busy={false} status="This image doesn't look like a logic circuit." error makes={[]} />);
     expect(screen.getByRole("alert").textContent).toMatch(/doesn't look like a logic circuit/);
     expect(screen.getByRole("heading", { name: "Reading did not finish" })).toBeTruthy();
     expect(screen.queryByText(/\d+ s$/)).toBeNull();

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chartFileKind } from "./chartFileKind";
 
 describe("chartFileKind", () => {
-  it("treats PNG, JPEG and WebP pictures as images", () => {
+  it("treats PNG, JPEG and WebP images as figures", () => {
     expect(chartFileKind({ name: "a.png", type: "image/png" })).toBe("image");
     expect(chartFileKind({ name: "a.jpg", type: "image/jpeg" })).toBe("image");
     expect(chartFileKind({ name: "a.JPEG", type: "" })).toBe("image");
@@ -22,7 +22,7 @@ describe("chartFileKind", () => {
     expect(chartFileKind({ name: "noextension", type: "" })).toBeNull();
   });
 
-  it("does not let a picture's name make it a CSV or the reverse", () => {
+  it("does not let an image's name make it a CSV or the reverse", () => {
     expect(chartFileKind({ name: "chart.csv.png", type: "image/png" })).toBe("image");
     expect(chartFileKind({ name: "image.png.csv", type: "text/csv" })).toBe("csv");
   });

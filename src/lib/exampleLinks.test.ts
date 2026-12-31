@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exampleRepresentationsPath } from "./exampleLinks";
 
 describe("exampleRepresentationsPath", () => {
-  it("links to the configured public STEM image", () => {
+  it("links to the configured public figure", () => {
     expect(exampleRepresentationsPath("25db9b236623")).toBe("/p/25db9b236623");
   });
 

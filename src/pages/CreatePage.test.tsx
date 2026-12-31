@@ -48,9 +48,9 @@ afterEach(() => {
 });
 
 describe("Create", () => {
-  it("offers the text types and a chart, and no picture types", () => {
+  it("offers the text types and a chart, and no image types", () => {
     renderCreate();
-    const type = screen.getByLabelText("Image type") as HTMLSelectElement;
+    const type = screen.getByLabelText("Figure type") as HTMLSelectElement;
     const labels = Array.from(type.options).map((o) => o.textContent);
     expect(labels).toContain("Flowchart");
     expect(labels).toContain("Array");
@@ -63,7 +63,7 @@ describe("Create", () => {
     const user = userEvent.setup();
     renderCreate();
     await user.type(screen.getByLabelText("Name"), "Sorting");
-    await user.selectOptions(screen.getByLabelText("Image type"), "tree");
+    await user.selectOptions(screen.getByLabelText("Figure type"), "tree");
     await user.click(screen.getByLabelText(/Only me/));
     await user.click(screen.getByRole("button", { name: "Markdown editor" }));
     expect(await screen.findByText(/at \/editor/)).toBeTruthy();
@@ -98,7 +98,7 @@ describe("Create", () => {
   it("a chart needs data: a CSV or an example. An example opens Visualizations with it", async () => {
     const user = userEvent.setup();
     renderCreate();
-    await user.selectOptions(screen.getByLabelText("Image type"), "chart");
+    await user.selectOptions(screen.getByLabelText("Figure type"), "chart");
     expect(screen.queryByRole("button", { name: "Markdown editor" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Show the chart" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Choose a CSV file or an example/);

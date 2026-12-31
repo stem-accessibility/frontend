@@ -96,7 +96,7 @@ export default function FlowchartCard({
             />
           </div>
 
-          <div className="flowchart-card__actions" aria-label="STEM image actions">
+          <div className="flowchart-card__actions" aria-label="Figure actions">
   <Link
     className="action action--ghost"
     to={r.flowchart_type === "chart" ? `/charts?row=${encodeURIComponent(r.flowchart_id)}` : `/editor/${encodeURIComponent(r.flowchart_id)}`}
@@ -111,7 +111,7 @@ export default function FlowchartCard({
     type="button"
     onClick={() => {
       const ok = window.confirm(
-        `Delete this STEM image?\n\n${r.title?.trim() ? r.title : r.flowchart_id}\n\nThis cannot be undone.`
+        `Delete this figure?\n\n${r.title?.trim() ? r.title : r.flowchart_id}\n\nThis cannot be undone.`
       );
       if (ok) onDelete(r.flowchart_id);
     }}

@@ -7,6 +7,11 @@ import { logResearchEvent } from "../lib/logResearchEvent";
 import { useAuth } from "../auth/AuthProvider";
 import { guestFetch } from "../lib/guest";
 import { startMarkdown, startVisual } from "../features/create/openEditor";
+import { parseImportedSource } from "../features/create/importSource";
+import { parseMermaidText } from "../features/diagrams/mermaidText";
+import { apiFetch, publicFetch } from "../lib/api";
+import RepresentationBrowser from "../components/access-reps/RepresentationBrowser";
+import type { FlowchartData } from "../types/types";
 import { saveDescribedImage } from "../features/create/readers";
 import DescribedFields from "../components/editor/DescribedFields";
 import { FINDABLE_ACCEPT, finderFileProblem } from "../features/create/classify";
@@ -19,7 +24,7 @@ import type { ParsedDataset, SonificationPresetId } from "../types/types";
 import "./styles/CreatePage.css";
 
 /**
- * Create: an empty STEM image, written as text (Markdown editor) or drawn (Visual editor). To make one
+ * Create: an empty figure, written as text (Markdown editor) or drawn (Visual editor). To make one
  * from a picture or a slide deck, use Upload. A chart opens the chart tool.
  */
 export default function CreatePage() {
@@ -29,7 +34,7 @@ export default function CreatePage() {
   const handoff = useLocation().state as { dataset?: ParsedDataset; title?: string; preset?: SonificationPresetId; chart?: boolean; described?: boolean; file?: unknown; row?: unknown; config?: unknown } | null;
   const fromCharts = !!handoff?.dataset && Array.isArray(handoff.dataset.rows);
   const { user, isLoading: authLoading } = useAuth();
-  // Without an account a few choices lead to the login page; one STEM image is kept in this browser.
+  // Without an account a few choices lead to the login page; one figure is kept in this browser.
   const guest = !authLoading && !user;
   const acct = guest ? " (needs an account)" : "";
   const [guestHasImage, setGuestHasImage] = useState(false);
@@ -55,6 +60,14 @@ export default function CreatePage() {
   const [dataset, setDataset] = useState<ParsedDataset | null>(fromCharts ? handoff!.dataset! : null);
   const [preset, setPreset] = useState<SonificationPresetId | "">(fromCharts ? handoff?.preset ?? "" : "");
   const [dataMissing, setDataMissing] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [testPreview, setTestPreview] = useState<{
+    title: string;
+    type: DiagramType;
+    data: FlowchartData;
+  } | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   // A plain picture: the person uploads it and writes its alt text and long description. Nothing is read.
   const isDescribed = type === "described";
@@ -119,6 +132,109 @@ export default function CreatePage() {
     });
   }
 
+  async function handleImportSourceFile(file: File | null) {
+    if (!file || importing) return;
+    setImportError("");
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const parsed = parseImportedSource(file.name, text);
+      if (!parsed.ok) {
+        setImportError(parsed.error);
+        return;
+      }
+      const chosenTitle = name.trim() || parsed.value.suggestedTitle;
+
+      if (parsed.value.kind === "diagram_json") {
+        const chosenType = parsed.value.suggestedType ?? (isChart || isDescribed ? "flowchart" : (type as DiagramType));
+        if (guest) {
+          setTestPreview({ title: chosenTitle, type: chosenType, data: parsed.value.data });
+          return;
+        }
+        const path = startVisual({ name: chosenTitle, type: chosenType, sharing, source: "CreatePageImport" });
+        try {
+          localStorage.setItem("latestFlowchartJson", JSON.stringify(parsed.value.data));
+        } catch {
+          /* ignore storage failures */
+        }
+        navigate(path);
+        return;
+      }
+
+      if (parsed.value.kind === "mermaid") {
+        const chosenType = parsed.value.suggestedType ?? (isChart || isDescribed ? "flowchart" : (type as DiagramType));
+        if (guest) {
+          const rendered = parseMermaidText(parsed.value.mermaidText);
+          if (rendered.error) {
+            setImportError(rendered.error);
+            return;
+          }
+          setTestPreview({ title: chosenTitle, type: chosenType, data: rendered.data });
+          return;
+        }
+        const path = startMarkdown({ name: chosenTitle, type: chosenType, sharing, source: "CreatePageImport" });
+        try {
+          localStorage.setItem("pendingMarkdown", parsed.value.mermaidText);
+        } catch {
+          /* ignore storage failures */
+        }
+        navigate(path);
+        return;
+      }
+
+      if (parsed.value.kind === "chart") {
+        if (guest) {
+          setTestPreview({
+            title: chosenTitle,
+            type: "chart",
+            data: {
+              nodes: [],
+              edges: [],
+              dataset: parsed.value.dataset,
+              config: parsed.value.config ?? {},
+            } as unknown as FlowchartData,
+          });
+          return;
+        }
+        navigate("/charts", {
+          state: {
+            dataset: parsed.value.dataset,
+            sharing,
+            title: chosenTitle,
+            ...(parsed.value.config ? { config: parsed.value.config } : {}),
+          },
+        });
+        return;
+      }
+
+      if (parsed.value.kind === "circuit_netlist") {
+        if (guest) {
+          const previewed = await publicFetch<{ json_data: FlowchartData }>("/circuits/preview-public", {
+            method: "POST",
+            body: JSON.stringify({ json_data: { circuit: { netlist: parsed.value.netlist } } }),
+          });
+          setTestPreview({ title: chosenTitle, type: "circuit", data: previewed.json_data });
+          return;
+        }
+        const created = await apiFetch<{ flowchart_id: string }>("/flowcharts", {
+          method: "POST",
+          body: JSON.stringify({
+            flowchart_type: "circuit",
+            title: chosenTitle,
+            sharing,
+            json_data: { circuit: { netlist: parsed.value.netlist } },
+          }),
+        });
+        navigate(`/editor/${encodeURIComponent(created.flowchart_id)}`);
+      }
+    } catch (err: any) {
+      setImportError(err?.message || "Could not import this source file.");
+    } finally {
+      setImporting(false);
+      if (importInputRef.current) importInputRef.current.value = "";
+    }
+  }
+
   async function saveDescribed() {
     if (saving) return;
     if (guest) {
@@ -131,12 +247,12 @@ export default function CreatePage() {
       return;
     }
     if (!picture) {
-      setDescribedError({ field: "picture", message: "Choose a picture." });
+      setDescribedError({ field: "picture", message: "Choose an image." });
       pictureButton.current?.focus();
       return;
     }
     if (!altText.trim()) {
-      setDescribedError({ field: "alt", message: "Write the alt text: a short description of the picture." });
+      setDescribedError({ field: "alt", message: "Write the alt text: a short description of the image." });
       altRef.current?.focus();
       return;
     }
@@ -162,7 +278,7 @@ export default function CreatePage() {
   }
 
   const typeHint = isDescribed
-    ? "A picture with alt text and a long description, such as a photograph or an illustration."
+    ? "An image with alt text and a long description, such as a photograph or an illustration."
     : isChart
     ? "A chart or graph, from a CSV file or an example."
     : DIAGRAM_TYPES.find((t) => t.value === type)?.hint;
@@ -173,8 +289,8 @@ export default function CreatePage() {
         <h1 className="create-title">Create</h1>
         {guest && guestHasImage && <GuestImageNotice next="/create" />}
         <p className="create-subtitle">
-          Start an empty STEM image: choose its type, then write it as text or draw it. To make one from a
-          picture or a slide deck, use Upload.
+          Start an empty figure: choose its type, then write it as text or draw it. To make one from a
+          image or a slide deck, use Upload.
         </p>
 
         <form className="create-form" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -199,14 +315,14 @@ export default function CreatePage() {
             />
             {nameMissing && !hasName && (
               <p id={`${id}-name-error`} className="create-error">
-                Enter a name. It is how you will find this STEM image again.
+                Enter a name. It is how you will find this figure again.
               </p>
             )}
           </div>
 
           <div className="create-field">
             <label className="create-label" htmlFor={`${id}-type`}>
-              Image type
+              Figure type
             </label>
             <select
               id={`${id}-type`}
@@ -225,7 +341,7 @@ export default function CreatePage() {
                 </option>
               ))}
               <option value="chart">Chart</option>
-              <option value="described">Described image</option>
+              <option value="described">Described figure</option>
             </select>
             <p id={`${id}-type-hint`} className="create-hint">
               {typeHint}
@@ -237,7 +353,7 @@ export default function CreatePage() {
               <div className="create-described__fields">
               <div className="create-field">
                 <span className="create-label" id={`${id}-picture-label`}>
-                  Picture
+                  Image
                 </span>
                 <div>
                   <button
@@ -248,15 +364,15 @@ export default function CreatePage() {
                     aria-invalid={describedError?.field === "picture" ? true : undefined}
                     onClick={() => pictureInput.current?.click()}
                   >
-                    {picture ? "Choose a different picture" : "Choose a picture"}
+                    {picture ? "Choose a different image" : "Choose an image"}
                   </button>{" "}
-                  <span id={`${id}-picture-name`}>{picture ? picture.name : "No picture chosen."}</span>
+                  <span id={`${id}-picture-name`}>{picture ? picture.name : "No image chosen."}</span>
                 </div>
                 <input
                   ref={pictureInput}
                   type="file"
                   hidden
-                  aria-label="Picture file"
+                  aria-label="Image file"
                   accept={FINDABLE_ACCEPT}
                   onChange={(e) => {
                     const picked = e.target.files?.[0] ?? null;
@@ -291,7 +407,7 @@ export default function CreatePage() {
                 signedIn={!guest}
                 onNeedAccount={() => navigate(`/login?mode=signup&next=${encodeURIComponent("/create")}&reason=describe`)}
                 onNeedPicture={() => {
-                  setDescribedError({ field: "picture", message: "Choose a picture first." });
+                  setDescribedError({ field: "picture", message: "Choose an image first." });
                   pictureButton.current?.focus();
                 }}
                 nextStep="Save"
@@ -301,7 +417,7 @@ export default function CreatePage() {
               {/* The picture stays in view while the alt text is written. */}
               {pictureUrl && (
                 <figure className="create-described__picture">
-                  <img src={pictureUrl} alt="The picture you chose, for you to describe" />
+                  <img src={pictureUrl} alt="The image you chose, for you to describe" />
                   <figcaption>{picture?.name}</figcaption>
                 </figure>
               )}
@@ -399,11 +515,11 @@ export default function CreatePage() {
                 aria-describedby={`${id}-show-why`}
                 onChange={(e) => sharing !== "private" && setShowPicture(e.target.checked)}
               />
-              <span className="create-radio__label">Show the picture on the shared page</span>
+              <span className="create-radio__label">Show the image on the shared page</span>
               <span id={`${id}-show-why`} className="create-radio__help">
                 {sharing === "private"
-                  ? "Only available when the STEM image is public or has a link."
-                  : "Choose this only if you have the right to share the picture."}
+                  ? "Only available when the figure is public or has a link."
+                  : "Choose this only if you have the right to share the image."}
               </span>
             </label>
           )}
@@ -442,7 +558,62 @@ export default function CreatePage() {
               </>
             )}
           </div>
+
+          <details style={{ marginTop: 20 }}>
+            <summary>Or import an edited source file (.mmd, .json, .csv)</summary>
+            <p className="create-help" style={{ marginTop: 8 }}>
+              {guest
+                ? "Upload a Mermaid diagram (.mmd), figure or chart JSON (.json), circuit netlist (.json), or CSV table (.csv) to test and download accessible versions here without signing in. Nothing is saved and no shareable link is created."
+                : "Upload a Mermaid diagram (.mmd), figure or chart JSON (.json), circuit netlist (.json), or CSV table (.csv) to open and edit it here."}
+            </p>
+            <input
+              ref={importInputRef}
+              id={`${id}-import-source`}
+              type="file"
+              accept=".mmd,.json,.csv,.txt"
+              style={{ marginTop: 8 }}
+              aria-label="Choose a source file to import"
+              disabled={importing}
+              onChange={(e) => void handleImportSourceFile(e.target.files?.[0] ?? null)}
+            />
+            {importing && (
+              <p role="status" className="create-help">
+                Importing source file…
+              </p>
+            )}
+            {importError && (
+              <p role="alert" className="create-error">
+                {importError}
+              </p>
+            )}
+          </details>
         </form>
+
+        {testPreview && (
+          <section
+            aria-labelledby={`${id}-test-preview-heading`}
+            style={{ marginTop: 24, paddingTop: 20, borderTop: "1px solid #d4d4d8" }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+              <h2 id={`${id}-test-preview-heading`} style={{ margin: 0 }}>
+                Test preview: {testPreview.title}
+              </h2>
+              <button type="button" className="btn btn--outline" onClick={() => setTestPreview(null)}>
+                Clear test preview
+              </button>
+            </div>
+            <p role="status" className="create-help" style={{ marginTop: 6 }}>
+              Test preview only — not saved and no shareable link was created. Sign in to save or publish.
+            </p>
+            <RepresentationBrowser
+              data={testPreview.data}
+              diagramType={testPreview.type}
+              summary=""
+              shortAlt={testPreview.title}
+              title={testPreview.title}
+            />
+          </section>
+        )}
       </div>
     </div>
   );

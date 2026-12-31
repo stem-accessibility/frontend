@@ -9,7 +9,7 @@ export const LONG_DESCRIPTION_SECTION_META: Record<
 > = {
   purpose: {
     title: "Purpose",
-    helperText: "What is this diagram trying to explain?",
+    helperText: "What is this figure trying to explain?",
   },
   structure: {
     title: "Structure",

@@ -231,8 +231,8 @@ const LD: React.FC = () => {
             Send this image to the AI model to draft a description
           </label>
           <p id="ld-ai-notice" className="ld-hint">
-            The picture is sent to an AI model through OpenRouter, which we set to use only providers that keep
-            no data. Do not use a picture with personal or confidential information. You can write the
+            The image is sent to an AI model through OpenRouter, which we set to use only providers that keep
+            no data. Do not use an image with personal or confidential information. You can write the
             description yourself instead.
           </p>
         </div>

@@ -9,6 +9,7 @@ import AccessibleMarkdown from "./AccessibleMarkdown";
 import Tactile from "./TactileRenderer";
 import AltTextView from "./AltTextView";
 import BrailleView from "./BrailleView";
+import ReadAloudControls from "./ReadAloudControls";
 import { TypedNavigable, TypedTable, TypedTactile, tactileViewHasKey } from "../../features/diagrams/views/TypedViews";
 import { circuitOf } from "../../features/circuits/circuitData";
 import CircuitExplore from "../../features/circuits/views/CircuitExplore";
@@ -16,6 +17,9 @@ import CircuitConnections from "../../features/circuits/views/CircuitConnections
 import { CircuitTiming, CircuitTruthTable } from "../../features/circuits/views/CircuitTables";
 import CircuitTactile from "../../features/circuits/views/CircuitTactile";
 import CircuitLatex, { CircuitPicture } from "../../features/circuits/views/CircuitLatex";
+import { buildSourceDownloads } from "../exports/sourceExport";
+import { buildLatexTurnInDocument, buildWordDocumentHtml, turnInFileName } from "../exports/turnInExport";
+import { downloadTextFile } from "../exports/export-utils";
 
 // A saved chart draws with the chart libraries, so they load only when one is opened.
 const ChartRowView = React.lazy(() => import("../../features/charts/ChartRowView"));
@@ -106,6 +110,11 @@ const RepresentationBrowser: React.FC<Props> = ({
     }
   };
   const [copyNote, setCopyNote] = useState("");
+  const [downloadNote, setDownloadNote] = useState("");
+  const sourceDownloads = useMemo(
+    () => buildSourceDownloads({ type, data, title, shortAlt, summary }),
+    [type, data, title, shortAlt, summary]
+  );
 
   const longDescription = wordsOrChart ? (
     <AccessibleMarkdown content={summary} imageAlt={shortAlt ?? ""} />
@@ -127,6 +136,10 @@ const RepresentationBrowser: React.FC<Props> = ({
     <div>
       {onlyWords ? (
         <>
+          <ReadAloudControls
+            text={[shortAlt, summary].filter((s) => (s ?? "").trim()).join("\n\n")}
+            label="description"
+          />
           <AltTextView shortAlt={shortAlt} editPath={editPath} />
           <div style={{ marginTop: 24 }}>{longDescription}</div>
         </>
@@ -179,8 +192,18 @@ const RepresentationBrowser: React.FC<Props> = ({
       )}
 
       <div style={{ marginTop: 24, textAlign: "left" }}>
-        {view === "summary" && longDescription}
-        {view === "alt" && <AltTextView shortAlt={shortAlt} editPath={editPath} />}
+        {view === "summary" && (
+          <>
+            <ReadAloudControls text={summary} label="long description" />
+            {longDescription}
+          </>
+        )}
+        {view === "alt" && (
+          <>
+            <ReadAloudControls text={shortAlt ?? ""} label="alt text" />
+            <AltTextView shortAlt={shortAlt} editPath={editPath} />
+          </>
+        )}
         {type === "chart" ? (
           (view === "table" || view === "visual" || view === "navigable" || view === "sound") && (
             <Suspense fallback={<p role="status">Loading chart…</p>}>
@@ -236,14 +259,81 @@ const RepresentationBrowser: React.FC<Props> = ({
 
       {imageDataUrl && (
         <details className="original-picture" style={{ marginTop: 24 }}>
-          <summary>Original picture</summary>
+          <summary>Original image</summary>
           <img
             src={imageDataUrl}
-            alt={(shortAlt ?? "").trim() || "The original picture"}
+            alt={(shortAlt ?? "").trim() || "The original image"}
             style={{ maxWidth: "100%", height: "auto", marginTop: 8 }}
           />
         </details>
       )}
+
+      <details className="source-downloads" style={{ marginTop: 20 }}>
+        <summary>Download editable source &amp; turn-in document</summary>
+        <ul style={{ listStyle: "none", padding: 0, margin: "8px 0", display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {sourceDownloads.map((opt) => (
+            <li key={opt.id}>
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() => {
+                  downloadTextFile(opt.filename, opt.content, opt.mimeType);
+                  setDownloadNote(`Downloaded ${opt.label} (${opt.filename}).`);
+                }}
+              >
+                {opt.label}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={async () => {
+                const html = await buildWordDocumentHtml({
+                  type,
+                  data,
+                  title,
+                  shortAlt,
+                  summary,
+                  imageDataUrl,
+                });
+                const filename = turnInFileName(title, "doc");
+                downloadTextFile(filename, html, "application/msword;charset=utf-8");
+                setDownloadNote(`Downloaded Word document (${filename}).`);
+              }}
+            >
+              Word document (.doc)
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={() => {
+                const tex = buildLatexTurnInDocument({
+                  type,
+                  data,
+                  title,
+                  shortAlt,
+                  summary,
+                  imageDataUrl,
+                });
+                const filename = turnInFileName(title, "tex");
+                downloadTextFile(filename, tex, "application/x-tex;charset=utf-8");
+                setDownloadNote(`Downloaded LaTeX document (${filename}).`);
+              }}
+            >
+              LaTeX document (.tex)
+            </button>
+          </li>
+        </ul>
+        {downloadNote && (
+          <p role="status" style={{ margin: "4px 0 0", fontSize: 14 }}>
+            {downloadNote}
+          </p>
+        )}
+      </details>
 
       {copyLinkUrl && (
         <div className="share-row" style={{ marginTop: 24 }}>

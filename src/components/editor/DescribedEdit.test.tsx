@@ -50,8 +50,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Edit a described image", () => {
-  it("is filled in with what was saved, with the picture beside it and links back and to the shared page", async () => {
+describe("Edit a described figure", () => {
+  it("is filled in with what was saved, with the image beside it and links back and to the shared page", async () => {
     renderEdit();
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Cell");
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A cell.");
@@ -79,7 +79,7 @@ describe("Edit a described image", () => {
     renderEdit();
     await user.clear(screen.getByLabelText("Alt text"));
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByText("Write a short description of the picture.")).toBeTruthy();
+    expect(screen.getByText("Write a short description of the image.")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText("Alt text"));
     expect(vi.mocked(apiFetch).mock.calls.some((c) => (c[1] as { method?: string })?.method === "PUT")).toBe(false);
   });
@@ -97,7 +97,7 @@ describe("Edit a described image", () => {
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A cell.!");
   });
 
-  it("Write it for me looks at the kept picture, keeps the alt text, and asks before replacing the long description", async () => {
+  it("Write it for me looks at the kept image, keeps the alt text, and asks before replacing the long description", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 4 });
     vi.mocked(pollJob).mockResolvedValue({ short_alt: "New alt.", summary: "New long." } as never);
     const user = userEvent.setup();
@@ -111,13 +111,13 @@ describe("Edit a described image", () => {
     expect((vi.mocked(apiUpload).mock.calls[0][1] as FormData).get("allow_llm")).toBe("true");
   });
 
-  it("without a kept picture Write it for me is unavailable, and says why", async () => {
+  it("without a kept image Write it for me is unavailable, and says why", async () => {
     const user = userEvent.setup();
     renderEdit({ has_image: false });
     const button = screen.getByRole("button", { name: "Write it for me" });
     expect(button.getAttribute("aria-disabled")).toBe("true");
     const why = document.getElementById(button.getAttribute("aria-describedby")!.split(" ")[1])!;
-    expect(why.textContent).toMatch(/no picture was kept/);
+    expect(why.textContent).toMatch(/no image was kept/);
     await user.click(button);
     expect(apiUpload).not.toHaveBeenCalled();
     expect(screen.queryByRole("img")).toBeNull();

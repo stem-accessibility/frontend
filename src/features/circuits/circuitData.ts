@@ -1,4 +1,4 @@
-// Reading the circuit out of a STEM image's json_data. Kept apart from the circuit API calls so
+// Reading the circuit out of a figure's json_data. Kept apart from the circuit API calls so
 // the views on public pages can use it without loading the signed-in API client.
 
 import type {
@@ -28,7 +28,7 @@ const text = (v: unknown): string => (typeof v === "string" ? v : "");
 const textOrNull = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
 /**
- * The circuit inside a STEM image's json_data, if it is one, with every list and object the views
+ * The circuit inside a figure's json_data, if it is one, with every list and object the views
  * read filled in. An older or partial save (one written before a field existed, or cut short) then
  * shows what it has instead of throwing and blanking the page, including /p/ and /d/.
  */
@@ -108,7 +108,7 @@ export function circuitOf(data: FlowchartData | null | undefined): CircuitData |
   };
 }
 
-/** The long description in the sections every STEM image uses. */
+/** The long description in the sections every figure uses. */
 export function descriptionMarkdown(d: CircuitDescription): string {
   return [
     ["Purpose", d.purpose],

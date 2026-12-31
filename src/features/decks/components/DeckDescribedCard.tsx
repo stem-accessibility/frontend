@@ -2,7 +2,7 @@
 // diagram (alt text and a long description), or a flowchart, tree or linked list (the same, plus its shapes
 // and links, read from the box). Its crop sits beside a title, alt text and long description, with
 // and "Write it for me". There are no save or confirm buttons: the words save by themselves, and a box becomes
-// its own STEM image as soon as it is ready (it has alt text, and for a read box, its data).
+// its own figure as soon as it is ready (it has alt text, and for a read box, its data).
 import { useCallback, useEffect, useId, useRef, useState , type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import DescribedFields from "../../../components/editor/DescribedFields";
@@ -139,7 +139,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deckId, diagram.diagram_id, version]);
 
-  // Words save by themselves, and the box becomes its own STEM image as soon as it is ready. `persist` is the one
+  // Words save by themselves, and the box becomes its own figure as soon as it is ready. `persist` is the one
   // place that does both. It runs a moment after typing stops, when focus leaves the card, and when the card goes.
   const savingRef = useRef(false);
   const failedKey = useRef("");
@@ -174,7 +174,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
           const r = await confirmDiagram(deckId, diagram.diagram_id);
           setConfirmedId(r.flowchart_id);
           onChanged(r.diagram);
-          setStatus(r.created ? "Saved. It is now its own STEM image." : "Saved. Its STEM image is up to date.");
+          setStatus(r.created ? "Saved. It is now its own figure." : "Saved. Its figure is up to date.");
         } else {
           setStatus(!cur.alt.trim() ? "Saved. Add alt text to make it accessible." : reads ? "Saved. Read the box to finish." : "Saved.");
         }
@@ -266,7 +266,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
         ? `Read: ${count(nodes, "shape", "shapes")} and ${count(edges, "link", "links")}. Check the words.`
         : "Read the box to find its shapes and links, then check the words.";
   const statusText = confirmed
-    ? "Saved as its own STEM image."
+    ? "Saved as its own figure."
     : isChart
       ? chartText
       : structured
@@ -296,7 +296,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
               <img src={crop} alt={`The box on slide ${diagram.page}, as cut from the slide.`} />
             </figure>
           ) : (
-            <p className="deck-hint">Getting the picture…</p>
+            <p className="deck-hint">Getting the image…</p>
           )}
           <figure className="deck-card__drawn">
             <figcaption>Drawn from what was read</figcaption>
@@ -313,7 +313,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
             <figcaption>From the slide</figcaption>
           </figure>
         ) : (
-          <p className="deck-hint">Getting the picture…</p>
+          <p className="deck-hint">Getting the image…</p>
         )}
         <div
           className="deck-card__fields"
@@ -345,7 +345,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
             <div>
               {detail?.result?.values_are_estimated && (
                 <p className="deck-warning" role="note">
-                  The values are estimates read from the picture. Check them against the chart.
+                  The values are estimates read from the image. Check them against the chart.
                 </p>
               )}
               {(detail?.result?.warnings ?? []).length > 0 && (
@@ -395,7 +395,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
             picture={picture}
             describe={(signal) => describeBox(deckId, diagram.diagram_id, { signal })}
             noteId={noteId}
-            noPictureReason="Getting the picture for this box."
+            noPictureReason="Getting the image for this box."
             signedIn
             onNeedAccount={() => undefined}
             nextStep="change anything that is wrong. It saves by itself"

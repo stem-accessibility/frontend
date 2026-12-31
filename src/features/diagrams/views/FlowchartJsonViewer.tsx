@@ -87,7 +87,7 @@ type FlowchartJsonViewerProps = {
 };
 
 const FlowchartJsonViewer: React.FC<FlowchartJsonViewerProps> = ({
-  title = "STEM image JSON",
+  title = "Figure JSON",
   primaryIdLabel,
   primaryIdValue,
   backLabel,
@@ -240,7 +240,7 @@ const FlowchartJsonViewer: React.FC<FlowchartJsonViewerProps> = ({
 
       {/* JSON */}
       <pre
-        aria-label="STEM image JSON (pretty printed)"
+        aria-label="Figure JSON (pretty printed)"
         style={{
           marginTop: "16px",
           padding: "12px",

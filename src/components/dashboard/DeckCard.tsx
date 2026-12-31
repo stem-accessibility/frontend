@@ -1,4 +1,4 @@
-// A lecture deck in "My STEM images": one card for the deck, not one per image. Its images are on the deck page.
+// A lecture deck in "My figures": one card for the deck, not one per image. Its images are on the deck page.
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import type { LectureDeck } from "../../features/decks/services/lectureDecks";
@@ -24,7 +24,7 @@ export default function DeckCard({ deck, matches, first }: { deck: LectureDeck; 
             <div className="flowchart-card__chips">
               <span className="flowchart-card__muted">Slide deck</span>
               <span className="flowchart-card__muted">
-                {deck.counts.slides} {deck.counts.slides === 1 ? "slide" : "slides"}, {n} {n === 1 ? "image" : "images"}
+                {deck.counts.slides} {deck.counts.slides === 1 ? "slide" : "slides"}, {n} {n === 1 ? "figure" : "figures"}
               </span>
               <span className="flowchart-card__muted">{SHARING_TEXT[sharing as keyof typeof SHARING_TEXT]}</span>
               {deck.created_at && (

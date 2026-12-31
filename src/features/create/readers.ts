@@ -1,5 +1,5 @@
-// Reading a chosen picture and saving it as a STEM image, for Upload. Each function reports what it is
-// doing through `onStatus`, saves the STEM image, and returns where to go. Nothing here touches the page.
+// Reading a chosen picture and saving it as a figure, for Upload. Each function reports what it is
+// doing through `onStatus`, saves the figure, and returns where to go. Nothing here touches the page.
 import { ApiError, apiFetch, apiUpload } from "../../lib/api";
 import { logResearchEvent } from "../../lib/logResearchEvent";
 import { clearLatestDiagramCache } from "../../lib/editorCache";
@@ -13,7 +13,7 @@ export type ReadOptions = {
   file: File;
   name: string;
   sharing: Sharing;
-  /** Keep the original picture with the STEM image (false: it is not saved at all). */
+  /** Keep the original picture with the figure (false: it is not saved at all). */
   keepImage: boolean;
   /** Show the kept picture on the shared page. */
   imagePublic: boolean;
@@ -33,7 +33,7 @@ function readAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("Failed to read the picture."));
+    reader.onerror = () => reject(new Error("Failed to read the image."));
     reader.readAsDataURL(file);
   });
 }
@@ -50,7 +50,7 @@ export { isStopped };
 /** Flowchart, tree, binary tree, linked list: text read from the picture, arrows worked out by the AI model. */
 export async function readFlowchartPicture(o: ReadOptions & { type: DiagramType }): Promise<ReadDone> {
   const { file, name, sharing, keepImage, imagePublic, signal, onStatus, type } = o;
-  onStatus("Uploading the picture…");
+  onStatus("Uploading the image…");
   const formData = new FormData();
   formData.append("file", file);
   const job = await apiUpload<{ job_id: number }>("/jobs/process-upload", formData);
@@ -66,10 +66,10 @@ export async function readFlowchartPicture(o: ReadOptions & { type: DiagramType 
       upload_job_id: job.job_id,
     },
   });
-  onStatus("Reading the picture…");
+  onStatus("Reading the image…");
   const result = await pollJob<JobResult>(job.job_id, { signal });
   if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
-  if (!result?.mermaid_json) throw new Error("We couldn’t read that picture. Please try again.");
+  if (!result?.mermaid_json) throw new Error("We couldn’t read that image. Please try again.");
 
   onStatus("Saving…");
   const imageDataUrl = keepImage ? result.image_data_url || (await readAsDataUrl(file)) : null;
@@ -147,7 +147,7 @@ export async function saveDescribedImage(o: {
 /** A logic circuit, read from the picture by the AI model. */
 export async function readCircuitPicture(o: ReadOptions): Promise<ReadDone> {
   const { file, name, sharing, keepImage, imagePublic, signal, onStatus } = o;
-  onStatus("Uploading the picture…");
+  onStatus("Uploading the image…");
   const job = await startCircuitRead(file);
   onStatus("Reading the circuit. This usually takes under a minute…");
   const result = await pollJob<CircuitResult>(job, { signal });

@@ -168,7 +168,7 @@ export default function Dashboard() {
   });
 
   const confirmed = window.confirm(
-    "Delete this STEM image? This cannot be undone."
+    "Delete this figure? This cannot be undone."
   );
 
   if (!confirmed) {
@@ -246,7 +246,7 @@ export default function Dashboard() {
       <div className="dashboard-top">
         <div className="dashboard-header">
           <div className="dashboard-heading">
-            <h1 className="dashboard-title">My STEM images</h1>
+            <h1 className="dashboard-title">My figures</h1>
 
             <div
               className={`dashboard-status ${statusKind === "error" ? "dashboard-status--error" : ""}`}
@@ -258,7 +258,7 @@ export default function Dashboard() {
             </div>
       {claimedNotice && (
         <p className="dashboard-notice" role="status">
-          Your STEM image is now in your account.
+          Your figure is now in your account.
         </p>
       )}
           </div>
@@ -311,12 +311,12 @@ export default function Dashboard() {
       {loaded && totalItems === 0 && (
         <div className="dashboard-empty">
           <Link className="btn" to="/upload">
-            Upload a STEM image
+            Upload a figure
           </Link>
         </div>
       )}
 
-      <div className="dashboard-grid" aria-label="STEM image list">
+      <div className="dashboard-grid" aria-label="Figure list">
         {pageRows.map((it) =>
           it.kind === "deck" ? (
             <DeckCard key={`deck-${it.deck.deck_id}`} deck={it.deck} matches={it.matches} first={it.first} />

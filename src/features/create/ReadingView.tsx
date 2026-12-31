@@ -53,10 +53,10 @@ export default function ReadingView({ file, busy, status, error = false, makes }
   return (
     <section className="reading-view" aria-labelledby={`${id}-heading`} aria-busy={busy}>
       <h2 id={`${id}-heading`} className="reading-view__heading">
-        {error ? "Reading did not finish" : "Reading your picture"}
+        {error ? "Reading did not finish" : "Reading your image"}
       </h2>
       {url && file && (
-        <img className="reading-view__picture" src={url} alt={`The picture you chose: ${file.name}`} />
+        <img className="reading-view__picture" src={url} alt={`The image you chose: ${file.name}`} />
       )}
       {/* One live region: the status, announced when it changes. The counter is only for the eye. */}
       <p

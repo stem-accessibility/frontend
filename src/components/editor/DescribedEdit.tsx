@@ -1,6 +1,6 @@
 // A saved described image, opened to change its name, alt text and long description. Save updates the
-// same STEM image. The picture is shown if one was kept; it can't be replaced here (a different picture is
-// a different STEM image).
+// same figure. The picture is shown if one was kept; it can't be replaced here (a different picture is
+// a different figure).
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
@@ -69,7 +69,7 @@ export default function DescribedEdit({ record, guest }: Props) {
       return;
     }
     if (!altText.trim()) {
-      setAltError("Write a short description of the picture.");
+      setAltError("Write a short description of the image.");
       altRef.current?.focus();
       return;
     }
@@ -95,9 +95,9 @@ export default function DescribedEdit({ record, guest }: Props) {
     <div className="diagram-page">
       <div className="diagram-shell">
         <section className="diagram-main" aria-labelledby={`${id}-h`}>
-          <h1 id={`${id}-h`}>{saved.title || "Described image"}</h1>
+          <h1 id={`${id}-h`}>{saved.title || "Described figure"}</h1>
           <p>
-            <Link to="/dashboard">Back to my images</Link>
+            <Link to="/dashboard">Back to my figures</Link>
             {publicPath && (
               <>
                 {" · "}
@@ -127,7 +127,7 @@ export default function DescribedEdit({ record, guest }: Props) {
                 />
                 {titleError && !title.trim() && (
                   <p id={`${id}-name-error`} className="create-error">
-                    Enter a name. It is how you will find this STEM image again.
+                    Enter a name. It is how you will find this figure again.
                   </p>
                 )}
               </div>
@@ -142,7 +142,7 @@ export default function DescribedEdit({ record, guest }: Props) {
                 altError={altError}
                 onAltTyped={() => setAltError(null)}
                 picture={picture}
-                noPictureReason="AI needs a picture, and no picture was kept for this STEM image."
+                noPictureReason="AI needs an image, and no image was kept for this figure."
                 signedIn={!guest}
                 onNeedAccount={() => undefined}
                 nextStep="Save"
@@ -188,8 +188,8 @@ export default function DescribedEdit({ record, guest }: Props) {
             </div>
             {pictureUrl && (
               <figure className="create-described__picture">
-                <img src={pictureUrl} alt={altText.trim() || "The picture to describe"} />
-                <figcaption>Your picture</figcaption>
+                <img src={pictureUrl} alt={altText.trim() || "The image to describe"} />
+                <figcaption>Your image</figcaption>
               </figure>
             )}
           </div>

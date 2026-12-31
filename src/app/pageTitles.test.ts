@@ -11,14 +11,14 @@ describe("pageTitleFor", () => {
 
   it("names the page first and the site last", () => {
     expect(pageTitleFor("/about")).toBe("About | STEM-Accessibility");
-    expect(pageTitleFor("/browse")).toBe(formatPageTitle("Browse public STEM images"));
+    expect(pageTitleFor("/browse")).toBe(formatPageTitle("Browse public figures"));
     expect(pageTitleFor("/try")).toBe(formatPageTitle("Try it"));
   });
 
   it("matches routes with parameters and tells nested routes apart", () => {
-    expect(pageTitleFor("/p/25db9b236623")).toBe(formatPageTitle("Shared STEM image"));
-    expect(pageTitleFor("/p/25db9b236623/json")).toBe(formatPageTitle("STEM image data (JSON)"));
-    expect(pageTitleFor("/editor/abc")).toBe(formatPageTitle("STEM image editor"));
+    expect(pageTitleFor("/p/25db9b236623")).toBe(formatPageTitle("Shared figure"));
+    expect(pageTitleFor("/p/25db9b236623/json")).toBe(formatPageTitle("Figure data (JSON)"));
+    expect(pageTitleFor("/editor/abc")).toBe(formatPageTitle("Figure editor"));
     expect(pageTitleFor("/decks/new")).toBe(formatPageTitle("Upload a slide deck"));
     expect(pageTitleFor("/decks/42")).toBe(formatPageTitle("Slide deck results"));
   });

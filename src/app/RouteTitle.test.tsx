@@ -11,7 +11,7 @@ afterEach(cleanup);
 
 function SharedImage({ title }: { title: string | null }) {
   useDocumentTitle(title ? `${title} | STEM-Accessibility` : null);
-  return <p>shared image</p>;
+  return <p>shared figure</p>;
 }
 
 function renderAt(path: string, imageTitle: string | null = null) {
@@ -32,7 +32,7 @@ describe("RouteTitle", () => {
   it("changes the title on every navigation", async () => {
     const user = userEvent.setup();
     renderAt("/");
-    expect(document.title).toBe("STEM-Accessibility: make STEM images accessible");
+    expect(document.title).toBe("STEM-Accessibility: make figures accessible");
 
     await user.click(screen.getByRole("link", { name: "About" }));
     expect(document.title).toBe("About | STEM-Accessibility");
@@ -48,6 +48,6 @@ describe("RouteTitle", () => {
 
   it("keeps the route's title while the page has no title of its own", () => {
     renderAt("/p/abc", null);
-    expect(document.title).toBe("Shared STEM image | STEM-Accessibility");
+    expect(document.title).toBe("Shared figure | STEM-Accessibility");
   });
 });

@@ -104,7 +104,7 @@ export default function AccessibilityPanel({
           {summaryStale && (
             <div className="accessibility-summary-chip accessibility-summary-chip--warn">
               <span className="accessibility-summary-chip__value">
-                Changed since written. Rewrite from the diagram?
+                Changed since written. Rewrite from the figure?
               </span>
             </div>
           )}

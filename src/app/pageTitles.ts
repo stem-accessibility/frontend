@@ -8,7 +8,7 @@ import { matchPath } from "react-router-dom";
 export const SITE_NAME = "STEM-Accessibility";
 
 /** Same as the <title> in index.html. */
-export const HOME_TITLE = "STEM-Accessibility: make STEM images accessible";
+export const HOME_TITLE = "STEM-Accessibility: make figures accessible";
 
 export function formatPageTitle(page: string): string {
   return `${page} | ${SITE_NAME}`;
@@ -24,15 +24,15 @@ const ROUTE_TITLES: ReadonlyArray<readonly [pattern: string, title: string]> = [
   ["/resources", "Accessibility resources"],
   ["/login", "Log in or sign up"],
   ["/auth/callback", "Signing in"],
-  ["/browse", "Browse public STEM images"],
-  ["/examples", "Browse public STEM images"],
+  ["/browse", "Browse public figures"],
+  ["/examples", "Browse public figures"],
   ["/try", "Try it"],
   ["/grafari", "Grafari playground"],
   ["/viz/:id", "Visualization results"],
   ["/ld", "Long description builder"],
   ["/ld/:slug", "Long description"],
-  ["/p/:public_slug", "Shared STEM image"],
-  ["/p/:public_slug/json", "STEM image data (JSON)"],
+  ["/p/:public_slug", "Shared figure"],
+  ["/p/:public_slug/json", "Figure data (JSON)"],
   ["/d/:slug", "Shared lecture deck"],
   // "/decks/new" before "/decks/:deckId", which would also match it.
   ["/decks/new", "Upload a slide deck"],
@@ -40,15 +40,15 @@ const ROUTE_TITLES: ReadonlyArray<readonly [pattern: string, title: string]> = [
   ["/lecture-decks", "Lecture decks"],
   ["/lecture-decks/new", "Lecture decks"],
   ["/lecture-decks/:deckId", "Lecture deck"],
-  ["/dashboard", "My STEM images"],
+  ["/dashboard", "My figures"],
   ["/account", "Account"],
-  ["/upload", "Create a STEM image"],
-  ["/create/markdown", "Create a STEM image"],
-  ["/create", "Create a STEM image"],
-  ["/editor", "STEM image editor"],
-  ["/editor/:id", "STEM image editor"],
-  ["/flowchart/:id", "STEM image"],
-  ["/flowchart/:id/json", "STEM image data (JSON)"],
+  ["/upload", "Create a figure"],
+  ["/create/markdown", "Create a figure"],
+  ["/create", "Create a figure"],
+  ["/editor", "Figure editor"],
+  ["/editor/:id", "Figure editor"],
+  ["/flowchart/:id", "Figure"],
+  ["/flowchart/:id/json", "Figure data (JSON)"],
 ];
 
 export const NOT_FOUND_TITLE = formatPageTitle("Page not found");

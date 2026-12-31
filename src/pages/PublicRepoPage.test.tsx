@@ -40,7 +40,7 @@ describe("PublicRepoPage", () => {
     vi.mocked(publicFetch).mockReturnValue(new Promise(() => {}));
     renderBrowse();
 
-    expect(await screen.findByText("Loading public STEM images…")).toBeTruthy();
+    expect(await screen.findByText("Loading public figures…")).toBeTruthy();
     expect(screen.queryByText("No matches")).toBeNull();
     expect(screen.queryByText(/Try a different search/)).toBeNull();
   });
@@ -67,10 +67,10 @@ describe("PublicRepoPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
     // The button goes away while reloading; focus stays in the list instead of the page top.
-    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Public STEM images" }));
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Public figures" }));
 
     expect(await screen.findByText("Class assignment")).toBeTruthy();
-    expect(screen.getByText("Showing 1 of 1 STEM image")).toBeTruthy();
+    expect(screen.getByText("Showing 1 of 1 figure")).toBeTruthy();
     expect(publicFetch).toHaveBeenCalledTimes(2);
   });
 
@@ -93,10 +93,10 @@ describe("PublicRepoPage", () => {
     renderBrowse();
     const link = await screen.findByRole("link", { name: "Week 3 slides" });
     expect(link.getAttribute("href")).toBe("/d/wk3");
-    expect(screen.getByText("9 images, each with alt text and its accessible versions.")).toBeTruthy();
-    expect(screen.getByText("Showing 2 of 2 STEM images")).toBeTruthy();
+    expect(screen.getByText("9 figures, each with alt text and its accessible versions.")).toBeTruthy();
+    expect(screen.getByText("Showing 2 of 2 figures")).toBeTruthy();
     // The deck has its own filter, and the other types leave it out.
-    await userEvent.selectOptions(screen.getByLabelText("Filter by image type"), "deck");
+    await userEvent.selectOptions(screen.getByLabelText("Filter by figure type"), "deck");
     expect(screen.queryByText("Class assignment")).toBeNull();
     expect(screen.getByRole("link", { name: "Week 3 slides" })).toBeTruthy();
   });

@@ -54,7 +54,7 @@ export default function SlideDeckUploadPage() {
       <Link to="/upload">Back</Link>
       <h1>Upload a slide deck</h1>
       <p>
-        Upload a PDF export. We find complete diagrams and create a description
+        Upload a PDF export. We find complete figures and create a description
         page and link for each one.
       </p>
       <form className="deck-panel" onSubmit={upload} aria-busy={busy}>
@@ -75,11 +75,11 @@ export default function SlideDeckUploadPage() {
           first.
         </p>
         <p className="deck-note">
-          Demo: slides are sent to an AI model through OpenRouter, and cropped diagrams use the existing
+          Demo: slides are sent to an AI model through OpenRouter, and cropped figures use the existing
           OCR/AI reader.
         </p>
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? "Uploading…" : "Extract diagrams"}
+          {busy ? "Uploading…" : "Extract figures"}
         </button>
         <p role="status">
           {busy ? "Uploading your PDF. Please keep this page open." : ""}

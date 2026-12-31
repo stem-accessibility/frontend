@@ -43,7 +43,7 @@ export const DIAGRAM_TYPES: { value: DiagramType; label: string; hint: string }[
   {
     value: "circuit",
     label: "Logic circuit",
-    hint: "Logic gates and blocks (multiplexers, adders, flip-flops) joined by wires. Starts from a picture.",
+    hint: "Logic gates and blocks (multiplexers, adders, flip-flops) joined by wires. Starts from an image.",
   },
 ];
 
@@ -56,8 +56,8 @@ const FIXED_SHAPE_TYPE_LIST: { value: DiagramType; label: string; hint: string }
   },
   {
     value: "described",
-    label: "Described image",
-    hint: "A picture with a short alt text and a long description, such as a photograph or an illustration.",
+    label: "Described figure",
+    hint: "An image with a short alt text and a long description, such as a photograph or an illustration.",
   },
 ];
 

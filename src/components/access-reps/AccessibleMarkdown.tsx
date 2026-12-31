@@ -44,7 +44,7 @@ const AccessibleMarkdown: React.FC<Props> = ({
         <figure style={{ margin: '0 0 16px 0' }}>
           <img
             src={imageDataUrl}
-            alt={imageAlt || 'STEM image'}
+            alt={imageAlt || 'Figure'}
             style={{
               width: '400px',
               height: 'auto',

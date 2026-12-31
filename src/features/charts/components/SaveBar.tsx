@@ -29,7 +29,7 @@ export function SaveBar({ sharing, visibility, sharedUrl, saved, changed, onSave
     <section className="card" aria-labelledby="save-heading">
       <h2 id="save-heading">Save</h2>
       <p className="hint">
-        Saves this data and its settings as a STEM image in your account, and gives you a link to its shared page.
+        Saves this data and its settings as a figure in your account, and gives you a link to its shared page.
         {saved ? " Saving again updates the same page." : ""}
       </p>
 
