@@ -74,13 +74,16 @@ const AccessibleMarkdown: React.FC<Props> = ({
 
           p: ({ node, ...props }) => <p style={{ lineHeight: '1.6' }} {...props} />,
           strong: ({ node, ...props }) => <strong style={{ fontWeight: 600 }} {...props} />,
-          a: ({ node, ...props }) => (
+          a: ({ node, children, ...props }) => (
             <a
               {...props}
               style={{ color: '#0645ad' }}
               target="_blank"
               rel="noopener noreferrer"
-            />
+            >
+              {children}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           ),
 
           table: ({ node, ...props }) => (

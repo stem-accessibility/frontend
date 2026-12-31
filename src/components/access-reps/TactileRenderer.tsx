@@ -128,7 +128,7 @@ const Tactile: React.FC<TactileProps> = ({ json, title }) => {
       {scene.overlaps > 0 && (
         <p className="tactile__warning" role="alert">
           {scene.overlaps === 1 ? "Two shapes are" : `${scene.overlaps} pairs of shapes are`} too close
-          together to tell apart by touch at this size. Move them apart in the editor before printing.
+          together to tell apart by touch at this size.
         </p>
       )}
 

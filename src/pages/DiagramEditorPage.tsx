@@ -112,7 +112,8 @@ const DiagramEditorPage = ({ guest = false }: EditorProps) => {
   const [isDirty, setIsDirty] = useState(false);
 
 
-  const [isAccessibilityEditorOpen, setIsAccessibilityEditorOpen] = useState(false);
+  // Open on arrival from Upload, where the alt text still has to be checked or written.
+  const [isAccessibilityEditorOpen, setIsAccessibilityEditorOpen] = useState(justRead);
 
   const [editorMode, setEditorMode] = useState<EditorMode>(() => {
     const saved = localStorage.getItem("editorMode");

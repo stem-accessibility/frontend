@@ -31,16 +31,32 @@ const About: React.FC = () => {
             What STEM-Accessibility is
           </h2>
           <p className="about__p">
-            STEM images—such as flowcharts, decision trees, process maps, and organizational charts—play a central role in how people learn, reason, and communicate. Yet they are still largely treated as static images, leaving many
-            people without access to the information they convey.
+            STEM images—such as flowcharts, decision trees, process maps, and organizational charts—play a central role in how people learn, reason, and communicate. Yet they are still largely treated as static images, leaving many  people without access to the information they convey. When they are described, those descriptions do not have the flexibility to meet different learning needs that the images themselves provide.
           </p>
           <p className="about__p">
-            STEM-Accessibility is built on the idea that accessibility improves when STEM image structure is made explicit. Instead of asking people to describe images after the fact, we treat STEM images as structured systems made up of
+            STEM-Accessibility is built on the idea that accessibility improves when STEM image structure is made explicit. Instead of asking people to describe images after the fact, where possible we treat STEM images as structured systems made up of
             nodes, relationships, and meaning. This allows a single STEM image to be expressed in multiple accessible
             forms, including long descriptions, keyboard-navigable views, and tactile or auditory outputs—without losing
             the underlying logic.
           </p>
         </section>
+
+{/* Who it's for */}
+        <section className="about__section" aria-labelledby="for-title">
+          <h2 id="for-title" className="about__h2">
+            Who STEM-Accessibility is for
+          </h2>
+          <p className="about__p">
+            STEM-Accessibility is designed to make it easier to make STEM content accessible. 
+            If you create, maintain, or are responsible for sharing STEM images—and need to provide accessible access to
+            them without being an accessibility specialist or a domain expert—STEM-Accessibility provides structured support to
+            make that possible. You can upload an image, or a slide deck, and what you get back is a permalink that students can use to view the content in an accessible format best for them.
+          </p>
+<p className="about__p">
+            STEM-Accessibility is also for people with disabilities. You get to control how you interact with the content you receive, try it in different formats, and customize it to your own needs. 
+          </p>
+        </section>
+
 
         {/* AI use */}
         <section className="about__section" aria-labelledby="ai-title">
@@ -48,49 +64,8 @@ const About: React.FC = () => {
             How AI is used
           </h2>
           <p className="about__p">
-            A picture is sent to an AI model only when you choose the AI option when you upload it. Only providers that
-            keep no data are used (zero data retention). These providers are not FERPA approved.
+            AI models are available to help with this process, but not required: The underlying data structures can be directly edited as well. We also try provide local machine learning and local models in some cases, which guarantee no data exposure. When external models are used, we restrict use to only those with a third-party verified zero data retention policy. These are strong guarantees, but be aware that nothing we use is currently FERPA approved.
           </p>
-        </section>
-
-        {/* The problem */}
-        <section className="about__section" aria-labelledby="problem-title">
-          <h2 id="problem-title" className="about__h2">
-            The problem
-          </h2>
-          <p className="about__p">
-            For many blind and disabled learners, STEM images remain one of the most persistent barriers to understanding
-            course material, documentation, and decision-making tools. When STEM images are inaccessible, access is
-            delayed, partial, or missing entirely.
-          </p>
-          <p className="about__p">
-            Today, accessibility often relies on manual, one-off fixes: writing ad-hoc descriptions, retrofitting images,
-            or relying on individual expertise without shared tools or structure. This approach doesn’t scale, and it
-            rarely supports deeper understanding of how a STEM image actually works.
-          </p>
-          <p className="about__p">
-            At the same time, the responsibility for providing accessible STEM images often falls on people who are not
-            accessibility experts—or who did not originally design the STEM image and may lack deep domain knowledge of its
-            content. Existing accessibility guidance for STEM images is often fragmented, underspecified, or focused on
-            minimum requirements rather than on what it actually means to understand a STEM image. As a result, STEM images
-            may technically meet guidelines while still failing to provide real access.
-          </p>
-        </section>
-
-        {/* Our approach */}
-        <section className="about__section" aria-labelledby="approach-title">
-          <h2 id="approach-title" className="about__h2">
-            Our approach
-          </h2>
-          <p className="about__p">
-            STEM-Accessibility extracts STEM image structure from images and enables STEM images to be explored, verified, and
-            transformed across multiple modalities. This approach supports clearer descriptions, more reliable
-            navigation, and representations that align with how people reason about STEM images—not just how they look.
-          </p>
-          <p className="about__p">
-            The accessible representations produced by STEM-Accessibility are grounded in accessibility research. We are collecting solutions from multiple papers that address these issues.
-          </p>
-         
         </section>
 
         {/* Arboretum */}
@@ -159,22 +134,7 @@ const About: React.FC = () => {
 
         {/* ALT text (to be added) */}
 
-        {/* Who it's for */}
-        <section className="about__section" aria-labelledby="for-title">
-          <h2 id="for-title" className="about__h2">
-            Who STEM-Accessibility is for
-          </h2>
-          <p className="about__p">
-            STEM-Accessibility is designed for educators, researchers, instructional designers, and organizations that rely on
-            STEM images to teach, explain, and communicate ideas—and who want those STEM images to be usable by everyone.
-          </p>
-          <p className="about__p">
-            If you create, maintain, or are responsible for sharing STEM images—and need to provide accessible access to
-            them without being an accessibility specialist or a domain expert—STEM-Accessibility provides structured support to
-            make that possible.
-          </p>
-        </section>
-
+        
         {/* Creator 
         <section className="about__section" aria-labelledby="creator-title">
           <h2 id="creator-title" className="about__h2">

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { DIAGRAM_TYPES, normalizeDiagramType, supportsTextEditing } from "../imageTypes/diagramTypes";
 import type { DiagramType } from "../imageTypes/diagramTypes";
 import { DEFAULT_SHARING, SHARING_OPTIONS, type Sharing } from "../lib/sharing";
@@ -8,6 +8,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { guestFetch } from "../lib/guest";
 import { startMarkdown, startVisual } from "../features/create/openEditor";
 import GuestImageNotice from "../features/create/GuestImageNotice";
+import Papa from "papaparse";
+import { datasetFromGrid } from "../features/charts/services/csvParse";
 import { CsvUploadPanel } from "../features/charts/components/CsvUploadPanel";
 import { SONIFICATION_PRESETS } from "../features/charts/sonification/sonificationPresets";
 import type { ParsedDataset, SonificationPresetId } from "../types/types";
@@ -20,6 +22,9 @@ import "./styles/CreatePage.css";
 export default function CreatePage() {
   const id = useId();
   const navigate = useNavigate();
+  // "Edit data" on Visualizations brings the table back here to correct it.
+  const handoff = useLocation().state as { dataset?: ParsedDataset; title?: string; preset?: SonificationPresetId } | null;
+  const fromCharts = !!handoff?.dataset && Array.isArray(handoff.dataset.rows);
   const { user, isLoading: authLoading } = useAuth();
   // Without an account a few choices lead to the login page; one STEM image is kept in this browser.
   const guest = !authLoading && !user;
@@ -35,14 +40,14 @@ export default function CreatePage() {
       cancelled = true;
     };
   }, [guest]);
-  const [name, setName] = useState("");
-  const [type, setType] = useState<DiagramType | "chart">("flowchart");
+  const [name, setName] = useState(fromCharts ? handoff?.title ?? "" : "");
+  const [type, setType] = useState<DiagramType | "chart">(fromCharts ? "chart" : "flowchart");
   const [sharing, setSharing] = useState<Sharing>(DEFAULT_SHARING);
   const [nameMissing, setNameMissing] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   // A chart starts from data: a CSV file, or an example. Both are shown on the Visualizations page.
-  const [dataset, setDataset] = useState<ParsedDataset | null>(null);
-  const [preset, setPreset] = useState<SonificationPresetId | "">("");
+  const [dataset, setDataset] = useState<ParsedDataset | null>(fromCharts ? handoff!.dataset! : null);
+  const [preset, setPreset] = useState<SonificationPresetId | "">(fromCharts ? handoff?.preset ?? "" : "");
   const [dataMissing, setDataMissing] = useState(false);
 
   const isChart = type === "chart";
@@ -146,6 +151,31 @@ export default function CreatePage() {
 
           {isChart && (
             <>
+              {dataset && (
+                <div className="create-field">
+                  <label className="create-label" htmlFor={`${id}-csv`}>
+                    Data (CSV)
+                  </label>
+                  {/* Keyed by the dataset's name and size so choosing a file or an example replaces the text,
+                      while typing here does not reset it. */}
+                  <textarea
+                    id={`${id}-csv`}
+                    key={`${dataset.name ?? ""}-${preset}-${fromCharts}`}
+                    className="create-input"
+                    rows={8}
+                    spellCheck={false}
+                    defaultValue={Papa.unparse({ fields: dataset.columns, data: dataset.rows.map((r) => dataset.columns.map((c) => r[c] ?? "")) })}
+                    onChange={(e) => {
+                      const parsed = Papa.parse<unknown[]>(e.target.value, { header: false, dynamicTyping: true, skipEmptyLines: "greedy" });
+                      const next = datasetFromGrid(parsed.data as never, dataset.name ?? undefined).dataset;
+                      if (next.rows.length > 0 && next.columns.length > 0) {
+                        setDataset(next);
+                        setDataMissing(false);
+                      }
+                    }}
+                  />
+                </div>
+              )}
               <CsvUploadPanel
                 onDatasetLoaded={(data) => {
                   setDataset(data);

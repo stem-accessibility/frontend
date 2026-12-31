@@ -1,6 +1,6 @@
 // src/features/charts/pages/Charts.tsx
 import React, { useState, useEffect, Suspense } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import type { ParsedDataset, SonificationConfig, SonificationPresetId } from "../../../types/types";
 import { useChartPictureRead, type ChartExtractionResult } from "../components/useChartPictureRead";
 import { ColumnMappingPanel } from "../components/ColumnMappingPanel";
@@ -225,6 +225,15 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
 
       <section className="charts-layout">
         <div className="charts-left">
+          {ready && dataset && (
+            <p>
+              {/* A misread value cannot be fixed on this page: the table goes back to Create to be corrected. */}
+              <Link to="/create" state={{ dataset, preset: config.preset, title: config.title ?? undefined }}>
+                Edit data
+              </Link>
+            </p>
+          )}
+
           {ready && dataset && (
             <details className="charts-fold">
               <summary>Adjust columns and labels</summary>

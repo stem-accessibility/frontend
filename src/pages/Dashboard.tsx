@@ -230,7 +230,7 @@ export default function Dashboard() {
             </div>
       {claimedNotice && (
         <p className="dashboard-notice" role="status">
-          Your Try it image is now in your account.
+          Your STEM image is now in your account.
         </p>
       )}
           </div>
