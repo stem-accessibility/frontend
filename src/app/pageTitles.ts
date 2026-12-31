@@ -22,6 +22,8 @@ const ROUTE_TITLES: ReadonlyArray<readonly [pattern: string, title: string]> = [
   ["/charts/:slug", "Shared chart"],
   ["/guidance", "Alt text guidance"],
   ["/resources", "Accessibility resources"],
+  ["/privacy", "Privacy policy"],
+  ["/terms", "Terms of use"],
   ["/login", "Log in or sign up"],
   ["/auth/callback", "Signing in"],
   ["/browse", "Browse public figures"],

@@ -12,6 +12,7 @@ import ChartPermalinkPage from "../features/charts/pages/ChartPermalinkPage";
 import AltTextGuidancePage from "../pages/Guidance";
 import Resources from "../pages/Resources";
 import AuthPage from "../pages/AuthPage";
+import { PrivacyPage, TermsPage } from "../pages/LegalPages";
 import AuthCallback from "../pages/AuthCallback";
 import LD from "../features/described/LD";
 import PublicFlowchart from "../pages/PublicFlowchart";
@@ -57,6 +58,8 @@ export default function AppRoutes() {
         <Route path="/charts/:slug" element={<ChartPermalinkPage />} />
         <Route path="/guidance" element={<AltTextGuidancePage />} />
         <Route path="/resources" element={<Resources />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/browse" element={<PublicRepoPage />} />
