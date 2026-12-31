@@ -782,7 +782,7 @@ export default function LectureDeckPage() {
               openLabel="Open the accessible page"
             />
             {confirmed.length === 0 && (
-              <p className="deck-warning">No images are ready yet, so the student page would be empty.</p>
+              <p className="deck-warning">No images are ready yet, so the accessible page would be empty.</p>
             )}
             {pending.length > 0 && (
               <p className="deck-warning" role="note">
@@ -868,7 +868,7 @@ export default function LectureDeckPage() {
             ) : (
               <div className="deck-warning" role="group" aria-label="Delete this deck">
                 <p>
-                  Delete the deck, its slides and its boxes? The student page stops working. The{" "}
+                  Delete the deck, its slides and its boxes? The accessible page stops working. The{" "}
                   {confirmed.length} confirmed {confirmed.length === 1 ? "circuit stays" : "circuits stay"} in
                   your STEM images and {confirmed.length === 1 ? "becomes" : "become"} private.
                 </p>

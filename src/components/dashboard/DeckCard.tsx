@@ -46,7 +46,7 @@ export default function DeckCard({ deck, matches, first }: { deck: LectureDeck; 
             <>
               {" "}
               <Link to={`/d/${encodeURIComponent(deck.public_slug)}`}>
-                Student page<span className="sr-only"> for {deck.title || "Untitled deck"}</span>
+                Accessible page<span className="sr-only"> for {deck.title || "Untitled deck"}</span>
               </Link>
             </>
           )}

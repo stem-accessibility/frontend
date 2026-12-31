@@ -36,7 +36,7 @@ function show() {
 }
 
 describe("My STEM images with lecture decks", () => {
-  it("shows one card for the deck and none for its images, with a link to the deck and its student page", async () => {
+  it("shows one card for the deck and none for its images, with a link to the deck and its accessible page", async () => {
     vi.mocked(apiFetch).mockResolvedValue([image("a", "Alone"), image("b", "Heart", { deck_id: "d1" }), image("c", "Lung", { deck_id: "d1" })] as never);
     vi.mocked(listDecks).mockResolvedValue([deck] as never);
     const { container } = show();
@@ -45,7 +45,7 @@ describe("My STEM images with lecture decks", () => {
     expect(screen.queryByText("Heart")).toBeNull();
     expect(screen.getByText("12 slides, 3 images")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open the deck/ }).getAttribute("href")).toBe("/lecture-decks/d1");
-    expect(screen.getByRole("link", { name: /Student page/ }).getAttribute("href")).toBe("/d/wk3");
+    expect(screen.getByRole("link", { name: /Accessible page/ }).getAttribute("href")).toBe("/d/wk3");
     expect((await axe.run(container)).violations.map((v) => v.id)).toEqual([]);
   });
 

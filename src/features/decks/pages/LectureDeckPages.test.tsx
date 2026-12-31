@@ -798,7 +798,7 @@ describe("/d/:slug", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("the student page has no axe violations", async () => {
+  it("the accessible page has no axe violations", async () => {
     vi.mocked(getPublicDeck).mockResolvedValue({
       title: "Week 3",
       slides: 12,
