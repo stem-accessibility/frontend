@@ -311,6 +311,62 @@ describe("Visualizations page", () => {
       expect(init.json.json_data.config.timeColumn).toBe("year");
     });
 
+    it("before saving, the visibility chosen on Upload shows, can be changed, and is what Save uses", async () => {
+      vi.mocked(apiFetch).mockResolvedValue(row);
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine", sharing: "link" });
+      const select = (await screen.findByLabelText("Visibility")) as HTMLSelectElement;
+      expect(select.value).toBe("link");
+      await user.selectOptions(select, "public");
+      expect(vi.mocked(apiFetch)).not.toHaveBeenCalled(); // nothing is sent until Save
+      expect(await screen.findByText(/It is used when you save/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(vi.mocked(apiFetch).mock.calls.some((c) => c[0] === "/flowcharts")).toBe(true));
+      const post = vi.mocked(apiFetch).mock.calls.find((c) => c[0] === "/flowcharts") as [string, { json: { sharing: string } }];
+      expect(post[1].json.sharing).toBe("public");
+    });
+
+    it("after saving, changing it updates the row at once, and private says only you can see it", async () => {
+      vi.mocked(apiFetch)
+        .mockResolvedValueOnce(row)
+        .mockResolvedValue({ sharing: "private", image_public: false, is_published: false, public_slug: null });
+      const user = userEvent.setup();
+      renderPage({ dataset, preset: "line", title: "Mine", sharing: "link" });
+      await user.click(await screen.findByRole("button", { name: "Save" }));
+      await screen.findByText("Saved.", { selector: "span" });
+      await user.selectOptions(screen.getByLabelText("Visibility"), "private");
+      await waitFor(() => expect(vi.mocked(apiFetch).mock.calls.some((c) => c[0] === "/flowcharts/c1/sharing")).toBe(true));
+      const put = vi.mocked(apiFetch).mock.calls.find((c) => c[0] === "/flowcharts/c1/sharing") as [string, { method: string; json: unknown }];
+      expect(put[1].method).toBe("PUT");
+      expect(put[1].json).toEqual({ sharing: "private", image_public: false });
+      expect(await screen.findByText("Only you can see it.")).toBeTruthy();
+      expect(screen.queryByRole("link", { name: /\/p\/abc123/ })).toBeNull();
+    });
+
+    it("a chart opened with ?row= shows the visibility it was saved with, and offers the picture only if one was kept", async () => {
+      const config = { timeColumn: "time", valueColumn: "value", preset: "line", title: "S" };
+      vi.mocked(apiFetch).mockResolvedValue({
+        flowchart_id: "c9",
+        flowchart_type: "chart",
+        title: "S",
+        sharing: "public",
+        has_image: true,
+        image_public: true,
+        is_published: true,
+        public_slug: "zzz",
+        json_data: { dataset, config },
+      });
+      renderPage(undefined, "?row=c9");
+      expect(((await screen.findByLabelText("Visibility")) as HTMLSelectElement).value).toBe("public");
+      expect((screen.getByRole("checkbox", { name: /Show the source image/ }) as HTMLInputElement).checked).toBe(true);
+    });
+
+    it("has no axe violations with the visibility control showing", async () => {
+      const { container } = renderPage({ dataset, preset: "line", title: "Mine" });
+      await screen.findByLabelText("Visibility");
+      expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    });
+
     it("?row= for something that is not a chart says so", async () => {
       vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "x", flowchart_type: "flowchart", json_data: {} });
       renderPage(undefined, "?row=x");

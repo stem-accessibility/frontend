@@ -79,7 +79,7 @@ describe("Edit a described image", () => {
     renderEdit();
     await user.clear(screen.getByLabelText("Alt text"));
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByText(/Write the alt text/)).toBeTruthy();
+    expect(screen.getByText("Write a short description of the picture.")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText("Alt text"));
     expect(vi.mocked(apiFetch).mock.calls.some((c) => (c[1] as { method?: string })?.method === "PUT")).toBe(false);
   });

@@ -11,6 +11,8 @@ type Props = {
   onSave: (next: { sharing: Sharing; imagePublic: boolean }) => Promise<void>;
   /** A short note shown under the control, e.g. "Saved with the next save". */
   hint?: string;
+  /** What to say after a change is accepted. Default "Saved." */
+  doneMessage?: string;
   disabled?: boolean;
   /** Smaller layout for toolbars and cards (no per-option description). */
   compact?: boolean;
@@ -38,6 +40,7 @@ export default function SharingControl({
   hasImage,
   onSave,
   hint,
+  doneMessage = "Saved.",
   disabled,
   compact,
   publicPath,
@@ -58,7 +61,7 @@ export default function SharingControl({
     setMessage(null);
     try {
       await onSave(next);
-      setMessage({ kind: "ok", text: "Saved." });
+      setMessage({ kind: "ok", text: doneMessage });
     } catch (e) {
       setMessage({
         kind: "error",

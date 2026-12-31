@@ -52,10 +52,20 @@ export async function updateChart(id: string, o: Body): Promise<SavedChartRow> {
 export type LoadedChart = SavedChartRow & {
   title?: string | null;
   flowchart_type?: string | null;
+  has_image?: boolean;
+  image_public?: boolean;
   json_data?: { dataset?: ParsedDataset; config?: SonificationConfig } | null;
 };
 export function loadChart(id: string): Promise<LoadedChart> {
   return apiFetch<LoadedChart>(`/get/${encodeURIComponent(id)}`);
+}
+
+/** Change who can see a saved chart, and whether its kept picture is shown on the shared page. */
+export function setChartSharing(id: string, next: { sharing: Sharing; imagePublic: boolean }) {
+  return apiFetch<{ sharing: Sharing; image_public: boolean; is_published: boolean; public_slug: string | null }>(
+    `/flowcharts/${encodeURIComponent(id)}/sharing`,
+    { method: "PUT", json: { sharing: next.sharing, image_public: next.imagePublic } }
+  );
 }
 
 /** The server's own message, without the "400 BAD REQUEST:" prefix. */
