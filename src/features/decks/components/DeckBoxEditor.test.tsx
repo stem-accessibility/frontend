@@ -46,6 +46,25 @@ describe("DeckBoxEditor", () => {
     expect(current()).toEqual([[110, 100, 300, 310]]);
   });
 
+  it("leaves no announcement timer running once the editor is closed", () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<Harness start={[{ key: "a", box: [100, 100, 300, 300], kind: "circuit", skipped: false }]} />);
+    fireEvent.keyDown(screen.getByRole("group", { name: /^Box 1: left/ }), { key: "ArrowRight" });
+    expect(vi.getTimerCount()).toBe(1); // the announcement is waiting its 20 ms
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("announces only the latest message when two changes come close together", () => {
+    vi.useFakeTimers();
+    render(<Harness start={[{ key: "a", box: [100, 100, 300, 300], kind: "circuit", skipped: false }]} />);
+    const box = screen.getByRole("group", { name: /^Box 1: left/ });
+    fireEvent.keyDown(box, { key: "ArrowRight" });
+    fireEvent.keyDown(box, { key: "ArrowRight" });
+    expect(vi.getTimerCount()).toBe(1);
+    expect(announced()).toBe("Box 1: left 120, top 100, right 320, bottom 300.");
+  });
+
   it("doesn't let a box leave the slide", () => {
     render(<Harness start={[{ key: "a", box: [0, 0, 100, 100], kind: "circuit", skipped: false }]} />);
     const box = screen.getByRole("group", { name: /^Box 1: left/ });
