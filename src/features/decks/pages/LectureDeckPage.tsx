@@ -792,12 +792,12 @@ export default function LectureDeckPage() {
             )}
             {pending.length > 0 && (
               <p className="deck-warning" role="note">
-                {pending.length} {pending.length === 1 ? "box is" : "boxes are"} not a STEM image yet, so students will not
+                {pending.length} {pending.length === 1 ? "box is" : "boxes are"} not accessible yet, so students will not
                 see {pending.length === 1 ? "it" : "them"} (on {pending.length === 1 ? "slide" : "slides"}{" "}
                 {[...new Set(pending.map((d) => d.page))].sort((x, y) => x - y).join(", ")}). Each card says what it still
                 needs.{" "}
                 <button type="button" className="btn btn--outline" onClick={() => void checkFirst(pending[0])}>
-                  Go to the first box that is not an image yet
+                  Go to the first box that is not accessible yet
                 </button>
               </p>
             )}

@@ -22,6 +22,8 @@ export type FlowchartRow = {
   published_at?: string | null;
   /** Set when the image came from a lecture deck: the list shows the deck instead. */
   deck_id?: string;
+  /** The slide it came from. */
+  deck_page?: number;
   short_alt?: string | null;
 };
 

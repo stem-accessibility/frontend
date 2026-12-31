@@ -2,16 +2,19 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import type { LectureDeck } from "../../features/decks/services/lectureDecks";
+import FlowchartThumbnail from "./FlowchartThumbnail";
+import type { FlowchartRow } from "./FlowchartCard";
 import "./dashboard.css";
 
 const SHARING_TEXT = { private: "Private", link: "Anyone with the link", public: "Public" } as const;
 
-export default function DeckCard({ deck, matches }: { deck: LectureDeck; matches?: number }) {
+export default function DeckCard({ deck, matches, first }: { deck: LectureDeck; matches?: number; /** The deck's first accessible image (the one on the earliest slide), shown as its picture. */ first?: FlowchartRow }) {
   const titleId = useId();
   const n = deck.counts.confirmed;
   const sharing = deck.public_slug && deck.sharing !== "private" ? deck.sharing : "private";
   return (
     <article className="flowchart-card" aria-labelledby={titleId}>
+      {first && <FlowchartThumbnail flowchartId={first.flowchart_id} hasImage={first.has_image} className="flowchart-card__thumb" />}
       <div className="flowchart-card__body">
         <div className="flowchart-card__header">
           <div className="flowchart-card__meta">

@@ -260,7 +260,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
         {reading
           ? STATUS_TEXT.processing
           : d.status === "done" && !summary.trim()
-            ? "Read, but not a STEM image yet: it needs a long description."
+            ? "Read, but not accessible yet: it needs a long description."
             : STATUS_TEXT[d.status]}
         {d.status === "error" && d.error ? ` ${d.error}` : ""}
       </p>

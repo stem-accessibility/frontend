@@ -176,7 +176,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
           onChanged(r.diagram);
           setStatus(r.created ? "Saved. It is now its own STEM image." : "Saved. Its STEM image is up to date.");
         } else {
-          setStatus(!cur.alt.trim() ? "Saved. Add alt text to make it a STEM image." : reads ? "Saved. Read the box to finish." : "Saved.");
+          setStatus(!cur.alt.trim() ? "Saved. Add alt text to make it accessible." : reads ? "Saved. Read the box to finish." : "Saved.");
         }
         return true;
       } catch (e) {
@@ -273,7 +273,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
         ? readText
       : alt.trim()
         ? "Check the words against the slide."
-        : "Not a STEM image yet: it needs alt text.";
+        : "Not accessible yet: it needs alt text.";
 
   return (
     <article className="deck-card" aria-labelledby={`box-${diagram.diagram_id}`}>
