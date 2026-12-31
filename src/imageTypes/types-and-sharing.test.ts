@@ -14,14 +14,14 @@ import {
 import { viewsForType } from "./views";
 import { normalizeSharing, SHARING_OPTIONS } from "../lib/sharing";
 
-describe("image types", () => {
+describe("figure types", () => {
   it("falls back to flowchart for anything unknown or missing", () => {
     expect(normalizeDiagramType(undefined)).toBe("flowchart");
     expect(normalizeDiagramType("unknown")).toBe("flowchart");
     expect(normalizeDiagramType("BT")).toBe("bt");
   });
 
-  it("allows image upload only for node-and-arrow types and circuits", () => {
+  it("allows figure upload only for node-and-arrow types and circuits", () => {
     const allowed = DIAGRAM_TYPES.filter((t) => supportsImageUpload(t.value)).map((t) => t.value);
     expect(allowed.sort()).toEqual(["bt", "circuit", "flowchart", "ll", "tree"]);
     expect(supportsImageUpload("arr")).toBe(false);
@@ -44,7 +44,7 @@ describe("image types", () => {
     expect(supportsTextEditing("tree")).toBe(true);
   });
 
-  it("does not let an image be switched into or out of a circuit", () => {
+  it("does not let a figure be switched into or out of a circuit", () => {
     expect(SWITCHABLE_TYPES.map((t) => t.value)).not.toContain("circuit");
     expect(SWITCHABLE_TYPES).toHaveLength(DIAGRAM_TYPES.length - 1);
   });
@@ -93,12 +93,12 @@ describe("sharing", () => {
   });
 });
 
-describe("chart and described images", () => {
+describe("chart and described figures", () => {
   it("knows both types, and never treats either as a data structure or a flowchart", () => {
     expect(normalizeDiagramType("chart")).toBe("chart");
     expect(normalizeDiagramType("described")).toBe("described");
     expect(diagramTypeLabel("chart")).toBe("Chart");
-    expect(diagramTypeLabel("described")).toBe("Described image");
+    expect(diagramTypeLabel("described")).toBe("Described figure");
     expect(isDataStructure("chart")).toBe(false);
     expect(isDataStructure("described")).toBe(false);
     expect(isFixedShape("chart")).toBe(true);
@@ -106,7 +106,7 @@ describe("chart and described images", () => {
     expect(isFixedShape("flowchart")).toBe(false);
   });
 
-  it("does not offer them in the diagram editor's menus or let them be switched", () => {
+  it("does not offer them in the figure editor's menus or let them be switched", () => {
     expect(DIAGRAM_TYPES.map((t) => t.value)).not.toContain("chart");
     expect(SWITCHABLE_TYPES.map((t) => t.value)).not.toContain("chart");
     expect(SWITCHABLE_TYPES.map((t) => t.value)).not.toContain("described");
@@ -115,7 +115,7 @@ describe("chart and described images", () => {
     expect(supportsTextEditing("described")).toBe(false);
   });
 
-  it("gives a chart its data, picture, outline and sound, and a described image only its words", () => {
+  it("gives a chart its data, image, outline and sound, and a described figure only its words", () => {
     expect(viewsForType("chart", false).map((v) => v.value)).toEqual([
       "navigable", "alt", "summary", "table", "visual", "sound",
     ]);

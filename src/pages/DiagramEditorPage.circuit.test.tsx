@@ -68,7 +68,7 @@ describe("/editor/:id with a circuit", () => {
       </MemoryRouter>
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Circuit editor" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "STEM image editor" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Figure editor" })).toBeNull();
     await vi.advanceTimersByTimeAsync(10_000);
     const writes = vi.mocked(apiFetch).mock.calls.filter(([, init]) => {
       const method = (init as { method?: string } | undefined)?.method;
@@ -119,6 +119,6 @@ describe("/editor/:id with a fixed-shape record", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Chart view" })).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Open flowchart" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "STEM image editor" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Figure editor" })).toBeTruthy();
   });
 });

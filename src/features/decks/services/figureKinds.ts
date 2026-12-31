@@ -8,7 +8,7 @@ export const FIGURE_KINDS: { value: string; label: string }[] = [
   { value: "chart", label: "Chart" },
   { value: "table", label: "Table" },
   { value: "equation", label: "Equation" },
-  { value: "other_diagram", label: "Other diagram" },
+  { value: "other_diagram", label: "Other figure" },
   { value: "illustration", label: "Illustration" },
   { value: "photograph", label: "Photograph" },
   { value: "decorative", label: "Decorative" },

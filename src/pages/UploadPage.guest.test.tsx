@@ -79,7 +79,7 @@ describe("Upload without an account", () => {
   it("shows the same choices, marks the ones that need an account, and starts with the original discarded", async () => {
     const user = userEvent.setup();
     renderAt("/upload");
-    await user.upload(screen.getByLabelText("Picture"), png());
+    await user.upload(screen.getByLabelText("Image"), png());
     expect(await screen.findByLabelText(/Public.*needs an account/)).toBeTruthy();
     expect(screen.getByLabelText(/OK to use AI models.*needs an account/)).toBeTruthy();
     expect((screen.getByLabelText(/Discard it after reading/) as HTMLInputElement).checked).toBe(true);
@@ -89,7 +89,7 @@ describe("Upload without an account", () => {
   it("choosing the AI model and pressing Upload leads to sign up, not to an upload", async () => {
     const user = userEvent.setup();
     renderAt("/upload");
-    await user.upload(screen.getByLabelText("Picture"), png());
+    await user.upload(screen.getByLabelText("Image"), png());
     await user.type(await screen.findByLabelText("Name"), "My figure");
     await user.click(screen.getByLabelText(/OK to use AI models/));
     await user.click(screen.getByRole("button", { name: "Upload" }));
@@ -99,39 +99,39 @@ describe("Upload without an account", () => {
   it("a chart goes to Visualizations with the built-in reader choice", async () => {
     const user = userEvent.setup();
     renderAt("/upload");
-    await user.upload(screen.getByLabelText("Picture"), png());
+    await user.upload(screen.getByLabelText("Image"), png());
     await user.type(await screen.findByLabelText("Name"), "Sales");
-    await user.selectOptions(screen.getByLabelText("Image type"), "chart");
+    await user.selectOptions(screen.getByLabelText("Figure type"), "chart");
     await user.click(screen.getByLabelText(/Local models only/));
     await user.click(screen.getByRole("button", { name: "Upload" }));
     expect(await screen.findByText(/at \/charts/)).toBeTruthy();
   });
 
-  it("with a STEM image already kept, says so, with a way to sign up and to open it, and blocks a second", async () => {
+  it("with a figure already kept, says so, with a way to sign up and to open it, and blocks a second", async () => {
     vi.mocked(guestFetch).mockResolvedValue({ flowchart_id: "g1" });
     const user = userEvent.setup();
     renderAt("/upload");
-    expect(await screen.findByText(/You already have a STEM image in this browser/)).toBeTruthy();
+    expect(await screen.findByText(/You already have a figure in this browser/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/editor");
-    await user.upload(screen.getByLabelText("Picture"), png());
+    await user.upload(screen.getByLabelText("Image"), png());
     await user.type(await screen.findByLabelText("Name"), "Second");
-    await user.selectOptions(screen.getByLabelText("Image type"), "flowchart");
+    await user.selectOptions(screen.getByLabelText("Figure type"), "flowchart");
     await user.click(screen.getByLabelText(/Local models only/));
     await user.click(screen.getByRole("button", { name: "Upload" }));
-    await waitFor(() => expect(screen.getAllByText(/You already have a STEM image/).length).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.getAllByText(/You already have a figure/).length).toBeGreaterThan(1));
   });
 
   it("has no axe violations", async () => {
     const user = userEvent.setup();
     const { container } = renderAt("/upload");
-    await user.upload(screen.getByLabelText("Picture"), png());
+    await user.upload(screen.getByLabelText("Image"), png());
     await screen.findByLabelText("Name");
     expect((await axe.run(container)).violations).toEqual([]);
   });
 });
 
 describe("Create without an account", () => {
-  it("opens the editor for a link-only image, and sends other visibility choices to sign up", async () => {
+  it("opens the editor for a link-only figure, and sends other visibility choices to sign up", async () => {
     const user = userEvent.setup();
     renderAt("/create");
     await user.type(screen.getByLabelText("Name"), "Mine");

@@ -80,7 +80,7 @@ describe("slide deck screens", () => {
     );
     uploadMock.mockResolvedValue({ id: "deck" });
     renderPage("/decks/new");
-    fireEvent.click(screen.getByRole("button", { name: "Extract diagrams" }));
+    fireEvent.click(screen.getByRole("button", { name: "Extract figures" }));
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
       "Choose a PDF slide deck.",
@@ -94,7 +94,7 @@ describe("slide deck screens", () => {
         ],
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Extract diagrams" }));
+    fireEvent.click(screen.getByRole("button", { name: "Extract figures" }));
     await screen.findByRole("heading", { name: "lecture.pdf" });
     expect(uploadMock).toHaveBeenCalledTimes(1);
     expect(uploadMock.mock.calls[0][1].get("file")).toBeInstanceOf(File);
@@ -129,7 +129,7 @@ describe("slide deck screens", () => {
       name: "Open description (new tab)",
     });
     expect(link.getAttribute("href")).toBe("/p/abc");
-    expect(screen.getByText("No diagrams detected.")).toBeTruthy();
+    expect(screen.getByText("No figures detected.")).toBeTruthy();
     expect(
       fetchMock.mock.calls.filter(([path]) => path.endsWith("/finalize")),
     ).toHaveLength(1);

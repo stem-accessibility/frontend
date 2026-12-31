@@ -1,4 +1,4 @@
-// One view of a saved chart (a STEM image whose type is "chart"): its data table, the drawn chart,
+// One view of a saved chart (a figure whose type is "chart"): its data table, the drawn chart,
 // the navigable outline, or the sound. The data is `{ dataset, config, spec? }`, as the server
 // keeps it. Loaded on demand by RepresentationBrowser, so the chart libraries stay out of every
 // other page.

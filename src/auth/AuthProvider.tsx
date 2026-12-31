@@ -39,7 +39,7 @@ async function claimGuestImage() {
     }
     clearGuestToken();
   } catch (err) {
-    console.warn("Could not add the try-it image to the account:", err);
+    console.warn("Could not add the try-it figure to the account:", err);
   }
 }
 
@@ -102,4 +102,10 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within <AuthProvider />");
   return ctx;
+}
+
+/** Safe variant for public pages/components that may render outside AuthProvider in tests. */
+export function useOptionalAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  return ctx ?? { session: null, user: null, isLoading: false, signOut: async () => {} };
 }

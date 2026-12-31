@@ -67,42 +67,42 @@ afterEach(() => {
 
 async function chooseDescribed(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Name"), "Red blood cell");
-  await user.selectOptions(screen.getByLabelText("Image type"), "described");
+  await user.selectOptions(screen.getByLabelText("Figure type"), "described");
 }
 
-describe("Create a described image", () => {
-  it("shows the picture, alt text and long description fields, and one Save button", async () => {
+describe("Create a described figure", () => {
+  it("shows the image, alt text and long description fields, and one Save button", async () => {
     const user = userEvent.setup();
     renderCreate();
     await chooseDescribed(user);
-    expect(screen.getByRole("button", { name: "Choose a picture" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose an image" })).toBeTruthy();
     expect(screen.getByLabelText("Alt text")).toBeTruthy();
     expect(screen.getByLabelText(/Long description/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Markdown editor" })).toBeNull();
   });
 
-  it("shows the chosen picture beside the fields, so it can be looked at while writing the alt text", async () => {
+  it("shows the chosen image beside the fields, so it can be looked at while writing the alt text", async () => {
     URL.createObjectURL = vi.fn(() => "blob:chosen");
     URL.revokeObjectURL = vi.fn();
     const user = userEvent.setup();
     renderCreate();
     await chooseDescribed(user);
     expect(screen.queryByRole("img")).toBeNull();
-    await user.upload(screen.getByLabelText("Picture file"), png());
+    await user.upload(screen.getByLabelText("Image file"), png());
     const img = (await screen.findByRole("img")) as HTMLImageElement;
     expect(img.getAttribute("src")).toBe("blob:chosen");
     expect(img.closest("figure")?.textContent).toContain("cell.png");
   });
 
-  it("asks for the picture, then the alt text, focusing each, and sends nothing until both are there", async () => {
+  it("asks for the image, then the alt text, focusing each, and sends nothing until both are there", async () => {
     const user = userEvent.setup();
     renderCreate();
     await chooseDescribed(user);
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByText("Choose a picture.")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose a picture" }));
-    await user.upload(screen.getByLabelText("Picture file"), png());
+    expect(screen.getByText("Choose an image.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose an image" }));
+    await user.upload(screen.getByLabelText("Image file"), png());
     expect(screen.getAllByText("cell.png").length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByText(/Write the alt text/)).toBeTruthy();
@@ -110,15 +110,15 @@ describe("Create a described image", () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it("saves a described row with the words, the picture and the visibility, then opens its page", async () => {
+  it("saves a described row with the words, the image and the visibility, then opens its page", async () => {
     vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "abc" });
     const user = userEvent.setup();
     renderCreate();
     await chooseDescribed(user);
-    await user.upload(screen.getByLabelText("Picture file"), png());
+    await user.upload(screen.getByLabelText("Image file"), png());
     await user.type(screen.getByLabelText("Alt text"), "A red blood cell.");
     await user.type(screen.getByLabelText(/Long description/), "A round cell with a pale centre.");
-    await user.click(screen.getByLabelText(/Show the picture on the shared page/));
+    await user.click(screen.getByLabelText(/Show the image on the shared page/));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/at \/flowchart\/abc/)).toBeTruthy();
     const [path, init] = vi.mocked(apiFetch).mock.calls[0] as [string, { method: string; json: Record<string, unknown> }];
@@ -142,23 +142,23 @@ describe("Create a described image", () => {
     const user = userEvent.setup();
     renderCreate();
     await chooseDescribed(user);
-    await user.upload(screen.getByLabelText("Picture file"), png());
+    await user.upload(screen.getByLabelText("Image file"), png());
     await user.type(screen.getByLabelText("Alt text"), "A cell.");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/The server is busy/));
     expect((screen.getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("A cell.");
   });
 
-  it("rejects a file that is not a picture", async () => {
+  it("rejects a file that is not an image", async () => {
     // Skip the chooser's own accept filter so the page's check is what is tested.
     const user = userEvent.setup({ applyAccept: false });
     renderCreate();
     await chooseDescribed(user);
-    await user.upload(screen.getByLabelText("Picture file"), new File(["x"], "notes.txt", { type: "text/plain" }));
+    await user.upload(screen.getByLabelText("Image file"), new File(["x"], "notes.txt", { type: "text/plain" }));
     expect(screen.getByText(/not a PNG, JPEG or WebP/)).toBeTruthy();
   });
 
-  it("arriving from Upload with a picture and name opens on Described image with both filled in", async () => {
+  it("arriving from Upload with an image and name opens on Described figure with both filled in", async () => {
     const file = png();
     render(
       <MemoryRouter initialEntries={[{ pathname: "/create", state: { described: true, file, title: "Lab bench" } }]}>
@@ -168,9 +168,9 @@ describe("Create a described image", () => {
       </MemoryRouter>
     );
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Lab bench");
-    expect((screen.getByLabelText("Image type") as HTMLSelectElement).value).toBe("described");
+    expect((screen.getByLabelText("Figure type") as HTMLSelectElement).value).toBe("described");
     expect(screen.getAllByText("cell.png").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Choose a different picture" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose a different image" })).toBeTruthy();
   });
 
   it("without an account, Save leads to sign up with the reason", async () => {

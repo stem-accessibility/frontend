@@ -1,4 +1,4 @@
-// A STEM image as a braille document: title, transcriber's note, alt text, long description
+// A figure as a braille document: title, transcriber's note, alt text, long description
 // and (for flowcharts and circuits) the tactile graphic's key, laid out on braille pages.
 //
 // Layout follows the basic BANA Braille Formats conventions: centered title, cell-5 and
@@ -169,7 +169,7 @@ export function buildBrailleDocument(
   const paragraph = (text: string) =>
     blocks.push({ kind: "indented", text: t(text), first: 2, runover: 0 });
 
-  const title = input.title.trim() || "STEM image";
+  const title = input.title.trim() || "Figure";
   blocks.push({ kind: "centered", text: t(title) });
   blocks.push({ kind: "blank" });
 

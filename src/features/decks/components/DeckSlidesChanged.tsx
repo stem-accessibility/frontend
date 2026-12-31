@@ -124,7 +124,7 @@ export default function DeckSlidesChanged({ deck, onApplied }: Props) {
       <p className="deck-hint">
         Boxes on slides that didn&apos;t change keep everything, including confirmation. Boxes on an
         edited slide move with it and are read again. Boxes whose slide is gone are removed; their
-        confirmed STEM images are kept.
+        confirmed figures are kept.
       </p>
 
       {!plan && waiting && (

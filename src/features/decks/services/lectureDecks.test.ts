@@ -61,7 +61,7 @@ describe("requests", () => {
     });
   });
 
-  it("saves boxes with their diagram ids and asks for confirmation only when checked", async () => {
+  it("saves boxes with their figure ids and asks for confirmation only when checked", async () => {
     vi.mocked(apiFetch).mockResolvedValue({ page: 2, status: "found", diagrams: [] });
     await saveBoxes("d1", 2, [{ diagram_id: "x", box: [1, 2, 300, 400] }, { box: [10, 10, 50, 50] }]);
     expect(vi.mocked(apiFetch).mock.calls[0]).toEqual([

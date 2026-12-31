@@ -89,13 +89,13 @@ export default function AccessibilityEditorModal({
       <div className="accessibility-modal-body">
         <div className="accessibility-modal-authoring">
           <p className="accessibility-modal-help">
-            The alt text and long description are written from the diagram and follow it as you change it.
+            The alt text and long description are written from the figure and follow it as you change it.
             Your edits stop that.
           </p>
           <div className="accessibility-modal-section__row">
             {confirming ? (
               <>
-                <span id={`${id}-confirm`}>Replace your edits with the text from the diagram?</span>
+                <span id={`${id}-confirm`}>Replace your edits with the text from the figure?</span>
                 <button type="button" className="btn" aria-describedby={`${id}-confirm`} onClick={rewrite}>
                   Replace
                 </button>
@@ -105,7 +105,7 @@ export default function AccessibilityEditorModal({
               </>
             ) : (
               <button type="button" className="btn" onClick={() => (hasEdits ? setConfirming(true) : rewrite())}>
-                Rewrite from the diagram
+                Rewrite from the figure
               </button>
             )}
           </div>
@@ -138,7 +138,7 @@ export default function AccessibilityEditorModal({
             </label>
             {summaryStale && (
               <p className="accessibility-field-status" role="status">
-                The diagram changed since this was written.
+                The figure changed since this was written.
               </p>
             )}
             <textarea

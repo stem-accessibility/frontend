@@ -18,22 +18,22 @@ const Hero: React.FC = () => {
        
 
         <h1 id="hero-title" className="hero__title">
-          Make STEM images accessible.
+          Make figures accessible.
         </h1>
 
         <p className="hero__subtitle">
-         Generate accessible representations of STEM images such as flowcharts, trees, lists, and arrays.
+         Generate accessible representations of figures such as flowcharts, trees, lists, arrays, logic circuits, and charts.
         </p>
 
 
         <ul className="hero__bullets" aria-label="Key capabilities">
-          <li>Educators: Turn existing STEM images into structured data with associated, accessible representations. Share one link that works across different access needs</li>
-          <li>Students: Explore STEM images through audio, text, keyboard navigation, and touch</li>
+          <li>Educators: Turn existing figures into structured data with associated, accessible representations. Share one link that works across different access needs</li>
+          <li>Students: Explore figures through audio, text, keyboard navigation, and touch — take private study notes, make a copy to edit and compare changes, or download editable source and Word/LaTeX documents for homework</li>
         </ul>
 
         <div className="hero__actions">
           <Link className="btn hero__cta" to="/upload">
-            Upload a STEM image or slide deck
+            Upload a figure or slide deck
           </Link>
           {!user && (
             <Link className="btn btn--secondary hero__secondary" to="/login">
@@ -41,13 +41,13 @@ const Hero: React.FC = () => {
             </Link>
           )}
           <Link className="btn btn--outline hero__secondary" to="/browse">
-            Browse public STEM images
+            Browse public figures
           </Link>
         </div>
 
         <p className="hero__fineprint">
           {user
-            ? "Your STEM images and shared pages are listed on your dashboard."
+            ? "Your figures and shared pages are listed on your dashboard."
             : "Free to sign up. All LLM use is optional, and disclosed."}
         </p>
       </div>
@@ -67,15 +67,15 @@ const Hero: React.FC = () => {
                 className="hero__mockHeadline"
                 to={REPS_HUB_URL}
               >
-                One STEM image. Multiple accessible representations
+                One figure. Multiple accessible representations
               </Link>
             
 
-         <div className="hero__reps" role="group" aria-label="Accessible STEM image representations">
+         <div className="hero__reps" role="group" aria-label="Accessible figure representations">
   {[
-    { src: "/original.jpg", label: "STEM image in its original visual form", alt: "Original flowchart image before accessibility processing" },
+    { src: "/original.jpg", label: "Figure in its original visual form", alt: "Original flowchart figure before accessibility processing" },
     { src: "/description.png", label: "Structured, sectioned explanation", alt: "Long description view presenting a structured textual explanation of a flowchart" },
-    { src: "/keyboard.png", label: "Navigate STEM images with a keyboard", alt: "Keyboard-navigable STEM image interface highlighting focused nodes" },
+    { src: "/keyboard.png", label: "Navigate figures with a keyboard", alt: "Keyboard-navigable figure interface highlighting focused nodes" },
     { src: "/tactile-real.jpeg", label: "Tactile rendering for swell paper", alt: "Tactile flowchart representation designed for braille or swell paper output" },
   ].map((rep) => (
     <figure className="hero__rep" key={rep.src}>

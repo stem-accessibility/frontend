@@ -76,7 +76,7 @@ const Tactile: React.FC<TactileProps> = ({ json, title }) => {
   const scene = useMemo(() => layoutTactileFlowchart(json, key, name), [json, key, name]);
 
   if (!scene) {
-    return <p>There is nothing to draw yet. Add steps to the STEM image first.</p>;
+    return <p>There is nothing to draw yet. Add steps to the figure first.</p>;
   }
 
   const direct = [...key.edgeLabels.entries()].filter(([, v]) => !v.keyed).map(([label]) => label);

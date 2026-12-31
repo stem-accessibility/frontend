@@ -28,7 +28,7 @@ const About: React.FC = () => {
             Access is for Everyone
 	  </h1>
           <p className="about__lede">
-            STEM images are accessibility aids for sighted people to understand abstract information. Extracting that abstract information allows us to make the same concepts accessible to anyone. STEM-Accessibility is a research-driven platform for making STEM images meaningfully accessible.
+            Figures are accessibility aids for sighted people to understand abstract information. Extracting that abstract information allows us to make the same concepts accessible to anyone. STEM-Accessibility is a research-driven platform for making figures meaningfully accessible.
           </p>
         </div>
       </header>
@@ -40,11 +40,11 @@ const About: React.FC = () => {
             The opportunity
           </h2>
           <p className="about__p">
-            STEM images—such as flowcharts, decision trees, process maps, and organizational charts—play a central role in how people learn, reason, and communicate. Yet they are still largely treated as static images, leaving many  people without access to the information they convey. When they are described, those descriptions do not have the flexibility to meet different learning needs that the images themselves provide.
+            Figures—such as flowcharts, decision trees, process maps, and organizational charts—play a central role in how people learn, reason, and communicate. Yet they are still largely treated as static figures, leaving many  people without access to the information they convey. When they are described, those descriptions do not have the flexibility to meet different learning needs that the figures themselves provide.
           </p>
           <p className="about__p">
-            STEM-Accessibility is built on the idea that accessibility improves when STEM image structure is made explicit. Instead of asking people to describe images after the fact, where possible we treat STEM images as structured systems made up of
-            nodes, relationships, and meaning. This allows a single STEM image to be expressed in multiple accessible
+            STEM-Accessibility is built on the idea that accessibility improves when figure structure is made explicit. Instead of asking people to describe figures after the fact, where possible we treat figures as structured systems made up of
+            nodes, relationships, and meaning. This allows a single figure to be expressed in multiple accessible
             forms, including long descriptions, keyboard-navigable views, and tactile or auditory outputs—without losing
             the underlying logic.
           </p>
@@ -57,12 +57,12 @@ const About: React.FC = () => {
           </h2>
           <p className="about__p">
             STEM-Accessibility is designed to make it easier to make STEM content accessible. 
-            If you create, maintain, or are responsible for sharing STEM images—and need to provide accessible access to
+            If you create, maintain, or are responsible for sharing figures—and need to provide accessible access to
             them without being an accessibility specialist or a domain expert—STEM-Accessibility provides structured support to
-            make that possible. You can upload an image, or a slide deck, and what you get back is a permalink that students can use to view the content in an accessible format best for them.
+            make that possible. You can upload a figure, or a slide deck, and what you get back is a permalink that students can use to view the content in an accessible format best for them.
           </p>
 <p className="about__p">
-            STEM-Accessibility is also for people with disabilities. You get to control how you interact with the content you receive, try it in different formats, and customize it to your own needs. 
+            STEM-Accessibility is also for disabled students and learners. Beyond choosing how to explore the content you receive, you can attach private study notes to specific parts of a figure, download editable source or accessible Word and LaTeX documents (including full lecture study bundles), test your own source files without signing in, or sign in to copy and edit figures and compare your changes with the original.
           </p>
         </section>
 
@@ -84,7 +84,7 @@ const About: React.FC = () => {
         </section>
 
         {/* Arboretum */}
-	<section className="about__section" aria-lablledby="opensource-title">
+	<section className="about__section" aria-labelledby="opensource-title">
 	<h2 id="opensource-title"className="about__h2">
 	Open source software and published papers this site is based on
 	</h2>
@@ -169,7 +169,7 @@ const About: React.FC = () => {
               MathJax<span className="sr-only"> (opens in a new tab)</span>
             </a>
             , which reads it aloud, lets people explore it piece by piece with the keyboard, and gives
-            braille displays the Nemeth braille. The braille file of every STEM image uses uncontracted
+            braille displays the Nemeth braille. The braille file of every figure uses uncontracted
             Unified English Braille for text and Nemeth Code for math, made with the{" "}
             <a className="about__link" href={SRE_URL} target="_blank" rel="noopener noreferrer">
               Speech Rule Engine<span className="sr-only"> (opens in a new tab)</span>

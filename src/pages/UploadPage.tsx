@@ -35,7 +35,7 @@ const TYPE_LABEL: Record<FoundType, string> = {
   ll: "Linked list",
   circuit: "Logic circuit",
   chart: "Chart",
-  described: "Described image",
+  described: "Described figure",
 };
 const megabytes = (bytes: number) => `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
 
@@ -69,7 +69,7 @@ export default function UploadPage() {
   const [statusIsError, setStatusIsError] = useState(false);
   const [findError, setFindError] = useState("");
   const [described, setDescribed] = useState<{ what: string; chosen: boolean } | null>(null);
-  // Whether this browser already has its one guest STEM image.
+  // Whether this browser already has its one guest figure.
   const [guestHasImage, setGuestHasImage] = useState(false);
   const [readingType, setReadingType] = useState<FoundType | null>(null);
 
@@ -94,7 +94,7 @@ export default function UploadPage() {
     singleButton.current?.focus();
   }, []);
 
-  // A person without an account may keep one STEM image in this browser. Original pictures are not kept.
+  // A person without an account may keep one figure in this browser. Original pictures are not kept.
   const signedIn = !!user;
   const originalDefaulted = useRef(false);
   useEffect(() => {
@@ -162,7 +162,7 @@ export default function UploadPage() {
 
   function validate(): Problem[] {
     const out: Problem[] = [];
-    if (!name.trim()) out.push({ field: "name", message: "Enter a name. It is how you will find this STEM image again." });
+    if (!name.trim()) out.push({ field: "name", message: "Enter a name. It is how you will find this figure again." });
     if (!ai) out.push({ field: "ai", message: "Choose how AI may be used." });
     if (ai === "local" && type === "auto")
       out.push({ field: "type", message: "Finding the type needs an AI model, so choose the type yourself." });
@@ -173,10 +173,10 @@ export default function UploadPage() {
     if (type === "circuit" && circuitOptions?.max_image_bytes && file && file.size > circuitOptions.max_image_bytes)
       out.push({
         field: "file",
-        message: `${file.name} is ${megabytes(file.size)}. Pictures of circuits can be up to ${megabytes(circuitOptions.max_image_bytes)}; choose a smaller one or crop it.`,
+        message: `${file.name} is ${megabytes(file.size)}. Images of circuits can be up to ${megabytes(circuitOptions.max_image_bytes)}; choose a smaller one or crop it.`,
       });
     if (guest && guestHasImage && type !== "chart")
-      out.push({ field: "type", message: "You already have a STEM image in this browser. Create an account to keep it and make more." });
+      out.push({ field: "type", message: "You already have a figure in this browser. Create an account to keep it and make more." });
     return out;
   }
 
@@ -220,7 +220,7 @@ export default function UploadPage() {
           if (isStopped(e) || signal?.aborted) return;
           // The finder failed: the reason belongs to the type menu, and the person chooses a type.
           setStatus("");
-          setFindError(readFailure(e, "We couldn't look at that picture.") + " Select an image type.");
+          setFindError(readFailure(e, "We couldn't look at that image.") + " Select a figure type.");
           typeRef.current?.focus();
           logResearchEvent({
             event_type: "Find_Type",
@@ -246,7 +246,7 @@ export default function UploadPage() {
         }
         if (kind === "circuit" && !circuitOptions) {
           setStatus("");
-          setFindError("Reading circuits is not available here. Select another image type.");
+          setFindError("Reading circuits is not available here. Select another figure type.");
           typeRef.current?.focus();
           return;
         }
@@ -292,7 +292,7 @@ export default function UploadPage() {
         success: false,
         event_data: { source_page: "UploadPage", error_message: e instanceof Error ? e.message : String(e) },
       });
-      setStatus(readFailure(e, "We couldn’t read that picture. Please try again."));
+      setStatus(readFailure(e, "We couldn’t read that image. Please try again."));
       setStatusIsError(true);
     } finally {
       setBusy(false);
@@ -301,13 +301,13 @@ export default function UploadPage() {
 
   const errorFor = (field: string) => problems.find((p) => p.field === field)?.message;
   const imageTypes = DIAGRAM_TYPES.filter((t) => supportsImageUpload(t.value));
-  const hintFor = type === "auto" ? "" : type === "chart" ? "A chart or graph." : type === "described" ? "A picture with alt text and a long description, such as a photograph or an illustration." : DIAGRAM_TYPES.find((t) => t.value === type)?.hint ?? "";
+  const hintFor = type === "auto" ? "" : type === "chart" ? "A chart or graph." : type === "described" ? "An image with alt text and a long description, such as a photograph or an illustration." : DIAGRAM_TYPES.find((t) => t.value === type)?.hint ?? "";
   const makes = readingType === "circuit" ? MAKES.circuit : readingType && readingType !== "chart" ? MAKES.diagram : [];
 
   return (
     <div className="create-page">
       <div className="create-shell">
-        <h1 className="create-title">Upload a STEM image or slide deck</h1>
+        <h1 className="create-title">Upload a figure or slide deck</h1>
         {guest && guestHasImage && <GuestImageNotice next="/upload" />}
 
         <div className="create-actions" role="group" aria-label="What to upload">
@@ -330,7 +330,7 @@ export default function UploadPage() {
           </button>
         </div>
         <p className="create-hint">
-          <span id={`${id}-single-help`}>A single image: a PNG, JPEG or WebP picture.</span>{" "}
+          <span id={`${id}-single-help`}>A single image: a PNG, JPEG or WebP image.</span>{" "}
           <span id={`${id}-deck-help`}>A slide deck: a PDF.</span> Slides are online?{" "}
           <Link to="/lecture-decks">Add them from a link</Link>.
         </p>
@@ -338,7 +338,7 @@ export default function UploadPage() {
           ref={singleInput}
           type="file"
           hidden
-          aria-label="Picture"
+          aria-label="Image"
           accept={FINDABLE_ACCEPT}
           onChange={(e) => {
             const picked = e.target.files?.[0] ?? null;
@@ -370,7 +370,7 @@ export default function UploadPage() {
             <p className="create-hint">
               Picture: <strong>{file.name}</strong>{" "}
               <button type="button" className="action action--ghost" onClick={() => singleInput.current?.click()}>
-                Choose a different picture
+                Choose a different image
               </button>
             </p>
 
@@ -424,7 +424,7 @@ export default function UploadPage() {
 
             <div className="create-field">
               <label className="create-label" htmlFor={`${id}-type`}>
-                Image type
+                Figure type
               </label>
               <select
                 id={`${id}-type`}
@@ -450,7 +450,7 @@ export default function UploadPage() {
                   </option>
                 ))}
                 <option value="chart">Chart</option>
-                <option value="described">Described image</option>
+                <option value="described">Described figure</option>
               </select>
               {findError && (
                 <p id={`${id}-type-find`} className="create-error">
@@ -466,7 +466,7 @@ export default function UploadPage() {
                 {type === "auto"
                   ? ai === "local"
                     ? "Finding the type needs an AI model, so with local models only, choose the type yourself."
-                    : "We will look at the picture and find its type."
+                    : "We will look at the image and find its type."
                   : hintFor}
               </p>
             </div>
@@ -516,11 +516,11 @@ export default function UploadPage() {
                 />
                 <span className="create-radio__label">OK to use AI models{acct}</span>
                 <span id={`${id}-ai-ok-help`} className="create-radio__help">
-                  The picture is sent to an AI model, through OpenRouter, and flowchart pictures are also sent to Google
+                  The image is sent to an AI model, through OpenRouter, and flowchart images are also sent to Google
                   Cloud Vision to read their text. OpenRouter is set to use only providers that keep no data (zero data
                   retention); Google Cloud Vision is separate and is not covered by that setting. These providers are not
-                  FERPA approved. Do not use a picture with personal or confidential information. This is asked again for
-                  every image.
+                  FERPA approved. Do not use an image with personal or confidential information. This is asked again for
+                  every figure.
                 </span>
               </label>
               <label className="create-radio">
@@ -550,7 +550,7 @@ export default function UploadPage() {
               <label className="create-radio">
                 <input type="radio" name={`${id}-orig`} checked={original === "keep" || (original === "show" && !showAllowed)} onChange={() => setOriginal("keep")} />
                 <span className="create-radio__label">Keep it privately{acct}</span>
-                <span className="create-radio__help">Only you can see it. It is deleted when you delete the STEM image.</span>
+                <span className="create-radio__help">Only you can see it. It is deleted when you delete the figure.</span>
               </label>
               <label className="create-radio">
                 <input
@@ -565,7 +565,7 @@ export default function UploadPage() {
                 <span id={`${id}-show-why`} className="create-radio__help">
                   {showAllowed
                     ? "Choose this only if you have the right to share the source image."
-                    : "Only available when the STEM image is public or has a link."}
+                    : "Only available when the figure is public or has a link."}
                 </span>
               </label>
             </fieldset>
@@ -578,7 +578,7 @@ export default function UploadPage() {
 
             {described && (
               <p className="create-hint" role="status">
-                <strong>{described.chosen ? "Described image." : "Found: Described image."}</strong> {described.what ? `${described.what}. ` : ""}Pictures like this are
+                <strong>{described.chosen ? "Described figure." : "Found: Described figure."}</strong> {described.what ? `${described.what}. ` : ""}Pictures like this are
                 described, not read. On the next page you write the alt text and long description, or ask the AI model to
                 write a first version.{" "}
                 {/* The picture and name go with the person, so nothing has to be chosen again. */}

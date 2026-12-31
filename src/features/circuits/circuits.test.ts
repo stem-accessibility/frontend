@@ -86,7 +86,7 @@ describe("jobs", () => {
     expect(vi.mocked(apiFetch).mock.calls[0][1]).toEqual({ signal: stop.signal });
   });
 
-  it("reads a picture through process-circuit", async () => {
+  it("reads an image through process-circuit", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 3 });
     vi.mocked(apiFetch).mockResolvedValue({ status: "done", result: { title: "Half adder" }, error: null });
     const file = new File([new Uint8Array([1])], "c.png", { type: "image/png" });

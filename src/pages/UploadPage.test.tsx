@@ -82,20 +82,20 @@ function renderUpload() {
 }
 
 type U = ReturnType<typeof userEvent.setup>;
-const pick = (user: U, file = png()) => user.upload(screen.getByLabelText("Picture"), file);
+const pick = (user: U, file = png()) => user.upload(screen.getByLabelText("Image"), file);
 const uploadButton = () => screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement;
 
 /** A picture chosen, the form filled in. */
 async function fill(user: U, o: { name?: string; ai?: "ok" | "local"; type?: string; file?: File } = {}) {
   await pick(user, o.file);
   await user.type(screen.getByLabelText("Name"), o.name ?? "My figure");
-  if (o.type) await user.selectOptions(screen.getByLabelText("Image type"), o.type);
+  if (o.type) await user.selectOptions(screen.getByLabelText("Figure type"), o.type);
   if (o.ai === "ok") await user.click(screen.getByLabelText(/OK to use AI models/));
   if (o.ai === "local") await user.click(screen.getByLabelText(/Local models only/));
 }
 
 /** The model says the picture is `kind`. */
-function modelSays(kind: string, what = "a picture") {
+function modelSays(kind: string, what = "an image") {
   vi.mocked(apiUpload).mockResolvedValue({ job_id: 7 });
   vi.mocked(pollJob).mockResolvedValueOnce({ kind, stored_type: kind, what } as never);
 }
@@ -112,7 +112,7 @@ afterEach(() => {
 });
 
 describe("Upload: the two choices", () => {
-  it("offers a single image or a slide deck, and says what each takes", () => {
+  it("offers a single figure or a slide deck, and says what each takes", () => {
     renderUpload();
     const single = screen.getByRole("button", { name: "Upload a single image" });
     const deck = screen.getByRole("button", { name: "Upload a whole slide deck" });
@@ -131,7 +131,7 @@ describe("Upload: the two choices", () => {
   it("each button opens a file chooser, by mouse and by keyboard, and sends nothing", async () => {
     const user = userEvent.setup();
     renderUpload();
-    const chooser = screen.getByLabelText("Picture") as HTMLInputElement;
+    const chooser = screen.getByLabelText("Image") as HTMLInputElement;
     const opened = vi.spyOn(chooser, "click").mockImplementation(() => undefined);
     await user.click(screen.getByRole("button", { name: "Upload a single image" }));
     screen.getByRole("button", { name: "Upload a single image" }).focus();
@@ -148,23 +148,23 @@ describe("Upload: the two choices", () => {
     expect(screen.getByText(/file=lecture\.pdf/)).toBeTruthy();
   });
 
-  it("rejects a picture type that cannot be read, before anything is sent", async () => {
+  it("rejects an image type that cannot be read, before anything is sent", async () => {
     const user = userEvent.setup({ applyAccept: false });
     renderUpload();
-    await user.upload(screen.getByLabelText("Picture"), new File(["x"], "scan.gif", { type: "image/gif" }));
+    await user.upload(screen.getByLabelText("Image"), new File(["x"], "scan.gif", { type: "image/gif" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/not a PNG, JPEG or WebP/);
     expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
   });
 });
 
 describe("Upload: the form", () => {
-  it("appears after a picture is chosen, focuses Name, and starts with no AI choice and the default visibility", async () => {
+  it("appears after an image is chosen, focuses Name, and starts with no AI choice and the default visibility", async () => {
     const user = userEvent.setup();
     renderUpload();
     await pick(user, png("adder.png"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Name")));
     expect(screen.getByText("adder.png")).toBeTruthy();
-    expect((screen.getByLabelText("Image type") as HTMLSelectElement).value).toBe("auto");
+    expect((screen.getByLabelText("Figure type") as HTMLSelectElement).value).toBe("auto");
     expect((screen.getByLabelText(/Anyone with the link/) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText(/OK to use AI models/) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText(/Local models only/) as HTMLInputElement).checked).toBe(false);
@@ -224,7 +224,7 @@ describe("Upload: the form", () => {
     expect(screen.getByText(/with local models only, choose the type yourself/)).toBeTruthy();
     await user.click(uploadButton());
     expect(await screen.findByRole("link", { name: /Finding the type needs an AI model/ })).toBeTruthy();
-    await user.selectOptions(screen.getByLabelText("Image type"), "circuit");
+    await user.selectOptions(screen.getByLabelText("Figure type"), "circuit");
     await user.click(uploadButton());
     expect(await screen.findByRole("link", { name: /A circuit can only be read with an AI model/ })).toBeTruthy();
     expect(apiUpload).not.toHaveBeenCalled();
@@ -254,7 +254,7 @@ describe("Upload: one press", () => {
     expect(saved.json.image_public).toBe(false);
   });
 
-  it("a type chosen by hand is not looked up, and discarding the original saves no picture", async () => {
+  it("a type chosen by hand is not looked up, and discarding the original saves no image", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 7 });
     vi.mocked(pollJob).mockResolvedValueOnce({ mermaid_json: { nodes: [], edges: [] } } as never);
     vi.mocked(apiFetch).mockResolvedValue({ flowchart_id: "f2" });
@@ -306,7 +306,7 @@ describe("Upload: one press", () => {
     expect(saved.json.flowchart_type).toBe("circuit");
   });
 
-  it("a chart goes to the chart tool with the name, the picture and the AI choice", async () => {
+  it("a chart goes to the chart tool with the name, the image and the AI choice", async () => {
     modelSays("chart");
     const user = userEvent.setup();
     renderUpload();
@@ -334,13 +334,13 @@ describe("Upload: one press", () => {
     expect(localStorage.getItem("latestTitle")).toBe("My figure");
   });
 
-  it("another kind of picture is described: it says so and links to Create with the picture and name", async () => {
+  it("another kind of image is described: it says so and links to Create with the image and name", async () => {
     modelSays("photograph", "a lab bench");
     const user = userEvent.setup();
     renderUpload();
     await fill(user, { ai: "ok" });
     await user.click(uploadButton());
-    await screen.findByText(/Found: Described image/);
+    await screen.findByText(/Found: Described figure/);
     expect(screen.getByRole("link", { name: "Write the alt text and description" }).getAttribute("href")).toBe("/create");
   });
 
@@ -355,18 +355,18 @@ describe("Upload: one press", () => {
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
-  it("a failed look-up is the type menu's error, focus goes there, and choosing a type then reads the same picture", async () => {
+  it("a failed look-up is the type menu's error, focus goes there, and choosing a type then reads the same image", async () => {
     vi.mocked(apiUpload).mockRejectedValueOnce(new ApiError(503, "The AI model is not available right now.", null));
     const user = userEvent.setup();
     renderUpload();
     await fill(user, { ai: "ok" });
     await user.click(uploadButton());
 
-    const type = screen.getByLabelText("Image type");
+    const type = screen.getByLabelText("Figure type");
     await waitFor(() => expect(document.activeElement).toBe(type));
     expect(type.getAttribute("aria-invalid")).toBe("true");
     expect(document.getElementById(type.getAttribute("aria-describedby")!.split(" ")[0])!.textContent).toMatch(
-      /not available right now\. Select an image type\./
+      /not available right now\. Select a figure type\./
     );
     expect(screen.queryByRole("alert")).toBeNull();
 
@@ -381,7 +381,7 @@ describe("Upload: one press", () => {
 
   it("a read that fails shows the reason as an alert and keeps the form", async () => {
     vi.mocked(apiUpload).mockResolvedValue({ job_id: 7 });
-    vi.mocked(pollJob).mockRejectedValueOnce(new Error("This picture doesn't look like a flowchart."));
+    vi.mocked(pollJob).mockRejectedValueOnce(new Error("This image doesn't look like a flowchart."));
     const user = userEvent.setup();
     renderUpload();
     await fill(user, { ai: "ok", type: "flowchart" });

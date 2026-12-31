@@ -1,10 +1,10 @@
 /**
  * The page the home page links to as its worked example ("See what you get",
- * "One STEM image. Multiple accessible representations", "View example representations").
+ * "One figure. Multiple accessible representations", "View example representations").
  *
- * Which STEM image to show depends on the deployment: a slug only exists in one database, so a
+ * Which figure to show depends on the deployment: a slug only exists in one database, so a
  * fixed slug would break in local development, on a campus that runs its own copy, or if the
- * image were unpublished. Set VITE_EXAMPLE_SLUG to the slug of a STEM image published with
+ * image were unpublished. Set VITE_EXAMPLE_SLUG to the slug of a figure published with
  * "Public" sharing (for stem-access.org: 25db9b236623, "Class assignment"). Without it the links
  * go to Browse, which always exists.
  *

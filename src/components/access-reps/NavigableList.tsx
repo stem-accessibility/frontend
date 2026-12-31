@@ -259,7 +259,7 @@ useLayoutEffect(() => {
 }, [nodes.length, nodeRects, layoutLocked]); 
 
   if (!jsonData) {
-    return <div role="status">Loading STEM image…</div>;
+    return <div role="status">Loading figure…</div>;
   }
 
 
@@ -358,7 +358,7 @@ const fallbackCanvas = (() => {
 const effectiveCanvas = layoutReady ? canvasSize : fallbackCanvas;
 
   return (
-    <div className="flowchart-wrapper" aria-label="STEM image view">
+    <div className="flowchart-wrapper" aria-label="Figure view">
       <nav className="flowchart-nav" aria-label="Jump to node">
         {nodes.map((node) => (
           <button key={node.id} onClick={() => handleNodeFocus(node.id)}>

@@ -28,15 +28,15 @@ const PermalinkContent: React.FC = () => {
         }
       } catch (err: any) {
         console.error(err);
-        setError(err.message || 'Failed to load STEM image');
+        setError(err.message || 'Failed to load figure');
       }
     };
 
     run();
   }, [id]);
 
-  if (error) return <p role="alert">This STEM image could not be loaded. {error}</p>;
-  if (!data) return <p role="status">Loading STEM image…</p>;
+  if (error) return <p role="alert">This figure could not be loaded. {error}</p>;
+  if (!data) return <p role="status">Loading figure…</p>;
 
   const sharedPath =
     data.is_published && data.public_slug && data.sharing !== 'private'
@@ -46,7 +46,7 @@ const PermalinkContent: React.FC = () => {
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
-      <h1>{data.title || 'STEM image'}</h1>
+      <h1>{data.title || 'Figure'}</h1>
       {/* What the owner needs to know that a visitor does not: whether it is shared, and where to change it. */}
       <p>
         <Link to={`/editor/${encodeURIComponent(id ?? '')}`}>Edit</Link>

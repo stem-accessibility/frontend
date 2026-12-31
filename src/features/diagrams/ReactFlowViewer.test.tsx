@@ -41,7 +41,7 @@ function focusableInside(root: Element): Element[] {
 }
 
 describe("FlowchartViewer hiddenFromAssistiveTech", () => {
-  it("leaves no focusable elements inside the hidden picture", () => {
+  it("leaves no focusable elements inside the hidden image", () => {
     const { container } = render(<FlowchartViewer flowchartData={flowchart} hiddenFromAssistiveTech />);
 
     const picture = container.querySelector('[data-testid="flowchart-picture"]');
@@ -50,7 +50,7 @@ describe("FlowchartViewer hiddenFromAssistiveTech", () => {
     expect(focusableInside(picture!)).toEqual([]);
   });
 
-  it("keeps named zoom and fit buttons outside the hidden picture and reachable by Tab", async () => {
+  it("keeps named zoom and fit buttons outside the hidden image and reachable by Tab", async () => {
     const user = userEvent.setup();
     render(<FlowchartViewer flowchartData={flowchart} hiddenFromAssistiveTech />);
 

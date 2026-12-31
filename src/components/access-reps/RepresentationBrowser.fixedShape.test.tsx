@@ -72,7 +72,7 @@ describe("a saved chart", () => {
   });
 });
 
-describe("a described image", () => {
+describe("a described figure", () => {
   it("shows its alt text and long description together, with no menu", async () => {
     render(
       <RepresentationBrowser
@@ -88,7 +88,7 @@ describe("a described image", () => {
   });
 });
 
-describe("the editor's view of a chart or described image", () => {
+describe("the editor's view of a chart or described figure", () => {
   it("says it can't be edited there and links back and to the shared page", () => {
     render(
       <MemoryRouter>
@@ -109,7 +109,7 @@ describe("the editor's view of a chart or described image", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
     expect(screen.getByText(/Open it in Visualizations/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Edit chart" }).getAttribute("href")).toBe("/charts?row=1");
-    expect(screen.getByRole("link", { name: "Back to my images" }).getAttribute("href")).toBe("/dashboard");
+    expect(screen.getByRole("link", { name: "Back to my figures" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByRole("link", { name: "Open the shared page" }).getAttribute("href")).toBe("/p/abc");
   });
 });

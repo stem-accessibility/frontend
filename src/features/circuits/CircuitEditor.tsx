@@ -130,8 +130,8 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
       <section className="diagram-main" aria-labelledby={`${id}-h`}>
         <h1 id={`${id}-h`}>Circuit editor</h1>
         <p role="alert">
-          This STEM image is saved as a circuit but its circuit is missing, so it can&apos;t be edited
-          here. <Link to="/upload">Upload the picture again</Link>.
+          This figure is saved as a circuit but its circuit is missing, so it can&apos;t be edited
+          here. <Link to="/upload">Upload the image again</Link>.
         </p>
       </section>
     );
@@ -313,7 +313,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
                 (dirty
                   ? "Not saved yet."
                   : justRead
-                    ? `Read a circuit with ${circuit.netlist.gates.length} ${circuit.netlist.gates.length === 1 ? "gate" : "gates"}, ${circuit.netlist.inputs.length} ${circuit.netlist.inputs.length === 1 ? "input" : "inputs"} and ${circuit.netlist.outputs.length} ${circuit.netlist.outputs.length === 1 ? "output" : "outputs"}. Check it against your picture.`
+                    ? `Read a circuit with ${circuit.netlist.gates.length} ${circuit.netlist.gates.length === 1 ? "gate" : "gates"}, ${circuit.netlist.inputs.length} ${circuit.netlist.inputs.length === 1 ? "input" : "inputs"} and ${circuit.netlist.outputs.length} ${circuit.netlist.outputs.length === 1 ? "output" : "outputs"}. Check it against your image.`
                     : record.created_at && !Number.isNaN(Date.parse(record.created_at))
                       ? `Created ${new Date(record.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}.`
                       : "")}
@@ -345,8 +345,8 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
             <div className="circuit-editor__pictures">
               {imageUrl && (
                 <figure>
-                  <img className="circuit-render" src={imageUrl} alt="The picture you uploaded." />
-                  <figcaption>Your picture</figcaption>
+                  <img className="circuit-render" src={imageUrl} alt="The image you uploaded." />
+                  <figcaption>Your image</figcaption>
                 </figure>
               )}
               <figure>
@@ -373,7 +373,7 @@ export default function CircuitEditor({ record }: { record: CircuitRecord }) {
               />
               <p id={`${id}-instruction-help`} className="circuit-hint">
                 For example “G2 is an OR gate, not an AND gate”. The instruction and the circuit, not your
-                picture, are sent to the AI model.
+                image, are sent to the AI model.
               </p>
             </div>
             <button type="button" className="btn" onClick={change} aria-disabled={busy || !instruction.trim()}>

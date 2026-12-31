@@ -1,3 +1,4 @@
+import { safeNext } from "../lib/safeNext";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
@@ -20,14 +21,14 @@ function getTitle(mode: Mode) {
 /** What each `reason` says. These are things the site does only with an account. */
 const NEEDS_ACCOUNT: Record<string, string> = {
   decks: "Slide decks need an account.",
-  visibility: "Choosing who can see your STEM image needs an account.",
-  original: "Keeping your original picture needs an account.",
+  visibility: "Choosing who can see your figure needs an account.",
+  original: "Keeping your original image needs an account.",
   ai: "Using an AI model needs an account.",
   type: "Finding the type uses an AI model, which needs an account.",
   circuit: "Circuits need an account.",
-  more: "A second STEM image needs an account.",
-  described: "Saving a picture with its description needs an account.",
-  describe: "Describing images uses an AI model, which needs an account.",
+  more: "A second figure needs an account.",
+  described: "Saving an image with its description needs an account.",
+  describe: "Describing figures uses an AI model, which needs an account.",
 };
 
 export default function AuthPage() {
@@ -36,10 +37,8 @@ export default function AuthPage() {
 
   const nextUrl = useMemo(() => {
     const params = new URLSearchParams(location.search);
-    const next = params.get("next");
-    // Only allow internal redirects
-    if (next && next.startsWith("/")) return next;
-    return "/dashboard";
+    // Only a path on this site (see safeNext): `//evil.example` and the like are not.
+    return safeNext(params.get("next"));
   }, [location.search]);
 
   // Pages that need an account send people here with `mode=signup` and a `reason` (what needs one).
