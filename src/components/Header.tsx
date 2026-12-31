@@ -67,6 +67,7 @@ export default function Header() {
             <>
               <nav className="app-nav" aria-label="Application navigation">
                 <NavItem to="/dashboard" label="Dashboard" />
+                <NavItem to="/account" label="Settings" />
                 <Link to="/upload" className="btn btn--outline">
                   Upload
                 </Link>
