@@ -6,8 +6,9 @@ import type { ParsedDataset, SonificationConfig, SonificationPresetId } from "..
 import { useChartPictureRead, type ChartExtractionResult } from "../components/useChartPictureRead";
 import { ColumnMappingPanel } from "../components/ColumnMappingPanel";
 import { SonificationPlayer } from "../components/SonificationPlayer";
+import SharingControl from "../../../components/SharingControl";
 import { SaveBar } from "../components/SaveBar";
-import { createChart, updateChart, loadChart, saveProblem, type SavedChartRow } from "../services/saveChart";
+import { createChart, updateChart, loadChart, setChartSharing, saveProblem, type SavedChartRow } from "../services/saveChart";
 import VisualChart from "../components/VisualChart";
 import ChartDataTable from "../components/ChartDataTable";
 import {
@@ -41,7 +42,15 @@ type Handoff = {
   keepImage: boolean;
   imagePublic: boolean;
   /** A chart already saved, opened for editing. */
-  saved?: { id: string; config: SonificationConfig; sharedPath: string | null; edited?: boolean } | null;
+  saved?: {
+    id: string;
+    config: SonificationConfig;
+    sharedPath: string | null;
+    edited?: boolean;
+    sharing: Sharing;
+    imagePublic: boolean;
+    hasImage: boolean;
+  } | null;
 };
 
 /** Seconds since `active` last became true. Not announced: it is only for the eye. */
@@ -110,6 +119,9 @@ function SavedChartPage({ rowId }: { rowId: string }) {
             id: row.flowchart_id,
             config: d.config,
             sharedPath: row.is_published && row.public_slug ? `/p/${row.public_slug}` : null,
+            sharing: row.sharing ?? DEFAULT_SHARING,
+            imagePublic: !!row.image_public,
+            hasImage: !!row.has_image,
           },
         });
       })
@@ -178,7 +190,9 @@ function FromHandoff() {
   const keepImage = navState?.keepImage === true;
   const imagePublic = navState?.imagePublic === true;
   // Back from correcting a saved chart's data in Create: it is still that saved chart.
-  const row = navState?.row as { id?: unknown; sharedPath?: unknown } | undefined;
+  const row = navState?.row as
+    | { id?: unknown; sharedPath?: unknown; sharing?: unknown; imagePublic?: unknown; hasImage?: unknown }
+    | undefined;
   const config = navState?.config as SonificationConfig | undefined;
   let remappedConfig = config;
   if (dataset && config) {
@@ -192,7 +206,15 @@ function FromHandoff() {
   }
   const saved =
     dataset && typeof row?.id === "string" && remappedConfig
-      ? { id: row.id, config: remappedConfig, sharedPath: typeof row.sharedPath === "string" ? row.sharedPath : null, edited: true }
+      ? {
+          id: row.id,
+          config: remappedConfig,
+          sharedPath: typeof row.sharedPath === "string" ? row.sharedPath : null,
+          edited: true,
+          sharing: row.sharing === "public" || row.sharing === "private" || row.sharing === "link" ? row.sharing : DEFAULT_SHARING,
+          imagePublic: row.imagePublic === true,
+          hasImage: row.hasImage === true,
+        }
       : null;
   return <Visualizations handoff={{ title, file, choice, dataset, preset, sharing, keepImage, imagePublic, saved }} />;
 }
@@ -218,6 +240,10 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
       ? { id: handoff.saved.id, sharedPath: handoff.saved.sharedPath, key: handoff.saved.edited ? "edited" : "" }
       : null
   );
+  // Who can see it: chosen before the first save (it is used then), changed at once once saved.
+  const [sharing, setSharing] = useState<Sharing>(handoff.saved?.sharing ?? handoff.sharing);
+  const [imagePublic, setImagePublic] = useState(handoff.saved?.imagePublic ?? handoff.imagePublic);
+  const hasKeptPicture = handoff.saved ? handoff.saved.hasImage : handoff.keepImage && !!file;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set when the table came from a picture of a chart, so the page can say its values may be approximate.
@@ -288,9 +314,9 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
       } else {
         row = await createChart({
           ...body,
-          sharing: handoff.sharing,
+          sharing,
           picture: handoff.keepImage ? file : null,
-          imagePublic: handoff.imagePublic,
+          imagePublic,
         });
       }
       setSavedRow({
@@ -378,7 +404,7 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
                   preset: config.preset,
                   title: config.title ?? undefined,
                   // A saved chart stays the same STEM image when its data is corrected.
-                  ...(savedRow ? { row: { id: savedRow.id, sharedPath: savedRow.sharedPath }, config } : {}),
+                  ...(savedRow ? { row: { id: savedRow.id, sharedPath: savedRow.sharedPath, sharing, imagePublic, hasImage: hasKeptPicture }, config } : {}),
                 }}
               >
                 Edit data
@@ -453,6 +479,32 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
 
           {ready && (
             <SaveBar
+              sharing={sharing}
+              visibility={
+                <SharingControl
+                  sharing={sharing}
+                  imagePublic={imagePublic}
+                  hasImage={hasKeptPicture}
+                  disabled={!user}
+                  hint={savedRow ? undefined : "Used when you save."}
+                  doneMessage={savedRow ? "Saved." : "Chosen. It is used when you save."}
+                  onSave={async (next) => {
+                    if (!savedRow) {
+                      setSharing(next.sharing);
+                      setImagePublic(next.imagePublic);
+                      return;
+                    }
+                    const updated = await setChartSharing(savedRow.id, next);
+                    setSharing(updated.sharing);
+                    setImagePublic(updated.image_public);
+                    setSavedRow({
+                      ...savedRow,
+                      sharedPath: updated.is_published && updated.public_slug ? `/p/${updated.public_slug}` : null,
+                    });
+                    thumbCache.delete(savedRow.id);
+                  }}
+                />
+              }
               sharedUrl={savedRow?.sharedPath ? `${window.location.origin}${savedRow.sharedPath}` : null}
               saved={!!savedRow}
               changed={changedSinceSave}

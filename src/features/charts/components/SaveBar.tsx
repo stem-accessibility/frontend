@@ -8,6 +8,10 @@ interface Props {
   saved: boolean;
   /** Something was changed after the last save. */
   changed: boolean;
+  /** Who can see it, for the words after saving. */
+  sharing: string;
+  /** The visibility control, shown above the button. */
+  visibility?: ReactNode;
   onSave: () => void;
   isSaving: boolean;
   disabled?: boolean;
@@ -15,7 +19,7 @@ interface Props {
   note?: ReactNode;
 }
 
-export function SaveBar({ sharedUrl, saved, changed, onSave, isSaving, disabled, note }: Props) {
+export function SaveBar({ sharing, visibility, sharedUrl, saved, changed, onSave, isSaving, disabled, note }: Props) {
   const handleCopy = async () => {
     if (!sharedUrl) return;
     await navigator.clipboard.writeText(sharedUrl);
@@ -31,6 +35,8 @@ export function SaveBar({ sharedUrl, saved, changed, onSave, isSaving, disabled,
 
       {note}
 
+      {visibility}
+
       <button type="button" onClick={onSave} aria-disabled={disabled || isSaving || undefined}>
         {isSaving ? "Saving…" : saved ? "Update shared page" : "Save"}
       </button>
@@ -41,6 +47,7 @@ export function SaveBar({ sharedUrl, saved, changed, onSave, isSaving, disabled,
         {saved && !changed && !isSaving && (
           <>
             <span>Saved. </span>
+            {!sharedUrl && sharing === "private" && <span>Only you can see it. </span>}
             {sharedUrl && (
               <>
                 <a href={sharedUrl}>{sharedUrl}</a>{" "}
