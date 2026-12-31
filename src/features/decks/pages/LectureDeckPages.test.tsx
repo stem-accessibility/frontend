@@ -483,22 +483,43 @@ describe("/lecture-decks/:id", () => {
 });
 
 describe("/d/:slug", () => {
-  it("lists each shared circuit with its alt text and a link to its page", async () => {
+  it("lists each shared figure by slide, with its type, alt text and a link to its page", async () => {
     vi.mocked(getPublicDeck).mockResolvedValue({
       title: "Week 3",
       slides: 12,
       updated_at: null,
       diagrams: [
         { diagram_id: "g1", page: 4, kind: "circuit", title: "Half adder", short_alt: "XOR and AND.", public_slug: "abc", image_endpoint: null },
-        { diagram_id: "g2", page: 7, kind: "circuit", title: null, short_alt: null, public_slug: "def", image_endpoint: null },
+        { diagram_id: "g3", page: 4, kind: "photograph", title: "Heart", short_alt: "A heart in section.", public_slug: "ghi", image_endpoint: null },
+        { diagram_id: "g2", page: 7, kind: "table", title: null, short_alt: null, public_slug: "def", image_endpoint: null },
       ],
     });
     at("/d/xyz");
     expect(await screen.findByRole("heading", { level: 1, name: "Week 3" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Slide 4", "Slide 7"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Half adder", "Heart", "Table on slide 7"]);
     expect(screen.getByRole("link", { name: "Half adder" }).getAttribute("href")).toBe("/p/abc");
-    expect(screen.getByRole("link", { name: "Circuit on slide 7" }).getAttribute("href")).toBe("/p/def");
+    expect(screen.getByRole("link", { name: "Table on slide 7" }).getAttribute("href")).toBe("/p/def");
     expect(screen.getByText("XOR and AND.")).toBeTruthy();
+    expect(screen.getByText("A heart in section.")).toBeTruthy();
+    expect(screen.getByText("Photograph")).toBeTruthy();
+    expect(screen.getByText(/^3 figures from 12 slides/)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("the student page has no axe violations", async () => {
+    vi.mocked(getPublicDeck).mockResolvedValue({
+      title: "Week 3",
+      slides: 12,
+      updated_at: null,
+      diagrams: [
+        { diagram_id: "g1", page: 4, kind: "circuit", title: "Half adder", short_alt: "XOR and AND.", public_slug: "abc", image_endpoint: null },
+        { diagram_id: "g2", page: 7, kind: "equation", title: null, short_alt: "The quadratic formula.", public_slug: "def", image_endpoint: null },
+      ],
+    });
+    const { container } = at("/d/xyz");
+    await screen.findByRole("heading", { level: 1, name: "Week 3" });
+    expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 
   it("explains a link that isn't shared, and a server that can't answer differently", async () => {
@@ -518,7 +539,7 @@ describe("/d/:slug", () => {
     document.title = "StemAccess";
     vi.mocked(getPublicDeck).mockResolvedValue({ title: "Week 3", slides: 12, updated_at: null, diagrams: [] });
     const { unmount } = at("/d/week3");
-    await waitFor(() => expect(document.title).toBe("Week 3 – circuits"));
+    await waitFor(() => expect(document.title).toBe("Week 3 – figures"));
     unmount();
     expect(document.title).toBe("StemAccess");
   });
