@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState , type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CircuitPicture } from "../../circuits/views/CircuitLatex";
 import { circuitOf, descriptionMarkdown } from "../../circuits/circuitData";
@@ -44,13 +44,15 @@ type Props = {
   /** A read started from the page (Read all): show it as busy. */
   busy?: boolean;
   onChanged: (d: DeckDiagram) => void;
+  /** The control to change the kind of figure, if this was got wrong (shown by the page). */
+  kindControl?: ReactNode;
   /** Ask the page to read this box (so Read all and this button share one queue). */
   onRead: (d: DeckDiagram) => Promise<void>;
 };
 
 /** One box on a slide: what was read and the TA's corrections. Words save by themselves, and the box becomes its
  *  own STEM image as soon as the circuit is read and has a long description. */
-export default function DeckReviewCard({ deckId, diagram, number, busy, onChanged, onRead }: Props) {
+export default function DeckReviewCard({ deckId, diagram, number, busy, onChanged, onRead, kindControl }: Props) {
   const id = useId();
   const [detail, setDetail] = useState<DeckDiagramDetail | null>(null);
   const [crop, setCrop] = useState<string | null>(null);
@@ -262,6 +264,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
             : STATUS_TEXT[d.status]}
         {d.status === "error" && d.error ? ` ${d.error}` : ""}
       </p>
+      {kindControl}
       {d.stale && (
         <p className="deck-warning" role="note">
           The slide changed after this box was read. Read it again or check it against the new slide.

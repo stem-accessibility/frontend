@@ -78,7 +78,7 @@ export default function PublicDeckPage() {
       <p className="deck-hint">
         {n === 0
           ? "No figures have been shared from this lecture yet."
-          : `${n} ${n === 1 ? "figure" : "figures"} from ${deck.slides} slides, each with its alt text. Open one for its full description. A logic circuit can also be explored part by part, read as a truth table, or downloaded as a tactile graphic or braille file.`}
+          : `${n} ${n === 1 ? "figure" : "figures"} from ${deck.slides} slides, each with its alt text. Each has a link to its full description and accessible versions. A logic circuit can also be explored part by part, read as a truth table, or downloaded as a tactile graphic or braille file.`}
       </p>
       {[...bySlide.entries()].map(([page, list]) => (
         <section key={page} aria-labelledby={`${id}-s${page}`}>
@@ -88,12 +88,15 @@ export default function PublicDeckPage() {
               const name = d.title || `${kindLabel(d.kind)} on slide ${d.page}`;
               return (
                 <li key={d.diagram_id}>
-                  <h3>
-                    <Link to={`/p/${encodeURIComponent(d.public_slug)}`}>{name}</Link>
-                  </h3>
+                  <h3>{name}</h3>
                   <p className="deck-hint">{kindLabel(d.kind)}</p>
                   {d.short_alt && <p>{d.short_alt}</p>}
                   {/* The alt text is right above, so the picture's own alt says only what it is. */}
+                  <p>
+                    <Link className="btn" to={`/p/${encodeURIComponent(d.public_slug)}`}>
+                      Open the accessible versions<span className="sr-only">: {name}</span>
+                    </Link>
+                  </p>
                   {d.image_endpoint && (
                     <SlidePicture endpoint={d.image_endpoint} label={`The ${kindLabel(d.kind).toLowerCase()} as it is on slide ${d.page}.`} />
                   )}

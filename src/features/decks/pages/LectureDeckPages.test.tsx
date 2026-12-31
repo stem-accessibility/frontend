@@ -556,6 +556,34 @@ describe("/lecture-decks/:id", () => {
     expect(String(vi.mocked(updateDiagram).mock.calls.at(-1)![2].summary).length).toBeGreaterThan(0);
   }, 12000);
 
+  it("a kind that was got wrong can be changed while reviewing; the box starts over as the new kind", async () => {
+    const box = diagram({ diagram_id: "k1", kind: "photograph", status: "draft", has_result: false, has_crop: true, short_alt: null });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: null });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(saveBoxes).mockResolvedValue({ page: 1, status: "found", diagrams: [{ ...box, kind: "chart" }] });
+    const user = userEvent.setup();
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article");
+    await user.selectOptions(within(article).getByLabelText("Kind of figure"), "chart");
+    await waitFor(() => expect(saveBoxes).toHaveBeenCalled());
+    expect(vi.mocked(saveBoxes).mock.calls[0][2]).toEqual([{ diagram_id: "k1", box: box.box, kind: "chart", skipped: false }]);
+    expect(await screen.findByText(/changed to Chart\. It starts over/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Slide 1, box 1: Chart/ })).toBeTruthy();
+  });
+
+  it("a read chart is drawn beside the original picture", async () => {
+    const box = diagram({ diagram_id: "c3", kind: "chart", status: "done", has_result: true, has_crop: true, short_alt: null, attempts: 1, attempts_left: 1 });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    const json_data = { dataset: { columns: ["Year", "Sales"], rows: [{ Year: "2023", Sales: 14 }, { Year: "2024", Sales: 20 }] }, config: { preset: "bar", categoryColumn: "Year", valueColumn: "Sales" } };
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: { json_data: json_data as never } });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    at("/lecture-decks/d1");
+    const article = await screen.findByRole("article");
+    expect(await within(article).findByText("Drawn from what was read")).toBeTruthy();
+    expect(within(article).getByText("From the slide")).toBeTruthy();
+  });
+
   it("review goes one slide at a time, and Next slide moves to the next one's boxes", async () => {
     const a = diagram({ diagram_id: "s1", page: 1, kind: "photograph", status: "draft", has_result: false, has_crop: true, short_alt: null });
     const b = diagram({ diagram_id: "s2", page: 2, kind: "equation", status: "draft", has_result: false, has_crop: true, short_alt: null });
@@ -746,8 +774,9 @@ describe("/d/:slug", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Week 3" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Slide 4", "Slide 7"]);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Half adder", "Heart", "Table on slide 7"]);
-    expect(screen.getByRole("link", { name: "Half adder" }).getAttribute("href")).toBe("/p/abc");
-    expect(screen.getByRole("link", { name: "Table on slide 7" }).getAttribute("href")).toBe("/p/def");
+    // An obvious link to the accessible versions, named for the figure it belongs to.
+    expect(screen.getByRole("link", { name: "Open the accessible versions: Half adder" }).getAttribute("href")).toBe("/p/abc");
+    expect(screen.getByRole("link", { name: "Open the accessible versions: Table on slide 7" }).getAttribute("href")).toBe("/p/def");
     expect(screen.getByText("XOR and AND.")).toBeTruthy();
     expect(screen.getByText("A heart in section.")).toBeTruthy();
     expect(screen.getByText("Photograph")).toBeTruthy();
