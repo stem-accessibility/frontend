@@ -41,6 +41,7 @@ const PublicFlowchart: React.FC = () => {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Once loaded, the tab and screen readers name the STEM image itself.
   useDocumentTitle(data?.title?.trim() ? formatPageTitle(data.title.trim()) : null);
 
   const API_URL = import.meta.env.VITE_API_URL;

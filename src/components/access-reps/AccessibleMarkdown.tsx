@@ -33,9 +33,7 @@ const AccessibleMarkdown: React.FC<Props> = ({
           style={{ margin: '0 0 16px 0' }}
           aria-labelledby={figureDescription ? 'flowchart-caption' : undefined}
         >
-          <div aria-hidden="true">
-            <FlowchartViewer flowchartData={flowchartData} />
-          </div>
+          <FlowchartViewer flowchartData={flowchartData} hiddenFromAssistiveTech />
           {figureDescription && (
             <figcaption id="flowchart-caption" style={{ marginTop: 8 }}>
               {figureDescription}

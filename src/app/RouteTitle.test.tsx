@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+// The document title follows the route, and a page can name itself once its data loads.
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import RouteTitle from "./RouteTitle";
@@ -19,7 +20,7 @@ function renderAt(path: string, imageTitle: string | null = null) {
       <RouteTitle />
       <Routes>
         <Route path="/" element={<Link to="/about">About</Link>} />
-        <Route path="/about" element={<Link to="/unknown">Unknown route</Link>} />
+        <Route path="/about" element={<Link to="/nowhere">Broken link</Link>} />
         <Route path="/p/:public_slug" element={<SharedImage title={imageTitle} />} />
         <Route path="*" element={<p>not found</p>} />
       </Routes>
@@ -28,25 +29,25 @@ function renderAt(path: string, imageTitle: string | null = null) {
 }
 
 describe("RouteTitle", () => {
-  it("updates the title when navigating, including to an unknown route", async () => {
+  it("changes the title on every navigation", async () => {
     const user = userEvent.setup();
     renderAt("/");
     expect(document.title).toBe("STEM-Accessibility: make STEM images accessible");
 
     await user.click(screen.getByRole("link", { name: "About" }));
-    await waitFor(() => expect(document.title).toBe("About | STEM-Accessibility"));
+    expect(document.title).toBe("About | STEM-Accessibility");
 
-    await user.click(screen.getByRole("link", { name: "Unknown route" }));
-    await waitFor(() => expect(document.title).toBe("Page not found | STEM-Accessibility"));
+    await user.click(screen.getByRole("link", { name: "Broken link" }));
+    expect(document.title).toBe("Page not found | STEM-Accessibility");
   });
 
-  it("uses a shared image's title after it loads", async () => {
+  it("lets a page replace the route's title with its own", () => {
     renderAt("/p/abc", "Class assignment");
-    await waitFor(() => expect(document.title).toBe("Class assignment | STEM-Accessibility"));
+    expect(document.title).toBe("Class assignment | STEM-Accessibility");
   });
 
-  it("keeps the route title while a shared image has no loaded title", async () => {
-    renderAt("/p/abc");
-    await waitFor(() => expect(document.title).toBe("Shared STEM image | STEM-Accessibility"));
+  it("keeps the route's title while the page has no title of its own", () => {
+    renderAt("/p/abc", null);
+    expect(document.title).toBe("Shared STEM image | STEM-Accessibility");
   });
 });
