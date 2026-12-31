@@ -27,7 +27,6 @@ type Ai = "" | "ok" | "local";
 type Original = "keep" | "discard" | "show";
 type Problem = { field: string; message: string };
 
-const DECK_ACCEPT = ".pdf,application/pdf";
 const TYPE_LABEL: Record<FoundType, string> = {
   flowchart: "Flowchart",
   tree: "Tree",
@@ -75,7 +74,6 @@ export default function UploadPage() {
 
   const singleButton = useRef<HTMLButtonElement>(null);
   const singleInput = useRef<HTMLInputElement>(null);
-  const deckInput = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const typeRef = useRef<HTMLSelectElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -153,11 +151,6 @@ export default function UploadPage() {
     setStatus("");
     setProblems([]);
     setFile(problem ? null : picked);
-  }
-
-  function chooseDeck(picked: File | null) {
-    if (!picked) return;
-    navigate("/lecture-decks", { state: { file: picked } });
   }
 
   function validate(): Problem[] {
@@ -320,19 +313,15 @@ export default function UploadPage() {
           >
             Upload a single image
           </button>
-          <button
-            type="button"
-            className="btn btn--outline"
-            aria-describedby={`${id}-deck-help`}
-            onClick={() => (guest ? needsAccount("decks") : deckInput.current?.click())}
-          >
+          <Link className="btn btn--outline" to="/lecture-decks" aria-describedby={`${id}-deck-help`}>
             Upload a whole slide deck
-          </button>
+          </Link>
         </div>
         <p className="create-hint">
           <span id={`${id}-single-help`}>A single image: a PNG, JPEG or WebP picture.</span>{" "}
-          <span id={`${id}-deck-help`}>A slide deck: a PDF.</span> Slides are online?{" "}
-          <Link to="/lecture-decks">Add them from a link</Link>.
+          <span id={`${id}-deck-help`}>
+            A slide deck: a PDF, or a link to slides that are online. You add it on the next page.
+          </span>
         </p>
         <input
           ref={singleInput}
@@ -344,18 +333,6 @@ export default function UploadPage() {
             const picked = e.target.files?.[0] ?? null;
             e.target.value = ""; // choosing the same file again must still fire
             chooseSingle(picked);
-          }}
-        />
-        <input
-          ref={deckInput}
-          type="file"
-          hidden
-          aria-label="Slide deck"
-          accept={DECK_ACCEPT}
-          onChange={(e) => {
-            const picked = e.target.files?.[0] ?? null;
-            e.target.value = "";
-            chooseDeck(picked);
           }}
         />
         {fileProblem && (
