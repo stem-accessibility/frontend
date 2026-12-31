@@ -409,8 +409,10 @@ export default function LectureDeckPage() {
     const draft = (d.draft_short_alt ?? "").trim();
     return !!draft && (d.short_alt ?? "").trim() === draft;
   });
+  // Only a picture, table or equation needs alt text written; a read diagram or circuit is described from its structure.
+  const noAlt = confirmed.filter((d) => isDescribed(d.kind) && !(d.short_alt ?? "").trim());
   const checkFirst = async () => {
-    const first = unchecked[0];
+    const first = unchecked[0] ?? noAlt[0];
     if (!first) return;
     await goTo("review");
     setTimeout(() => {
@@ -700,6 +702,15 @@ export default function LectureDeckPage() {
             />
             {confirmed.length === 0 && (
               <p className="deck-warning">No images are ready yet, so the student page would be empty.</p>
+            )}
+            {noAlt.length > 0 && (
+              <p className="deck-warning" role="note">
+                {noAlt.length} of {confirmed.length} {confirmed.length === 1 ? "image has" : "images have"} no alt text now, so
+                students who use a screen reader will not know what {noAlt.length === 1 ? "it shows" : "they show"}.{" "}
+                <button type="button" className="btn btn--outline" onClick={() => void checkFirst()}>
+                  Go to the first one
+                </button>
+              </p>
             )}
             {unchecked.length > 0 && (
               <p className="deck-warning" role="note">
