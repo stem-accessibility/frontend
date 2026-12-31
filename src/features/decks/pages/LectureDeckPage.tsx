@@ -21,7 +21,7 @@ import {
   type LectureDeckDetail,
 } from "../services/lectureDecks";
 import type { Sharing } from "../../../lib/sharing";
-import { isDescribed, isReadable, isReadIntoData, isStructured, kindLabel } from "../services/figureKinds";
+import { FIGURE_KINDS, isDescribed, isReadable, isReadIntoData, isStructured, kindLabel } from "../services/figureKinds";
 import DeckDescribedCard from "../components/DeckDescribedCard";
 import "../components/lectureDecks.css";
 import "../../../components/access-reps/styles/AccessibleTable.css";
@@ -285,6 +285,38 @@ export default function LectureDeckPage() {
     if (leftRef.current.signal.aborted) return;
     setStatus(`Done reading.${failed ? ` ${failed} ${failed === 1 ? "box" : "boxes"} couldn't be read; see below.` : ""}`);
   };
+
+  // A box that was given the wrong kind can be changed while reviewing. The backend starts the box over (what was
+  // read and the words are cleared), as when it is retyped in step 2.
+  const [kindMsg, setKindMsg] = useState("");
+  const changeKind = async (d: DeckDiagram, kind: string) => {
+    if (!deck || kind === d.kind) return;
+    setKindMsg("");
+    try {
+      const same = deck.diagrams.filter((x) => x.page === d.page);
+      const r = await saveBoxes(
+        deckId,
+        d.page,
+        same.map((x) => ({ diagram_id: x.diagram_id, box: x.box, kind: x.diagram_id === d.diagram_id ? kind : x.kind, skipped: x.skipped }))
+      );
+      setDeck((cur) => (cur ? { ...cur, diagrams: [...cur.diagrams.filter((x) => x.page !== d.page), ...r.diagrams] } : cur));
+      setKindMsg(`Slide ${d.page}: changed to ${kindLabel(kind)}. It starts over: read it again if it is a diagram, and check the words.`);
+    } catch (e) {
+      setKindMsg(`The kind was not changed: ${circuitProblems(e).join(" ")}`);
+    }
+  };
+  const kindControl = (d: DeckDiagram) => (
+    <label className="deck-field deck-field--inline">
+      <span>Kind of figure</span>
+      <select value={d.kind} onChange={(e) => void changeKind(d, e.target.value)}>
+        {FIGURE_KINDS.map((k) => (
+          <option key={k.value} value={k.value}>
+            {k.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   const onDiagramChanged = (changed: DeckDiagram) =>
     setDeck((d) =>
@@ -658,6 +690,11 @@ export default function LectureDeckPage() {
               Next slide
             </button>
           </div>
+          {kindMsg && (
+            <p role="status" className="deck-hint">
+              {kindMsg}
+            </p>
+          )}
           {(bySlide.get(reviewPage) ?? []).filter((d) => !d.skipped).length === 0 && (
             <p className="deck-hint">No boxes on slide {reviewPage}.</p>
           )}
@@ -698,6 +735,7 @@ export default function LectureDeckPage() {
                       onChanged={onDiagramChanged}
                       onRead={isReadIntoData(d.kind) ? readOne : undefined}
                       registerWriter={registerWriter}
+                      kindControl={kindControl(d)}
                     />
                   ) : isReadable(d.kind) ? (
                     <DeckReviewCard
@@ -708,6 +746,7 @@ export default function LectureDeckPage() {
                       busy={reading.has(d.diagram_id)}
                       onChanged={onDiagramChanged}
                       onRead={readOne}
+                      kindControl={kindControl(d)}
                     />
                   ) : (
                     <p key={d.diagram_id} className="deck-hint">

@@ -3,7 +3,7 @@
 // and links, read from the box). Its crop sits beside a title, alt text and long description, with
 // and "Write it for me". There are no save or confirm buttons: the words save by themselves, and a box becomes
 // its own STEM image as soon as it is ready (it has alt text, and for a read box, its data).
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState , type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import DescribedFields from "../../../components/editor/DescribedFields";
 import { dataUrlToFile } from "../../create/writeDescription";
@@ -20,6 +20,10 @@ import {
   type DeckDiagramDetail,
 } from "../services/lectureDecks";
 import ChartDataTable from "../../charts/components/ChartDataTable";
+import DeckChartDrawn from "./DeckChartDrawn";
+import DeckFlowDrawn from "./DeckFlowDrawn";
+import DrawingGuard from "./DrawingGuard";
+import type { FlowchartData } from "../../../types/types";
 import { isStructured, kindLabel } from "../services/figureKinds";
 import "./lectureDecks.css";
 
@@ -33,6 +37,8 @@ type Props = {
   /** A read started from the page (Read all): show it as busy. */
   busy?: boolean;
   onChanged: (d: DeckDiagram) => void;
+  /** The control to change the kind of figure, if this was got wrong (shown by the page). */
+  kindControl?: ReactNode;
   /** Ask the page to read this box (so Read all and this button share one queue). Flowcharts only. */
   onRead?: (d: DeckDiagram) => Promise<void>;
   /** Lets the page's "Write all" ask this card to fill its empty alt text and long description. */
@@ -46,7 +52,7 @@ const problem = (e: unknown) => {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export default function DeckDescribedCard({ deckId, diagram, number, noteId, busy, onChanged, onRead, registerWriter }: Props) {
+export default function DeckDescribedCard({ deckId, diagram, number, noteId, busy, onChanged, onRead, registerWriter, kindControl }: Props) {
   const id = useId();
   const structured = isStructured(diagram.kind);
   const isChart = diagram.kind === "chart";
@@ -85,6 +91,8 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
   const table = isChart ? (detail?.result?.json_data as unknown as { dataset?: { columns?: string[]; rows?: Record<string, string | number | null>[] }; config?: { preset?: string | null } } | undefined) : undefined;
   const columns = table?.dataset?.columns ?? [];
   const rows = table?.dataset?.rows ?? [];
+  // Something was read, so it can be drawn and compared with the original.
+  const drawn = isChart ? rows.length > 0 : structured && nodes > 0;
   const reading = !!busy || diagram.status === "processing" || working === "read";
 
   const version = `${diagram.status}|${diagram.has_result}|${diagram.has_crop}|${diagram.attempts}`;
@@ -273,13 +281,33 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
       <p className="deck-card__status">
         {statusText}
       </p>
+      {kindControl}
       {diagram.stale && (
         <p className="deck-warning" role="note">
           The slide changed after this box was set up. Check it against the new slide.
         </p>
       )}
-      <div className="deck-card__body">
-        {crop ? (
+      {/* Once something has been read, the original and what was read are side by side and large. */}
+      {drawn && (
+        <div className="deck-card__compare">
+          {crop ? (
+            <figure className="deck-card__crop">
+              <figcaption>From the slide</figcaption>
+              <img src={crop} alt={`The box on slide ${diagram.page}, as cut from the slide.`} />
+            </figure>
+          ) : (
+            <p className="deck-hint">Getting the picture…</p>
+          )}
+          <figure className="deck-card__drawn">
+            <figcaption>Drawn from what was read</figcaption>
+            <DrawingGuard>
+              {isChart ? <DeckChartDrawn data={detail?.result?.json_data} /> : <DeckFlowDrawn data={graph as unknown as FlowchartData} />}
+            </DrawingGuard>
+          </figure>
+        </div>
+      )}
+      <div className={drawn ? "deck-card__body deck-card__body--fields" : "deck-card__body"}>
+        {drawn ? null : crop ? (
           <figure className="deck-card__crop">
             <img src={crop} alt={`The box on slide ${diagram.page}, as cut from the slide.`} />
             <figcaption>From the slide</figcaption>
