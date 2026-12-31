@@ -26,6 +26,8 @@ API contract name the matching backend release.
 - Opening a chart or described image in the editor no longer fails to load as a flowchart: it shows the
   same views read-only, says it can't be changed in the diagram editor yet, and links back to My images
   and to the shared page. They can't be switched to or from another type.
+- Page titles: every route now has a descriptive document title, and a shared STEM image uses its own
+  title after loading. The home page keeps its existing title; unknown routes are titled "Page not found".
 - Not done yet: making and editing charts and described images through these rows (the chart tool still
   saves through `/charts`), and the single-image Create flow. Nothing makes one of these rows yet, so
   nobody sees them until the later steps land.

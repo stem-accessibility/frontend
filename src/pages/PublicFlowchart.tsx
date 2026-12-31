@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import RepresentationBrowser from "../components/access-reps/RepresentationBrowser";
+import { formatPageTitle } from "../app/pageTitles";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 
 interface PublicFlowchartResponse {
@@ -39,6 +41,7 @@ const PublicFlowchart: React.FC = () => {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useDocumentTitle(data?.title?.trim() ? formatPageTitle(data.title.trim()) : null);
 
   const API_URL = import.meta.env.VITE_API_URL;
 
@@ -48,6 +51,7 @@ const PublicFlowchart: React.FC = () => {
     const run = async () => {
       try {
         setError(null);
+        setData(null);
         setImageDataUrl(null);
 
         // Fetch public flowchart
