@@ -44,9 +44,17 @@ export default function FixedShapeView({ record, type }: Props) {
     <section className="diagram-main" aria-labelledby="fixed-shape-heading">
       <h1 id="fixed-shape-heading">{record.title || label}</h1>
       <p className="hint">
-        This is a {label.toLowerCase()}. It can't be changed here yet.
+        {type === "chart"
+          ? "This is a chart. Open it in Visualizations to correct its data or settings."
+          : `This is a ${label.toLowerCase()}. It can't be changed here yet.`}
       </p>
       <p>
+        {type === "chart" && (
+          <>
+            <Link to={`/charts?row=${encodeURIComponent(record.flowchart_id)}`}>Edit chart</Link>
+            {" · "}
+          </>
+        )}
         <Link to="/dashboard">Back to my images</Link>
         {publicPath ? (
           <>

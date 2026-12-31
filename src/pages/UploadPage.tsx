@@ -265,7 +265,9 @@ export default function UploadPage() {
           success: true,
           event_data: { source_page: "UploadPage", choice: ai },
         });
-        navigate("/charts", { state: { title: name.trim(), file, choice: ai === "ok" ? "ai" : "local" } });
+        navigate("/charts", {
+          state: { title: name.trim(), file, choice: ai === "ok" ? "ai" : "local", sharing, keepImage, imagePublic },
+        });
         return;
       }
       if (ai === "local") {

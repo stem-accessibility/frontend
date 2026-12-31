@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, publicFetch } from "../../lib/api";
-import { thumbCache, graphCache } from "./thumbCache";
+import { thumbCache, graphCache, chartCache } from "./thumbCache";
+import ChartSketch from "./ChartSketch";
 import GraphSketch from "./GraphSketch";
 import type { FlowchartData } from "../../types/types";
 
@@ -37,6 +38,8 @@ export default function FlowchartThumbnail({
     graphCache.has(flowchartId) ? (graphCache.get(flowchartId) ?? null) : null
   );
 
+  const [chart, setChart] = useState<number[] | null>(() => chartCache.get(flowchartId) ?? null);
+
   useEffect(() => {
     if (hasImage || graphCache.has(flowchartId)) return;
     const node = ref.current;
@@ -51,6 +54,17 @@ export default function FlowchartThumbnail({
           const fc = await get<{ json_data?: FlowchartData | string | null }>(base);
           const raw = fc?.json_data;
           const data = (typeof raw === "string" ? JSON.parse(raw) : raw) as FlowchartData | null;
+          // A saved chart: sketch its values (no chart library needed for a thumbnail).
+          const saved = data as unknown as { dataset?: { rows?: Record<string, unknown>[] }; config?: { valueColumn?: string } } | null;
+          const col = saved?.config?.valueColumn;
+          if (col && Array.isArray(saved?.dataset?.rows)) {
+            const nums = saved!.dataset!.rows!.map((row) => Number(row[col])).filter((n) => Number.isFinite(n)).slice(0, 40);
+            const vals = nums.length > 1 ? nums : null;
+            chartCache.set(flowchartId, vals);
+            graphCache.set(flowchartId, null);
+            if (!cancelled) setChart(vals);
+            return;
+          }
           const ok = data && Array.isArray(data.nodes) && data.nodes.length > 0 ? data : null;
           graphCache.set(flowchartId, ok);
           if (!cancelled) setGraph(ok);
@@ -119,7 +133,7 @@ export default function FlowchartThumbnail({
   const containerClasses = [
     "thumbnail",
     loading ? "thumbnail--loading" : "",
-    !hasImage && !graph ? "thumbnail--empty" : "",
+    !hasImage && !graph && !chart ? "thumbnail--empty" : "",
     className ?? "",
   ]
     .filter(Boolean)
@@ -130,9 +144,11 @@ export default function FlowchartThumbnail({
       ref={ref}
       className={containerClasses}
       aria-busy={loading ? "true" : undefined}
-      aria-label={hasImage || graph ? undefined : "No preview available"}
+      aria-label={hasImage || graph || chart ? undefined : "No preview available"}
     >
-      {!hasImage && graph ? (
+      {!hasImage && chart ? (
+        <ChartSketch values={chart} bars={chart.length <= 12} />
+      ) : !hasImage && graph ? (
         <GraphSketch data={graph} />
       ) : !hasImage ? (
         <span className="thumbnail__label">No preview</span>

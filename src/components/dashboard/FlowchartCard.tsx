@@ -10,6 +10,7 @@ export type FlowchartRow = {
   summary: string;
   has_image: boolean;
   title?: string | null;
+  flowchart_type?: string | null;
   visibility?: "public" | "private";
   sharing?: Sharing;
   image_public?: boolean;
@@ -91,7 +92,10 @@ export default function FlowchartCard({
           </div>
 
           <div className="flowchart-card__actions" aria-label="STEM image actions">
-  <Link className="action action--ghost" to={`/editor/${encodeURIComponent(r.flowchart_id)}`}>
+  <Link
+    className="action action--ghost"
+    to={r.flowchart_type === "chart" ? `/charts?row=${encodeURIComponent(r.flowchart_id)}` : `/editor/${encodeURIComponent(r.flowchart_id)}`}
+  >
     Edit
   </Link>
 

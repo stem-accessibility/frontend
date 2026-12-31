@@ -1,11 +1,13 @@
 // src/features/charts/pages/Charts.tsx
 import React, { useState, useEffect, Suspense } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { DEFAULT_SHARING, type Sharing } from "../../../lib/sharing";
 import type { ParsedDataset, SonificationConfig, SonificationPresetId } from "../../../types/types";
 import { useChartPictureRead, type ChartExtractionResult } from "../components/useChartPictureRead";
 import { ColumnMappingPanel } from "../components/ColumnMappingPanel";
 import { SonificationPlayer } from "../components/SonificationPlayer";
-import { PermalinkBar } from "../components/PermalinkBar";
+import { SaveBar } from "../components/SaveBar";
+import { createChart, updateChart, loadChart, saveProblem, type SavedChartRow } from "../services/saveChart";
 import VisualChart from "../components/VisualChart";
 import ChartDataTable from "../components/ChartDataTable";
 import {
@@ -16,7 +18,6 @@ import './Charts.css';
 import { autoMapColumnsForPreset } from "../sonification/autoMap";
 import { buildChartView } from "../services/chartView";
 import { useAuth } from "../../../auth/AuthProvider";
-import { apiFetch } from "../../../lib/api";
 import { ChartOptionsPanel } from "../components/ChartOptionsPanel";
 import { PRESET_COLUMN_REQUIREMENTS } from "../sonification/presets";
 
@@ -34,6 +35,12 @@ type Handoff = {
   choice: "local" | "ai";
   dataset: ParsedDataset | null;
   preset: SonificationPresetId | null;
+  /** From Upload or Create: who can see it, and whether the original picture is kept and shown. */
+  sharing: Sharing;
+  keepImage: boolean;
+  imagePublic: boolean;
+  /** A chart already saved, opened for editing. */
+  saved?: { id: string; config: SonificationConfig; sharedPath: string | null; edited?: boolean } | null;
 };
 
 /** Seconds since `active` last became true. Not announced: it is only for the eye. */
@@ -69,8 +76,83 @@ function usePictureUrl(file: File | null): string | null {
  * show, so it goes to Upload.
  */
 export default function Charts() {
+  const [params] = useSearchParams();
+  const rowId = params.get("row");
+  if (rowId) return <SavedChartPage rowId={rowId} />;
+  return <FromHandoff />;
+}
+
+/** A chart already saved, opened to correct and save again. */
+function SavedChartPage({ rowId }: { rowId: string }) {
+  const [handoff, setHandoff] = useState<Handoff | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadChart(rowId)
+      .then((row) => {
+        if (!live) return;
+        const d = row.json_data;
+        if (row.flowchart_type !== "chart" || !d?.dataset || !d.config) {
+          setProblem("This is not a chart that can be opened here.");
+          return;
+        }
+        setHandoff({
+          title: row.title ?? null,
+          file: null,
+          choice: "local",
+          dataset: d.dataset,
+          preset: null,
+          sharing: row.sharing ?? DEFAULT_SHARING,
+          keepImage: false,
+          imagePublic: false,
+          saved: {
+            id: row.flowchart_id,
+            config: d.config,
+            sharedPath: row.is_published && row.public_slug ? `/p/${row.public_slug}` : null,
+          },
+        });
+      })
+      .catch((e) => live && setProblem(saveProblem(e) || "We couldn’t open this chart."));
+    return () => {
+      live = false;
+    };
+  }, [rowId]);
+  if (problem)
+    return (
+      <div className="charts-page">
+        <h1>Visualizations</h1>
+        <p role="alert" className="error-banner">
+          {problem}
+        </p>
+        <p>
+          <Link to="/dashboard">Back to my images</Link>
+        </p>
+      </div>
+    );
+  if (!handoff)
+    return (
+      <div className="charts-page">
+        <h1>Visualizations</h1>
+        <p role="status">Opening the chart…</p>
+      </div>
+    );
+  return <Visualizations handoff={handoff} />;
+}
+
+function FromHandoff() {
   const navState = useLocation().state as
-    | { title?: unknown; file?: unknown; choice?: unknown; dataset?: unknown; preset?: unknown }
+    | {
+        title?: unknown;
+        file?: unknown;
+        choice?: unknown;
+        dataset?: unknown;
+        preset?: unknown;
+        sharing?: unknown;
+        keepImage?: unknown;
+        imagePublic?: unknown;
+        row?: unknown;
+        config?: unknown;
+      }
     | null;
   const title = typeof navState?.title === "string" && navState.title.trim() ? navState.title.trim() : null;
   const file = navState?.file instanceof File ? navState.file : null;
@@ -88,7 +170,20 @@ export default function Charts() {
   const choice = navState?.choice === "ai" ? "ai" : "local";
 
   if (!file && !dataset) return <Navigate to="/upload" replace />;
-  return <Visualizations handoff={{ title, file, choice, dataset, preset }} />;
+  const sharing: Sharing =
+    navState?.sharing === "public" || navState?.sharing === "private" || navState?.sharing === "link"
+      ? navState.sharing
+      : DEFAULT_SHARING;
+  const keepImage = navState?.keepImage === true;
+  const imagePublic = navState?.imagePublic === true;
+  // Back from correcting a saved chart's data in Create: it is still that saved chart.
+  const row = navState?.row as { id?: unknown; sharedPath?: unknown } | undefined;
+  const config = navState?.config as SonificationConfig | undefined;
+  const saved =
+    dataset && typeof row?.id === "string" && config && dataset.columns.includes(config.valueColumn ?? "")
+      ? { id: row.id, config, sharedPath: typeof row.sharedPath === "string" ? row.sharedPath : null, edited: true }
+      : null;
+  return <Visualizations handoff={{ title, file, choice, dataset, preset, sharing, keepImage, imagePublic, saved }} />;
 }
 
 function Visualizations({ handoff }: { handoff: Handoff }) {
@@ -97,15 +192,22 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
 
   const initialPreset = handoff.preset ?? "line";
   const [dataset, setDataset] = useState<ParsedDataset | null>(handoff.dataset);
-  const [config, setConfig] = useState<SonificationConfig>(() => ({
+  const [config, setConfig] = useState<SonificationConfig>(() =>
+    handoff.saved
+      ? handoff.saved.config
+      : {
     ...DEFAULT_CONFIG,
     ...(handoff.dataset ? autoMapColumnsForPreset(handoff.dataset, initialPreset) : {}),
     preset: initialPreset,
     title: startingTitle,
-  }));
-  // The shared link for the chart as it was when the author pressed "Create permalink".
-  const [permalinkUrl, setPermalinkUrl] = useState<string | null>(null);
-  const [isSavingPermalink, setIsSavingPermalink] = useState(false);
+  });
+  // Once saved: the row, its shared page, and the content as saved (to tell whether it was changed since).
+  const [savedRow, setSavedRow] = useState<{ id: string; sharedPath: string | null; key: string } | null>(
+    handoff.saved
+      ? { id: handoff.saved.id, sharedPath: handoff.saved.sharedPath, key: handoff.saved.edited ? "edited" : "" }
+      : null
+  );
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set when the table came from a picture of a chart, so the page can say its values may be approximate.
   const [imageNote, setImageNote] = useState<string | null>(null);
@@ -137,14 +239,19 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
   const seconds = useElapsedSeconds(read.phase === "reading" && !authLoading);
   const pictureUrl = usePictureUrl(file);
 
-  // A link describes the chart as it was saved, so editing anything makes the old one stale.
+  // What would be saved now. A saved chart opened for editing counts as unchanged until it is first edited.
+  const contentKey = JSON.stringify({ dataset, config });
   useEffect(() => {
-    setPermalinkUrl(null);
-  }, [dataset, config]);
+    setSavedRow((prev) => (prev && prev.key === "" ? { ...prev, key: contentKey } : prev));
+    // Only the first render of an opened chart sets its baseline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const changedSinceSave = !!savedRow && savedRow.key !== contentKey;
 
-  const handlePermalinkCreate = async () => {
+  const handleSave = async () => {
+    if (isSaving) return;
     if (!user) {
-      setError("Create an account to save a link to this chart.");
+      setError("Create an account to save this chart.");
       return;
     }
     if (!dataset || !config.valueColumn) {
@@ -152,25 +259,29 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
       return;
     }
     try {
-      setIsSavingPermalink(true);
+      setIsSaving(true);
       setError(null);
-      const saved = await apiFetch<{ public_url: string | null }>("/charts", {
-        method: "POST",
-        json: {
-          dataset,
-          config,
-          title: chartTitle || undefined,
-          sharing: "link",
-        },
+      const body = { dataset, config, title: chartTitle || undefined };
+      let row: SavedChartRow;
+      if (savedRow) {
+        row = await updateChart(savedRow.id, body);
+      } else {
+        row = await createChart({
+          ...body,
+          sharing: handoff.sharing,
+          picture: handoff.keepImage ? file : null,
+          imagePublic: handoff.imagePublic,
+        });
+      }
+      setSavedRow({
+        id: row.flowchart_id,
+        sharedPath: row.is_published && row.public_slug ? `/p/${row.public_slug}` : savedRow?.sharedPath ?? null,
+        key: contentKey,
       });
-      if (!saved.public_url) throw new Error("The chart was saved but no link was returned.");
-      setPermalinkUrl(`${window.location.origin}${saved.public_url}`);
     } catch (e) {
-      // apiFetch errors look like "400 BAD REQUEST: <server message>"; show only the message.
-      const raw = e instanceof Error ? e.message : "";
-      setError(raw.replace(/^\d{3}[^:]*:\s*/, "") || "Something went wrong creating the permalink.");
+      setError(saveProblem(e));
     } finally {
-      setIsSavingPermalink(false);
+      setIsSaving(false);
     }
   };
 
@@ -240,7 +351,16 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
           {ready && dataset && (
             <p>
               {/* A misread value cannot be fixed on this page: the table goes back to Create to be corrected. */}
-              <Link to="/create" state={{ dataset, preset: config.preset, title: config.title ?? undefined }}>
+              <Link
+                to="/create"
+                state={{
+                  dataset,
+                  preset: config.preset,
+                  title: config.title ?? undefined,
+                  // A saved chart stays the same STEM image when its data is corrected.
+                  ...(savedRow ? { row: { id: savedRow.id, sharedPath: savedRow.sharedPath }, config } : {}),
+                }}
+              >
                 Edit data
               </Link>
             </p>
@@ -312,20 +432,22 @@ function Visualizations({ handoff }: { handoff: Handoff }) {
           )}
 
           {ready && (
-            <PermalinkBar
-              permalinkUrl={permalinkUrl}
-              onCreatePermalink={handlePermalinkCreate}
-              isSaving={isSavingPermalink}
+            <SaveBar
+              sharedUrl={savedRow?.sharedPath ? `${window.location.origin}${savedRow.sharedPath}` : null}
+              saved={!!savedRow}
+              changed={changedSinceSave}
+              onSave={handleSave}
+              isSaving={isSaving}
               disabled={!user}
               note={
                 !user ? (
                   <p>
-                    Create an account to save a link.{" "}
+                    Create an account to save this chart.{" "}
                     {/* A new tab, so the data and settings on this page are not lost. */}
                     <a href="/login?mode=signup" target="_blank" rel="noopener noreferrer">
                       Log in or sign up<span className="sr-only"> (opens in a new tab)</span>
                     </a>
-                    , then come back here and create the link.
+                    , then come back here and save it.
                   </p>
                 ) : undefined
               }
