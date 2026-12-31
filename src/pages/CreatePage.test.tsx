@@ -20,6 +20,13 @@ vi.stubGlobal("localStorage", {
   },
 });
 
+vi.mock("../lib/api", () => ({
+  apiFetch: vi.fn(),
+  apiUpload: vi.fn(),
+  publicFetch: vi.fn(),
+  pollJob: vi.fn(),
+  ApiError: class ApiError extends Error {},
+}));
 vi.mock("../lib/logResearchEvent", () => ({ logResearchEvent: vi.fn() }));
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ user: { email: "a@example.org" }, isLoading: false }) }));
 vi.mock("../lib/guest", () => ({ guestFetch: vi.fn() }));
