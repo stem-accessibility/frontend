@@ -21,6 +21,7 @@ import {
   type LectureDeckDetail,
 } from "../services/lectureDecks";
 import type { Sharing } from "../../../lib/sharing";
+import { isReadable, kindLabel } from "../services/figureKinds";
 import "../components/lectureDecks.css";
 import "../../../components/access-reps/styles/AccessibleTable.css";
 
@@ -28,7 +29,7 @@ import "../../../components/access-reps/styles/AccessibleTable.css";
 const AT_ONCE = 3;
 
 const STEPS: { stage: DeckStage; label: string }[] = [
-  { stage: "finding", label: "1. Find the circuits" },
+  { stage: "finding", label: "1. Find the figures" },
   { stage: "boxes", label: "2. Check the boxes" },
   { stage: "review", label: "3. Review and confirm" },
   { stage: "overview", label: "4. Share" },
@@ -36,7 +37,7 @@ const STEPS: { stage: DeckStage; label: string }[] = [
 
 const SLIDE_STATUS: Record<string, string> = {
   new: "Not looked at yet",
-  finding: "Looking for circuits…",
+  finding: "Looking for figures…",
   found: "Looked at",
   confirmed: "Boxes checked",
   error: "Couldn't look",
@@ -45,7 +46,15 @@ const SLIDE_STATUS: Record<string, string> = {
 const toEditBoxes = (diagrams: DeckDiagram[], page: number): EditBox[] =>
   diagrams
     .filter((d) => d.page === page)
-    .map((d) => ({ key: d.diagram_id, diagram_id: d.diagram_id, box: d.box, origin: d.origin }));
+    .map((d) => ({
+      key: d.diagram_id,
+      diagram_id: d.diagram_id,
+      box: d.box,
+      origin: d.origin,
+      kind: d.kind,
+      skipped: d.skipped,
+      what: d.what,
+    }));
 
 /** The TA's workspace for one lecture deck. */
 export default function LectureDeckPage() {
@@ -98,20 +107,22 @@ export default function LectureDeckPage() {
     headingRef.current?.focus();
   };
 
-  // --- step 1: find the circuits ---------------------------------------------------------------
+  // --- step 1: find the figures ---------------------------------------------------------------
   const [finding, setFinding] = useState<Set<number>>(new Set());
   const find = async (pages: number[]) => {
     setError("");
     setFinding(new Set(pages));
     let done = 0;
     let found = 0;
+    let setAside = 0;
     const failed: number[] = [];
-    setStatus(`Looking for circuits on ${pages.length} ${pages.length === 1 ? "slide" : "slides"}…`);
+    setStatus(`Looking for figures on ${pages.length} ${pages.length === 1 ? "slide" : "slides"}…`);
     const signal = leftRef.current.signal;
     await runLimited(pages, AT_ONCE, async (page) => {
       try {
         const r = await findCircuits(deckId, page, { signal });
         found += r.found;
+        setAside += r.skipped ?? 0;
       } catch (e) {
         if (!isStopped(e)) failed.push(page);
       } finally {
@@ -127,7 +138,8 @@ export default function LectureDeckPage() {
     if (signal.aborted) return;
     await reload().catch(() => undefined);
     setStatus(
-      `Done. Found ${found} ${found === 1 ? "circuit" : "circuits"}.` +
+      `Done. Found ${found} ${found === 1 ? "figure" : "figures"}.` +
+        (setAside ? ` ${setAside} decorative ${setAside === 1 ? "picture was" : "pictures were"} set aside.` : "") +
         (failed.length ? ` Couldn't look at ${failed.length === 1 ? "slide" : "slides"} ${failed.sort((a, b) => a - b).join(", ")}; draw those boxes by hand.` : "")
     );
   };
@@ -154,7 +166,7 @@ export default function LectureDeckPage() {
     const saved = toEditBoxes(deck.diagrams, page);
     const seeded = seededRef.current;
     if (seeded?.page === page && boxesDirtyRef.current) {
-      // The deck was reloaded (finding circuits finished, a read came back) while the TA has
+      // The deck was reloaded (finding figures finished, a read came back) while the TA has
       // unsaved boxes on this slide: keep theirs, and add only boxes that are new since.
       const added = saved.filter((b) => b.diagram_id && !seeded.ids.has(b.diagram_id));
       if (added.length) {
@@ -190,7 +202,12 @@ export default function LectureDeckPage() {
       const r = await saveBoxes(
         deckId,
         page,
-        boxes.map((b) => ({ ...(b.diagram_id ? { diagram_id: b.diagram_id } : {}), box: b.box })),
+        boxes.map((b) => ({
+          ...(b.diagram_id ? { diagram_id: b.diagram_id } : {}),
+          box: b.box,
+          kind: b.kind,
+          skipped: b.skipped,
+        })),
         confirm
       );
       setBoxesDirty(false);
@@ -246,7 +263,7 @@ export default function LectureDeckPage() {
   const readAll = async () => {
     if (!deck) return;
     const todo = deck.diagrams.filter(
-      (d) => d.status === "draft" && d.attempts_left > 0 && !readsInFlight.current.has(d.diagram_id)
+      (d) => !d.skipped && isReadable(d.kind) && d.status === "draft" && d.attempts_left > 0 && !readsInFlight.current.has(d.diagram_id)
     );
     setError("");
     setStatus(`Reading ${todo.length} ${todo.length === 1 ? "box" : "boxes"}, ${AT_ONCE} at a time…`);
@@ -340,8 +357,7 @@ export default function LectureDeckPage() {
   }
 
   const slide = deck.slides.find((s) => s.page === page) ?? deck.slides[0];
-  const notFound = (slide?.regions ?? []).filter((r) => !r.in_scope);
-  const unread = deck.diagrams.filter((d) => d.status === "draft" && d.attempts_left > 0).length;
+  const unread = deck.diagrams.filter((d) => !d.skipped && isReadable(d.kind) && d.status === "draft" && d.attempts_left > 0).length;
   const confirmed = deck.diagrams.filter((d) => d.status === "confirmed");
   const publicPath = deck.public_slug ? `/d/${deck.public_slug}` : null;
 
@@ -388,10 +404,11 @@ export default function LectureDeckPage() {
       )}
 
       {stage === "finding" && (
-        <section className="deck-panel" aria-label="Find the circuits">
+        <section className="deck-panel" aria-label="Find the figures">
           <p className="deck-hint">
-            The AI model looks at each slide and puts a box around each logic circuit it sees, a few slides
-            at a time. You check the boxes in the next step.
+            The AI model looks at each slide and puts a box around each figure it sees, with the kind of figure
+            it thinks it is, a few slides at a time. Logos and other decorative pictures are set aside. You check
+            the boxes, and can change a kind or set a box aside, in the next step.
           </p>
           <div className="deck-panel__row">
             <button
@@ -400,7 +417,7 @@ export default function LectureDeckPage() {
               disabled={finding.size > 0}
               onClick={() => find(deck.slides.filter((s) => s.status === "new" || s.status === "error").map((s) => s.page))}
             >
-              Find circuits on the slides not looked at yet
+              Find figures on the slides not looked at yet
             </button>
             <button type="button" className="btn btn--outline" onClick={() => void goTo("boxes")}>
               Skip: I&apos;ll draw the boxes
@@ -426,7 +443,7 @@ export default function LectureDeckPage() {
                     {finding.has(s.page) ? SLIDE_STATUS.finding : SLIDE_STATUS[s.status] ?? s.status}
                     {s.status === "error" && s.detect_error ? `: ${s.detect_error}` : ""}
                   </td>
-                  <td>{bySlide.get(s.page)?.length ?? 0}</td>
+                  <td>{(bySlide.get(s.page) ?? []).filter((d) => !d.skipped).length}</td>
                   <td>
                     <button
                       type="button"
@@ -458,7 +475,7 @@ export default function LectureDeckPage() {
               <select value={page} disabled={savingBoxes} onChange={(e) => void switchSlide(Number(e.target.value))}>
                 {deck.slides.map((s) => (
                   <option key={s.page} value={s.page}>
-                    Slide {s.page}: {bySlide.get(s.page)?.length ?? 0} boxes
+                    Slide {s.page}: {(bySlide.get(s.page) ?? []).filter((d) => !d.skipped).length} boxes
                     {s.status === "confirmed" ? ", checked" : ""}
                   </option>
                 ))}
@@ -482,11 +499,6 @@ export default function LectureDeckPage() {
             </button>
           </div>
           {slide.status === "error" && slide.detect_error && <p className="deck-warning">{slide.detect_error}</p>}
-          {notFound.length > 0 && (
-            <p className="deck-hint">
-              Also on this slide, not logic circuits: {notFound.map((r) => r.what || r.kind).join("; ")}.
-            </p>
-          )}
           <DeckBoxEditor
             page={slide.page}
             imageUrl={slideUrl}
@@ -535,17 +547,25 @@ export default function LectureDeckPage() {
             .sort(([a], [b]) => a - b)
             .map(([p, list]) => (
               <div key={p} className="deck-panel">
-                {list.map((d, i) => (
-                  <DeckReviewCard
-                    key={d.diagram_id}
-                    deckId={deckId}
-                    diagram={d}
-                    number={i + 1}
-                    busy={reading.has(d.diagram_id)}
-                    onChanged={onDiagramChanged}
-                    onRead={readOne}
-                  />
-                ))}
+                {list.map((d, i) =>
+                  d.skipped ? null : isReadable(d.kind) ? (
+                    <DeckReviewCard
+                      key={d.diagram_id}
+                      deckId={deckId}
+                      diagram={d}
+                      number={i + 1}
+                      busy={reading.has(d.diagram_id)}
+                      onChanged={onDiagramChanged}
+                      onRead={readOne}
+                    />
+                  ) : (
+                    <p key={d.diagram_id} className="deck-hint">
+                      Slide {p}, box {i + 1}: {kindLabel(d.kind)}
+                      {d.what ? ` (${d.what})` : ""}. Reading this kind of figure is not available yet. Change its kind in
+                      step 2 if it is a logic circuit, or leave it.
+                    </p>
+                  )
+                )}
               </div>
             ))}
           <div>

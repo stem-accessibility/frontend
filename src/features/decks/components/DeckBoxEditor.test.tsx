@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import DeckBoxEditor, { type EditBox } from "./DeckBoxEditor";
+import axe from "axe-core";
 import { fixBox, moveBox } from "./boxGeometry";
 
 afterEach(() => {
@@ -31,7 +32,7 @@ const announced = () => {
 describe("DeckBoxEditor", () => {
   it("moves a box with the arrow keys and resizes it with Shift, announcing each change", () => {
     vi.useFakeTimers();
-    render(<Harness start={[{ key: "a", diagram_id: "a", box: [100, 100, 300, 300], origin: "found" }]} />);
+    render(<Harness start={[{ key: "a", diagram_id: "a", box: [100, 100, 300, 300], origin: "found", kind: "circuit", skipped: false }]} />);
     const box = screen.getByRole("group", { name: /^Box 1: left 100/ });
 
     fireEvent.keyDown(box, { key: "ArrowRight" });
@@ -46,7 +47,7 @@ describe("DeckBoxEditor", () => {
   });
 
   it("doesn't let a box leave the slide", () => {
-    render(<Harness start={[{ key: "a", box: [0, 0, 100, 100] }]} />);
+    render(<Harness start={[{ key: "a", box: [0, 0, 100, 100], kind: "circuit", skipped: false }]} />);
     const box = screen.getByRole("group", { name: /^Box 1: left/ });
     fireEvent.keyDown(box, { key: "ArrowLeft" });
     fireEvent.keyDown(box, { key: "ArrowUp" });
@@ -72,8 +73,8 @@ describe("DeckBoxEditor", () => {
     render(
       <Harness
         start={[
-          { key: "a", box: [100, 100, 300, 300] },
-          { key: "b", box: [500, 500, 700, 700] },
+          { key: "a", box: [100, 100, 300, 300], kind: "circuit", skipped: false },
+          { key: "b", box: [500, 500, 700, 700], kind: "circuit", skipped: false },
         ]}
       />
     );
@@ -82,7 +83,7 @@ describe("DeckBoxEditor", () => {
   });
 
   it("takes exact positions typed into the number fields", () => {
-    render(<Harness start={[{ key: "a", box: [100, 100, 300, 300], origin: "drawn" }]} />);
+    render(<Harness start={[{ key: "a", box: [100, 100, 300, 300], origin: "drawn", kind: "circuit", skipped: false }]} />);
     expect(screen.getByRole("group", { name: "Box 1 (drawn by you)" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Right edge"), { target: { value: "450" } });
     expect(current()).toEqual([[100, 100, 450, 300]]);
@@ -119,5 +120,48 @@ describe("DeckBoxEditor on a touch screen", () => {
     expect(surface.className).toMatch(/--touch/);
     fireEvent.pointerDown(surface, { pointerType: "touch", button: 0, clientX: 10, clientY: 10 });
     expect(current()).toHaveLength(1);
+  });
+
+  it("changes a box's kind, sets it aside and brings it back, announcing each", () => {
+    vi.useFakeTimers();
+    render(
+      <Harness
+        start={[
+          { key: "a", box: [100, 100, 300, 300], kind: "photograph", skipped: false, what: "a heart" },
+          { key: "b", box: [500, 500, 700, 700], kind: "decorative", skipped: true, what: "the logo" },
+        ]}
+      />
+    );
+    // The box is named with its kind, and the set-aside one says so.
+    expect(screen.getByRole("group", { name: /^Box 1: .*, Photograph$/ })).toBeTruthy();
+    expect(screen.getByRole("group", { name: /^Box 2: .*, Decorative, set aside$/ })).toBeTruthy();
+    expect(screen.getByText("The AI model saw: a heart.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Set aside (1)" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("What kind of figure"), { target: { value: "chart" } });
+    expect(screen.getByRole("group", { name: /^Box 1: .*, Chart$/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip box 1" }));
+    expect(announced()).toMatch(/Box 1 set aside/);
+    expect(screen.getByRole("heading", { name: "Set aside (2)" })).toBeTruthy();
+    expect(screen.queryByLabelText("What kind of figure")).toBeNull();
+    expect(screen.getByText("Every box on this slide is set aside.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Bring back box 2" }));
+    expect(announced()).toMatch(/Box 2 brought back as an illustration/);
+    expect(screen.getByRole("group", { name: /^Box 2: .*, Illustration$/ })).toBeTruthy();
+    expect(screen.getByLabelText("What kind of figure")).toBeTruthy();
+  });
+
+  it("has no axe violations with a kind menu, boxes to do and boxes set aside", async () => {
+    const { container } = render(
+      <Harness
+        start={[
+          { key: "a", box: [100, 100, 300, 300], kind: "photograph", skipped: false, what: "a heart" },
+          { key: "b", box: [500, 500, 700, 700], kind: "decorative", skipped: true, what: "the logo" },
+        ]}
+      />
+    );
+    expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 });

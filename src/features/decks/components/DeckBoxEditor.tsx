@@ -1,10 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Box } from "../services/lectureDecks";
 import { MIN_SIDE as MIN, clampUnit as clamp, describeBox, fixBox, moveBox, newBoxKey } from "./boxGeometry";
+import { FIGURE_KINDS, kindLabel } from "../services/figureKinds";
 import "./lectureDecks.css";
 
 /** One box being edited. `key` is stable while editing; `diagram_id` is set once it is saved. */
-export type EditBox = { key: string; diagram_id?: string; box: Box; origin?: "found" | "drawn" };
+export type EditBox = {
+  key: string;
+  diagram_id?: string;
+  box: Box;
+  origin?: "found" | "drawn";
+  /** The figure kind (circuit, flowchart, ..., decorative). */
+  kind: string;
+  /** Set aside: listed apart, not read or confirmed, and can be brought back. */
+  skipped: boolean;
+  /** The model's few words about it. */
+  what?: string | null;
+};
 
 type Props = {
   page: number;
@@ -49,6 +61,20 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
     window.setTimeout(() => setSaid(text), 20);
   };
 
+  const change = (key: string, over: Partial<EditBox>) =>
+    onChange(boxes.map((b) => (b.key === key ? { ...b, ...over } : b)));
+
+  const setAside = (b: EditBox, n: number) => {
+    change(b.key, { skipped: true });
+    say(`Box ${n} set aside. It is listed under Set aside, where you can bring it back.`);
+  };
+  const bringBack = (b: EditBox, n: number) => {
+    // A decorative picture brought back has to become something, or there is nothing to do with it.
+    change(b.key, { skipped: false, kind: b.kind === "decorative" ? "illustration" : b.kind });
+    setFocusKey(b.key);
+    say(`Box ${n} brought back${b.kind === "decorative" ? " as an illustration; change its kind if that is wrong" : ""}.`);
+  };
+
   const addButton = useRef<HTMLButtonElement | null>(null);
 
   const remove = (key: string) => {
@@ -66,7 +92,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   const add = () => {
     const key = newBoxKey();
     const box: Box = [300, 300, 700, 700];
-    onChange([...boxes, { key, box, origin: "drawn" }]);
+    onChange([...boxes, { key, box, origin: "drawn", kind: "circuit", skipped: false }]);
     setFocusKey(key);
     say(`${describeBox(boxes.length + 1, box)} added. Move it with the arrow keys; resize it with Shift and the arrow keys.`);
   };
@@ -91,7 +117,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
     const [x, y] = units(e.clientX, e.clientY);
     const key = newBoxKey();
     const box: Box = [x, y, x, y];
-    onChange([...boxes, { key, box, origin: "drawn" }]);
+    onChange([...boxes, { key, box, origin: "drawn", kind: "circuit", skipped: false }]);
     startDrag(e, "draw", key, box);
   };
 
@@ -161,7 +187,7 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
   return (
     <div className="deck-boxes">
       <p id={hintId} className="deck-hint">
-        Put one box around each logic circuit on the slide. With a mouse, draw a box by dragging on the
+        Put one box around each figure on the slide, and choose what kind of figure it is. With a mouse, draw a box by dragging on the
         slide, drag a box to move it, and drag its corner to resize it; on a touch screen, turn on Draw
         with touch first, so the page still scrolls when it is off. Or use Add a box. With the keyboard,
         Tab to a box, then use the arrow keys to move it, Shift and the arrow keys to resize it, and
@@ -204,12 +230,12 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
               ref={(el) => {
                 overlays.current.set(b.key, el);
               }}
-              className="deck-boxes__box"
+              className={`deck-boxes__box${b.skipped ? " deck-boxes__box--skipped" : ""}`}
               style={{ left: `${x0 / 10}%`, top: `${y0 / 10}%`, width: `${(x1 - x0) / 10}%`, height: `${(y1 - y0) / 10}%` }}
               tabIndex={disabled ? -1 : 0}
               role="group"
               aria-roledescription="box"
-              aria-label={describeBox(i + 1, b.box)}
+              aria-label={`${describeBox(i + 1, b.box)}, ${kindLabel(b.kind)}${b.skipped ? ", set aside" : ""}`}
               aria-describedby={hintId}
               onKeyDown={(e) => onBoxKey(e, b)}
               onPointerDown={(e) => startDrag(e, "move", b.key, b.box)}
@@ -234,35 +260,79 @@ export default function DeckBoxEditor({ page, imageUrl, boxes, onChange, disable
       {boxes.length === 0 ? (
         <p>No boxes on this slide yet.</p>
       ) : (
-        <ol className="deck-boxes__list">
-          {boxes.map((b, i) => (
-            <li key={b.key}>
-              <fieldset disabled={disabled}>
-                <legend>
-                  Box {i + 1}
-                  {b.origin === "found" ? " (found by the AI model)" : b.origin === "drawn" ? " (drawn by you)" : ""}
-                </legend>
-                {(["Left edge", "Top edge", "Right edge", "Bottom edge"] as const).map((label, k) => (
-                  <label key={label} className="deck-boxes__edge">
-                    <span>{label}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={1000}
-                      step={STEP}
-                      value={b.box[k]}
-                      onChange={(e) => setEdge(b, k, e.target.value)}
-                      onBlur={() => replace(b.key, fixBox(b.box))}
-                    />
-                  </label>
-                ))}
-                <button type="button" className="btn btn--outline" onClick={() => remove(b.key)}>
-                  Remove box {i + 1}
-                </button>
-              </fieldset>
-            </li>
-          ))}
-        </ol>
+        <>
+          {boxes.some((b) => !b.skipped) ? (
+            <ol className="deck-boxes__list">
+              {boxes.map((b, i) =>
+                b.skipped ? null : (
+                  <li key={b.key} value={i + 1}>
+                    <fieldset disabled={disabled}>
+                      <legend>
+                        Box {i + 1}
+                        {b.origin === "found" ? " (found by the AI model)" : b.origin === "drawn" ? " (drawn by you)" : ""}
+                      </legend>
+                      <label className="deck-boxes__kind">
+                        <span>What kind of figure</span>
+                        <select value={b.kind} onChange={(e) => change(b.key, { kind: e.target.value })}>
+                          {FIGURE_KINDS.map((k) => (
+                            <option key={k.value} value={k.value}>
+                              {k.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {b.what && <p className="deck-hint">The AI model saw: {b.what}.</p>}
+                      {(["Left edge", "Top edge", "Right edge", "Bottom edge"] as const).map((label, k) => (
+                        <label key={label} className="deck-boxes__edge">
+                          <span>{label}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={1000}
+                            step={STEP}
+                            value={b.box[k]}
+                            onChange={(e) => setEdge(b, k, e.target.value)}
+                            onBlur={() => replace(b.key, fixBox(b.box))}
+                          />
+                        </label>
+                      ))}
+                      <button type="button" className="btn btn--outline" onClick={() => setAside(b, i + 1)}>
+                        Skip box {i + 1}
+                      </button>{" "}
+                      <button type="button" className="btn btn--outline" onClick={() => remove(b.key)}>
+                        Remove box {i + 1}
+                      </button>
+                    </fieldset>
+                  </li>
+                )
+              )}
+            </ol>
+          ) : (
+            <p>Every box on this slide is set aside.</p>
+          )}
+          {boxes.some((b) => b.skipped) && (
+            <section aria-labelledby={`${id}-aside`}>
+              <h3 id={`${id}-aside`}>Set aside ({boxes.filter((b) => b.skipped).length})</h3>
+              <p className="deck-hint">
+                These are not read, confirmed or shown to students. Decorative pictures, such as logos and borders,
+                are set aside when found.
+              </p>
+              <ul className="deck-boxes__aside">
+                {boxes.map((b, i) =>
+                  !b.skipped ? null : (
+                    <li key={b.key}>
+                      Box {i + 1}: {kindLabel(b.kind)}
+                      {b.what ? `, ${b.what}` : ""}{" "}
+                      <button type="button" className="btn btn--outline" disabled={disabled} onClick={() => bringBack(b, i + 1)}>
+                        Bring back box {i + 1}
+                      </button>
+                    </li>
+                  )
+                )}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

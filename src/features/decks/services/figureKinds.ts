@@ -1,0 +1,20 @@
+// The kinds of figure a box can be (the backend's src/figures/figure_kinds.py), in words for the person.
+export const FIGURE_KINDS: { value: string; label: string }[] = [
+  { value: "circuit", label: "Logic circuit" },
+  { value: "flowchart", label: "Flowchart" },
+  { value: "tree", label: "Tree" },
+  { value: "bt", label: "Binary tree" },
+  { value: "ll", label: "Linked list" },
+  { value: "chart", label: "Chart" },
+  { value: "table", label: "Table" },
+  { value: "equation", label: "Equation" },
+  { value: "other_diagram", label: "Other diagram" },
+  { value: "illustration", label: "Illustration" },
+  { value: "photograph", label: "Photograph" },
+  { value: "decorative", label: "Decorative" },
+];
+
+export const kindLabel = (kind: string): string => FIGURE_KINDS.find((k) => k.value === kind)?.label ?? kind;
+
+/** Only circuits are read and confirmed so far; the other kinds come later. */
+export const isReadable = (kind: string): boolean => kind === "circuit";
