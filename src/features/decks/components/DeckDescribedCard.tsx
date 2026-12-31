@@ -143,7 +143,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
   const persist = useCallback(
     async (v?: { title: string; alt: string; long: string }): Promise<boolean> => {
       const cur = v ?? valuesRef.current;
-      if (savingRef.current || !cur.alt.trim()) return false;
+      if (savingRef.current) return false;
       const key = JSON.stringify(cur) + readyRef.current;
       if (key === failedKey.current) return false;
       const s0 = savedRef.current;
@@ -168,7 +168,7 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
           onChanged(r.diagram);
           setStatus(r.created ? "Saved. It is now its own STEM image." : "Saved. Its STEM image is up to date.");
         } else {
-          setStatus(reads ? "Saved. Read the box to finish." : "Saved.");
+          setStatus(!cur.alt.trim() ? "Saved. Add alt text to make it a STEM image." : reads ? "Saved. Read the box to finish." : "Saved.");
         }
         return true;
       } catch (e) {
@@ -187,11 +187,15 @@ export default function DeckDescribedCard({ deckId, diagram, number, noteId, bus
   );
   const persistRef = useRef(persist);
   persistRef.current = persist;
-  readyRef.current = !!alt.trim() && (!reads || (isChart ? rows.length > 0 : nodes > 0));
+  // A picture, table or equation is not made into an image without alt text (the backend would allow it; this
+  // page does not). A box that is read into structure (flowchart, tree, list, chart) only needs that structure:
+  // its description is built from it. Empty alt text is still saved, so clearing it and typing again works.
+  readyRef.current = reads ? (isChart ? rows.length > 0 : nodes > 0) : !!alt.trim();
 
   // After typing stops (or a draft or a read makes the box ready), save.
   useEffect(() => {
-    const wantsSave = !!alt.trim() && (changed || (readyRef.current && diagram.status !== "confirmed"));
+    // Words save even with empty alt text; the box only becomes an image once it has alt text.
+    const wantsSave = changed || (readyRef.current && diagram.status !== "confirmed");
     if (!wantsSave) return;
     const t = setTimeout(() => void persistRef.current(), 1200);
     return () => clearTimeout(t);

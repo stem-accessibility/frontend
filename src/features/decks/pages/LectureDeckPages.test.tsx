@@ -514,18 +514,39 @@ describe("/lecture-decks/:id", () => {
     expect((await axe.run(container)).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 
-  it("a described card does not save or become an image without alt text", async () => {
-    const box = diagram({ diagram_id: "p", kind: "equation", status: "draft", has_result: false, has_crop: true, short_alt: null });
+  it("words save without alt text, but the box only becomes a STEM image once it has alt text", async () => {
+    const box = diagram({ diagram_id: "q", kind: "equation", status: "draft", has_result: false, has_crop: true, short_alt: null });
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
     vi.mocked(getDiagram).mockResolvedValue({ ...box, result: null });
     vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(updateDiagram).mockResolvedValue({ ...box, result: null });
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: { ...box, status: "confirmed", flowchart_id: "f9" }, flowchart_id: "f9", created: true });
     const user = userEvent.setup();
     at("/lecture-decks/d1");
     const article = await screen.findByRole("article");
     await user.type(within(article).getByLabelText(/Long description/), "Only a long description.");
-    await new Promise((res) => setTimeout(res, 1800));
-    expect(updateDiagram).not.toHaveBeenCalled();
-    expect(confirmDiagram).not.toHaveBeenCalled();
+    expect(await within(article).findByText("Saved. Add alt text to make it a STEM image.", {}, { timeout: 5000 })).toBeTruthy();
+    expect(vi.mocked(updateDiagram).mock.calls.at(-1)![2]).toMatchObject({ short_alt: "", summary: "Only a long description." });
+    expect(confirmDiagram).not.toHaveBeenCalledWith("d1", "q");
+    await user.type(within(article).getByLabelText("Alt text"), "An equation.");
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "q"), { timeout: 5000 });
+  }, 15000);
+
+  it("a read flowchart becomes an image without alt text, because its description comes from its structure", async () => {
+    const box = diagram({ diagram_id: "fx", kind: "flowchart", status: "done", has_result: true, has_crop: true, short_alt: null, attempts: 1, attempts_left: 1 });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [box] }));
+    vi.mocked(getDiagram).mockResolvedValue({ ...box, result: { json_data: { nodes: [{ id: "a" }], edges: [] } as never } });
+    vi.mocked(diagramImage).mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: { ...box, status: "confirmed", flowchart_id: "f9" }, flowchart_id: "f9", created: true });
+    at("/lecture-decks/d1");
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "fx"), { timeout: 5000 });
+  }, 12000);
+
+  it("the share step warns about images with no alt text", async () => {
+    const bare = diagram({ diagram_id: "n", kind: "photograph", status: "confirmed", flowchart_id: "f1", short_alt: "", has_result: true });
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "overview", diagrams: [bare] }));
+    at("/lecture-decks/d1");
+    expect(await screen.findByText(/1 of 1 image has no alt text/)).toBeTruthy();
   });
 
   it("the share step says how many images still use the model's drafted alt text, and goes to the first", async () => {
@@ -569,25 +590,26 @@ describe("/lecture-decks/:id", () => {
     expect(vi.mocked(readBox).mock.calls.map((c) => c[1]).sort()).toEqual(["g1", "g2", "g3", "g4"]);
   });
 
-  it("keeps unsaved corrections when the box is ticked as checked", async () => {
+  it("a circuit card saves a correction by itself and becomes its own STEM image, with no buttons for it", async () => {
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram()] }));
     const full = {
       ...diagram(),
       result: { json_data: halfAdder as never, title: "Half adder", short_alt: "Read alt.", summary: "## Purpose\nAdds." },
     };
     vi.mocked(getDiagram).mockResolvedValue(full);
-    vi.mocked(updateDiagram).mockResolvedValue({ ...full, reviewed: true });
+    vi.mocked(updateDiagram).mockResolvedValue(full);
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: { ...full, status: "confirmed", flowchart_id: "f9" }, flowchart_id: "f9", created: true });
     const user = userEvent.setup();
     at("/lecture-decks/d1");
     const card = await screen.findByRole("article", { name: /Slide 1, box 1/ });
     const alt = (await within(card).findByLabelText("Alt text")) as HTMLTextAreaElement;
+    expect(within(card).queryByRole("button", { name: /^(Confirm|Save corrections)$/ })).toBeNull();
+    expect(within(card).queryByLabelText("I checked this circuit against the slide")).toBeNull();
     await user.clear(alt);
     await user.type(alt, "My better alt text.");
-    await user.click(within(card).getByLabelText("I checked this circuit against the slide"));
-    await waitFor(() => expect(updateDiagram).toHaveBeenCalled());
-    expect(getDiagram).toHaveBeenCalledTimes(1);
-    expect(alt.value).toBe("My better alt text.");
-  });
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "g1"), { timeout: 5000 });
+    expect(vi.mocked(updateDiagram).mock.calls.at(-1)![2]).toMatchObject({ short_alt: "My better alt text." });
+    }, 12000);
 
   it("says the description may be out of date after the netlist is corrected by hand", async () => {
     vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram()] }));
@@ -635,27 +657,18 @@ describe("/lecture-decks/:id", () => {
     expect(document.activeElement).toBe(message);
   });
 
-  it("says what is missing when a circuit can't be confirmed yet", async () => {
-    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram()] }));
+  it("a circuit with nothing written starts from the circuit's own description, then saves and confirms by itself", async () => {
+    vi.mocked(getDeck).mockResolvedValue(deck({ stage: "review", diagrams: [diagram({ diagram_id: "e" })] }));
     vi.mocked(getDiagram).mockResolvedValue({
-      ...diagram(),
-      result: { json_data: halfAdder as never, title: "Half adder", short_alt: "", summary: "## Purpose\nAdds." },
+      ...diagram({ diagram_id: "e" }),
+      result: { json_data: halfAdder as never, title: "", short_alt: "", summary: "" },
     });
-    vi.mocked(confirmDiagram).mockRejectedValue(
-      new ApiError(409, "409 Conflict", { error: "Missing", missing: ["short_alt"] })
-    );
-    const user = userEvent.setup();
+    vi.mocked(updateDiagram).mockResolvedValue({ ...diagram({ diagram_id: "e" }), result: null });
+    vi.mocked(confirmDiagram).mockResolvedValue({ diagram: diagram({ diagram_id: "e", status: "confirmed", flowchart_id: "f9" }), flowchart_id: "f9", created: true });
     at("/lecture-decks/d1");
-    const card = await screen.findByRole("article", { name: /Slide 1, box 1: Half adder/ });
-    await waitFor(() => expect(within(card).getByLabelText("Alt text")).toBeTruthy());
-    await user.click(within(card).getByRole("button", { name: "Confirm" }));
-    expect((await within(card).findByRole("alert")).textContent).toMatch(/Missing the alt text/);
-
-    // The circuit's own description can fill in the empty alt text.
-    await user.click(within(card).getByRole("button", { name: "Fill in the empty text from the circuit" }));
-    expect((within(card).getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe(
-      "Half adder: XOR and AND gates."
-    );
+    const card = await screen.findByRole("article", { name: /Slide 1, box 1/ });
+    await waitFor(() => expect((within(card).getByLabelText("Alt text") as HTMLTextAreaElement).value).toBe("Half adder: XOR and AND gates."));
+    await waitFor(() => expect(confirmDiagram).toHaveBeenCalledWith("d1", "e"), { timeout: 5000 });
   });
 });
 

@@ -30,9 +30,9 @@ const EMPTY_NETLIST: Netlist = {
 const STATUS_TEXT: Record<DeckDiagram["status"], string> = {
   draft: "Not read yet.",
   processing: "Reading the circuit…",
-  done: "Read. Check it, then confirm.",
+  done: "Read. Check the words and the circuit.",
   error: "Reading failed.",
-  confirmed: "Confirmed: saved as its own STEM image.",
+  confirmed: "Saved as its own STEM image.",
 };
 
 type Props = {
@@ -47,7 +47,8 @@ type Props = {
   onRead: (d: DeckDiagram) => Promise<void>;
 };
 
-/** One box on a slide: what was read, the TA's corrections, and Confirm. */
+/** One box on a slide: what was read and the TA's corrections. Words save by themselves, and the box becomes its
+ *  own STEM image as soon as the circuit is read and has a long description. */
 export default function DeckReviewCard({ deckId, diagram, number, busy, onChanged, onRead }: Props) {
   const id = useId();
   const [detail, setDetail] = useState<DeckDiagramDetail | null>(null);
@@ -87,11 +88,22 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
         if (cancelled) return;
         setDetail(full);
         if (editedRef.current) {
-          setStatus("A new reading came back. Your unsaved corrections were kept: save them to keep them.");
+          setStatus("A new reading came back. Your unsaved corrections were kept.");
         } else {
-          setTitle(full.result?.title ?? "");
-          setShortAlt(full.result?.short_alt ?? "");
-          setSummary(full.result?.summary ?? "");
+          const c = circuitOf(full.result?.json_data);
+          let t = full.result?.title ?? "";
+          let a = full.result?.short_alt ?? "";
+          let m = full.result?.summary ?? "";
+          if (c && full.status !== "confirmed" && !a.trim() && !m.trim()) {
+            // Nothing written yet: start from what the circuit says about itself, so there is something to check.
+            a = c.description.short_alt;
+            m = descriptionMarkdown(c.description);
+            if (!t.trim() && c.netlist.title) t = c.netlist.title;
+            setEdited(true);
+          }
+          setTitle(t);
+          setShortAlt(a);
+          setSummary(m);
         }
         if (!netlistEditedRef.current) {
           const c = circuitOf(full.result?.json_data);
@@ -161,36 +173,65 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
     const saved = await saveText({
       json_data: { circuit: { netlist, ...(circuit ? { description: circuit.description } : {}) } },
     });
-    if (saved) setDescriptionStale(true);
-  };
-
-  const setReviewed = async (reviewed: boolean) => {
-    try {
-      const full = await updateDiagram(deckId, d.diagram_id, { reviewed });
-      setDetail(full);
-      onChanged(full);
-    } catch (e) {
-      fail(e, "Not saved");
+    if (saved) {
+      setDescriptionStale(true);
+      if (summary.trim()) await confirm();
     }
   };
 
   const confirm = async () => {
-    if (edited && !(await saveText())) return;
     setWorking("confirm");
     setProblems([]);
     try {
       const r = await confirmDiagram(deckId, d.diagram_id);
       setConfirmed(r.flowchart_id);
-      setStatus(r.created ? "Saved as its own STEM image." : "Its STEM image was updated.");
+      setStatus(r.created ? "Saved. It is now its own STEM image." : "Saved. Its STEM image is up to date.");
       onChanged(r.diagram);
+      return true;
     } catch (e) {
       const missing = missingParts(e);
       if (missing) setProblems(missing.map((m) => `Missing ${MISSING_LABEL[m] ?? m}.`));
-      else fail(e, "Not confirmed");
+      else fail(e, "Not saved");
+      return false;
     } finally {
       setWorking("");
     }
   };
+
+  // Words save by themselves, and the box becomes its own STEM image as soon as the circuit is read and has a long
+  // description. Runs a moment after typing stops, when focus leaves the card, and when the card goes.
+  const savingRef = useRef(false);
+  const failedKey = useRef("");
+  const persist = async () => {
+    if (savingRef.current) return;
+    const key = JSON.stringify([title, shortAlt, summary, d.status, !!circuit]);
+    if (key === failedKey.current) return;
+    savingRef.current = true;
+    try {
+      let saved = false;
+      if (editedRef.current) {
+        if (!(await saveText())) {
+          failedKey.current = key;
+          return;
+        }
+        saved = true;
+      }
+      if (circuit && summary.trim() && (saved || d.status !== "confirmed")) {
+        if (!(await confirm())) failedKey.current = key;
+      }
+    } finally {
+      savingRef.current = false;
+    }
+  };
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+  const ready = !!circuit && !!summary.trim();
+  useEffect(() => {
+    if (!(edited || (ready && d.has_result && d.status !== "confirmed"))) return;
+    const t = setTimeout(() => void persistRef.current(), 1200);
+    return () => clearTimeout(t);
+  }, [title, shortAlt, summary, edited, ready, d.status, d.has_result]);
+  useEffect(() => () => void persistRef.current(), []);
 
   const fillFromCircuit = () => {
     if (!circuit) return;
@@ -208,7 +249,6 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
       <p className="deck-card__status">
         {reading ? STATUS_TEXT.processing : STATUS_TEXT[d.status]}
         {d.status === "error" && d.error ? ` ${d.error}` : ""}
-        {d.reviewed && d.status !== "confirmed" ? " Marked as checked." : ""}
       </p>
       {d.stale && (
         <p className="deck-warning" role="note">
@@ -224,7 +264,12 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
           </figure>
         )}
 
-        <div className="deck-card__fields">
+        <div
+          className="deck-card__fields"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void persistRef.current();
+          }}
+        >
           <div className="deck-card__actions">
             {d.status !== "confirmed" && (
               <button
@@ -249,7 +294,7 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
               {descriptionStale && (
                 <p className="deck-warning" role="note">
                   You changed the netlist, so the alt text and long description may still describe the old
-                  circuit. Check them before you confirm.
+                  circuit. Check them against the slide.
                 </p>
               )}
               <label className="deck-field">
@@ -287,9 +332,6 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
                 />
               </label>
               <div className="deck-card__actions">
-                <button type="button" className="btn btn--outline" onClick={() => void saveText()} disabled={!edited || !!working}>
-                  Save corrections
-                </button>
                 {circuit && (!shortAlt.trim() || !summary.trim()) && (
                   <button type="button" className="btn btn--outline" onClick={fillFromCircuit}>
                     Fill in the empty text from the circuit
@@ -349,22 +391,6 @@ export default function DeckReviewCard({ deckId, diagram, number, busy, onChange
           )}
 
           <div className="deck-card__actions">
-            {(d.has_result || d.status === "confirmed") && (
-              <label className="create-check">
-                <input
-                  type="checkbox"
-                  checked={d.reviewed}
-                  onChange={(e) => void setReviewed(e.target.checked)}
-                  disabled={!!working}
-                />
-                <span>I checked this circuit against the slide</span>
-              </label>
-            )}
-            {(d.has_result || d.status === "confirmed") && (
-              <button type="button" className="btn" onClick={confirm} disabled={!!working || reading}>
-                {d.status === "confirmed" ? "Update its STEM image" : "Confirm"}
-              </button>
-            )}
             {confirmed && (
               <Link to={`/editor/${encodeURIComponent(confirmed)}`}>Open it in the circuit editor</Link>
             )}
