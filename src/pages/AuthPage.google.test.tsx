@@ -26,19 +26,32 @@ const show = (url = "/login") =>
     </MemoryRouter>
   );
 
-beforeEach(() => signInWithOAuth.mockReset());
-afterEach(cleanup);
+const store = new Map<string, string>();
+beforeEach(() => {
+  signInWithOAuth.mockReset();
+  store.clear();
+  vi.stubGlobal("sessionStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("Continue with Google", () => {
-  it("starts Google sign-in and comes back to /login with the page the person wanted", async () => {
+  it("starts Google sign-in, returns to the plain /login address, and keeps the wanted page in the tab", async () => {
     signInWithOAuth.mockResolvedValue({ error: null });
     const user = userEvent.setup();
     show("/login?next=%2Fdecks%2F7");
     await user.click(screen.getByRole("button", { name: "Continue with Google" }));
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/login?next=%2Fdecks%2F7` },
+      options: { redirectTo: `${window.location.origin}/login` },
     });
+    expect(store.get("stem-access:google-next")).toBe("/decks/7");
   });
 
   it("never sends the person to another site, whatever next says", async () => {
@@ -46,8 +59,7 @@ describe("Continue with Google", () => {
     const user = userEvent.setup();
     show("/login?next=%2F%2Fevil.example");
     await user.click(screen.getByRole("button", { name: "Continue with Google" }));
-    const back = signInWithOAuth.mock.calls[0][0].options.redirectTo as string;
-    expect(back).toBe(`${window.location.origin}/login?next=%2Fdashboard`);
+    expect(store.get("stem-access:google-next")).toBe("/dashboard");
   });
 
   it("says so, and frees the button, when it cannot start", async () => {

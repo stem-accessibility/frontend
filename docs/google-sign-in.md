@@ -18,14 +18,14 @@ the backend only checks the token Supabase issues.
    - OAuth consent screen: type **External**, add the app name, a support email, and links to the home page and
      privacy policy. While it is in *Testing*, only listed test users can sign in; **publish** it for real students.
 2. **Supabase** → Authentication → Providers → **Google**: turn it on and paste the client ID and secret.
-3. **Supabase** → Authentication → URL Configuration: add to *Redirect URLs*
-   `https://<your-site>/login`, `http://localhost:5173/login`, and any Vercel preview address you want to test on.
-   Without this, Supabase sends people to the Site URL and `next` is lost.
+3. **Supabase** → Authentication → URL Configuration: set **Site URL** to `https://stem-access.org` and add to *Redirect URLs*
+   `https://stem-access.org/**`, `http://localhost:5173/**`, and any Vercel preview address you want to test on.
+   Without this, Supabase sends people to the Site URL (a stray `localhost` there lands people on a dead page).
 
 ## How it behaves
 
-- After Google, the person returns to `/login?next=<page>`, which sees the session and moves on to that page
-  (only a path on this site; see `src/lib/safeNext.ts`).
+- After Google, the person returns to the plain `/login`, which sees the session and moves on to the page they wanted
+  (kept in the tab's session storage, and only a path on this site; see `src/lib/safeNext.ts`).
 - A guest's try-it figure is added to the account, as with any other sign-in.
 - An existing password account with the same verified email is linked to the Google sign-in by Supabase, so its
   decks and notes stay.

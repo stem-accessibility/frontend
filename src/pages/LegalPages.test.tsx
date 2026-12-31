@@ -32,8 +32,8 @@ describe("Privacy policy and Google user data", () => {
     );
     const text = document.body.textContent ?? "";
     expect(text).toMatch(/Only your email address and your name/);
-    expect(text).toMatch(/Only to provide the site/);
-    expect(text).toMatch(/do not send it to the AI models/);
+    expect(text).toMatch(/Only to create your STEM-Accessibility account/);
+    expect(text).toMatch(/do not send it to any AI models/);
     expect(text).toMatch(/Who we share it with/);
     expect(text).toMatch(/encrypted \(HTTPS\) connections/);
     expect(text).toMatch(/For as long as your account exists/);

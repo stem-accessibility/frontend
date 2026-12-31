@@ -31,6 +31,27 @@ const NEEDS_ACCOUNT: Record<string, string> = {
   describe: "Describing figures uses an AI model, which needs an account.",
 };
 
+const GOOGLE_NEXT_KEY = "stem-access:google-next";
+
+function rememberGoogleNext(path: string) {
+  try {
+    sessionStorage.setItem(GOOGLE_NEXT_KEY, path);
+  } catch {
+    /* without it, they land on the dashboard */
+  }
+}
+
+/** The page wanted before Google, once; re-checked as a path on this site. */
+function takeGoogleNext(): string | null {
+  try {
+    const v = sessionStorage.getItem(GOOGLE_NEXT_KEY);
+    sessionStorage.removeItem(GOOGLE_NEXT_KEY);
+    return v ? safeNext(v) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function AuthPage() {
   const nav = useNavigate();
   const location = useLocation();
@@ -73,7 +94,10 @@ export default function AuthPage() {
   useEffect(() => {
     (async () => {
       const { data } = await supabase.auth.getSession();
-      if (data.session) nav(nextUrl, { replace: true });
+      if (data.session) {
+        // Back from Google: the page the person wanted was kept in this tab, as the return address has no query.
+        nav(takeGoogleNext() ?? nextUrl, { replace: true });
+      }
     })();
   }, [nav, nextUrl]);
 
@@ -112,7 +136,9 @@ export default function AuthPage() {
     setStatusType("info");
     setBusy(true);
     try {
-      const back = `${window.location.origin}/login?next=${encodeURIComponent(nextUrl)}`;
+      // A plain address, so it matches the allowed list in Supabase; the wanted page waits in this tab.
+      rememberGoogleNext(nextUrl);
+      const back = `${window.location.origin}/login`;
       const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } });
       if (error) throw error;
       // The browser is on its way to Google; leave the button busy until it goes.
