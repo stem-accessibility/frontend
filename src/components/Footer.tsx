@@ -18,8 +18,6 @@ const Footer: React.FC = () => {
     <footer className="site-footer" aria-label="Footer">
       <div className="site-footer__inner">
         <div className="site-footer__row">
-          <span className="site-footer__label">Questions?</span>
-
           <div className="site-footer__links">
             <Link to="/resources" className="site-footer__link">
               Resources
@@ -44,7 +42,7 @@ const Footer: React.FC = () => {
             </a>
             <a
               href={ISSUES_URL}
-              className="site-footer__link site-footer__link--primary"
+              className="site-footer__link"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -54,6 +52,8 @@ const Footer: React.FC = () => {
           </div>
         </div>
 
+        <details className="site-footer__credits">
+          <summary>Credits and licenses</summary>
         <p className="site-footer__credit">
           Tree, list, and array figures use code and designs from{" "}
           <a
@@ -115,10 +115,9 @@ const Footer: React.FC = () => {
           </a>
           , used under the Apache 2.0 license.
         </p>
+        </details>
 
-        <div className="site-footer__sub">
-          © {year} STEM-Accessibility
-        </div>
+        <div className="site-footer__sub">© {year} STEM-Accessibility</div>
       </div>
     </footer>
   );

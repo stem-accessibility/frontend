@@ -120,3 +120,83 @@
   margin: 12px 0 0;
   font-size: 0.9rem;
 }
+
+/* Compact: one line of plain links, the credits folded away, little padding. */
+.site-footer {
+  margin-top: 32px;
+}
+
+.site-footer__inner {
+  padding: 12px 18px 14px;
+  gap: 6px;
+}
+
+.site-footer__row {
+  justify-content: flex-start;
+}
+
+.site-footer__links {
+  gap: 4px 16px;
+}
+
+.site-footer__link {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  transition: none;
+}
+
+.site-footer__link:hover {
+  transform: none;
+  background: none;
+}
+
+.site-footer__link--primary {
+  background: none;
+  border: 0;
+  color: #0f3d3e;
+  font-weight: inherit;
+}
+
+.site-footer__link--primary:hover {
+  background: none;
+}
+
+.site-footer__credits {
+  font-size: 0.85rem;
+  color: rgba(15, 61, 62, 0.85);
+}
+
+.site-footer__credits summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 2px 0;
+}
+
+.site-footer__credits summary:focus-visible {
+  outline: 3px solid rgba(91, 47, 191, 0.35);
+  outline-offset: 3px;
+}
+
+.site-footer__credit {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
+.site-footer__sub::before {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .site-footer__inner {
+    padding: 12px 16px 14px;
+  }
+
+  .site-footer__link {
+    width: auto;
+    justify-content: flex-start;
+  }
+}

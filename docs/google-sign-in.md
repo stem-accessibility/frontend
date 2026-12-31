@@ -35,3 +35,14 @@ the backend only checks the token Supabase issues.
 
 Sign in with a real `@uw.edu` account on staging. If UW IT blocks the app ("app blocked" from Google), UW IT has to
 allow it for `@uw.edu` accounts; basic sign-in (name and email) is normally allowed.
+
+## Getting the consent screen verified
+
+Google reviews the privacy policy before an app can be opened to everyone. It checks that the policy:
+- is on a domain you have **verified** in Google Search Console (add `stem-access.org` there), and is not the home page;
+- is readable without scripts (the build writes `/privacy` and `/terms` as plain HTML for this);
+- names the app and organization, says what Google data is accessed, how it is used, who gets it, how it is protected,
+  and how long it is kept and how it is deleted, and carries the Limited Use sentence;
+- is linked from the home page (the footer is on every page) and from the sign-in screen.
+
+Keep `src/pages/LegalPages.tsx` true to what the site does; if sign-in starts using more Google data, update it first.
