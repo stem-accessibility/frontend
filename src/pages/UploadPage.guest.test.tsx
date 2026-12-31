@@ -69,11 +69,9 @@ afterEach(() => {
 });
 
 describe("Upload without an account", () => {
-  it("a slide deck leads to sign up with the reason", async () => {
-    const user = userEvent.setup();
+  it("a slide deck is a link to the deck page, which asks for an account", () => {
     renderAt("/upload");
-    await user.click(screen.getByRole("button", { name: "Upload a whole slide deck" }));
-    expect((await screen.findByText(/^login /)).textContent).toMatch(/mode=signup.*reason=decks/);
+    expect(screen.getByRole("link", { name: "Upload a whole slide deck" }).getAttribute("href")).toBe("/lecture-decks");
   });
 
   it("shows the same choices, marks the ones that need an account, and starts with the original discarded", async () => {

@@ -115,10 +115,11 @@ describe("Upload: the two choices", () => {
   it("offers a single image or a slide deck, and says what each takes", () => {
     renderUpload();
     const single = screen.getByRole("button", { name: "Upload a single image" });
-    const deck = screen.getByRole("button", { name: "Upload a whole slide deck" });
+    const deck = screen.getByRole("link", { name: "Upload a whole slide deck" });
     expect(document.getElementById(single.getAttribute("aria-describedby")!)!.textContent).toMatch(/PNG, JPEG or WebP/);
     expect(document.getElementById(deck.getAttribute("aria-describedby")!)!.textContent).toMatch(/PDF/);
-    expect(screen.getByRole("link", { name: "Add them from a link" }).getAttribute("href")).toBe("/lecture-decks");
+    expect(deck.getAttribute("href")).toBe("/lecture-decks");
+    expect(document.getElementById(deck.getAttribute("aria-describedby")!)!.textContent).toMatch(/link to slides/);
     // Nothing to fill in yet.
     expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
   });
@@ -140,12 +141,12 @@ describe("Upload: the two choices", () => {
     expect(apiUpload).not.toHaveBeenCalled();
   });
 
-  it("a deck goes to the deck page with the file already chosen", async () => {
+  it("the slide deck choice opens the deck page, with no file chooser", async () => {
     const user = userEvent.setup();
     renderUpload();
-    await user.upload(screen.getByLabelText("Slide deck"), new File(["x"], "lecture.pdf", { type: "application/pdf" }));
+    expect(screen.queryByLabelText("Slide deck")).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Upload a whole slide deck" }));
     expect(await screen.findByText(/at \/lecture-decks/)).toBeTruthy();
-    expect(screen.getByText(/file=lecture\.pdf/)).toBeTruthy();
   });
 
   it("rejects a picture type that cannot be read, before anything is sent", async () => {
