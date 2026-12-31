@@ -454,7 +454,7 @@ describe("/lecture-decks/:id", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete this deck…" }));
     await user.click(screen.getByRole("button", { name: "Delete the deck" }));
-    const message = await screen.findByText(/^Deleted\. 2 confirmed circuits stay/);
+    const message = await screen.findByText(/^Deleted\. 2 confirmed images stay/);
     expect(document.activeElement).toBe(message);
   });
 
